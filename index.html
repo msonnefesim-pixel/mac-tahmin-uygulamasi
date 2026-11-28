@@ -2745,7 +2745,7 @@ function iddaaMarketDefinition(m){
 }
 function iddaaMarketRawName(m){
  const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName];
- const generic=/^(evet\s*[/ -]\s*hay\w+|yes\s*[/ -]\s*no|var\s*[/ -]\s*yok|alt\s*[/ -]\s*üst|alt\s*[/ -]\s*ust|over\s*[/ -]\s*under|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
+ const generic=/^(evet\s*[/ -]\s*hay\w+(?:\s*bahis(?:i|leri)?)?|yes\s*[/ -]\s*no(?:\s*bet)?|var\s*[/ -]\s*yok(?:\s*bahis(?:i|leri)?)?|alt\s*[/ -]\s*üst(?:\s*bahis(?:i|leri)?)?|alt\s*[/ -]\s*ust(?:\s*bahis(?:i|leri)?)?|over\s*[/ -]\s*under(?:\s*bet)?|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
  return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\d+\s*[/·-]\s*\d+$/.test(x.trim())&&!generic.test(x.trim()))||"";
 }
 function iddaaMarketTextValues(value,depth=0,out=[]){

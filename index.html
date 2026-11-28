@@ -792,9 +792,9 @@ function previousMatches(team,league,date,limit=10){
  if(previousMatchCache.has(cacheKey))return previousMatchCache.get(cacheKey);
  const arr=teamIndex.get(String(league)+"|"+team)||[],end=lowerDate(arr,date),out=[];
  for(let i=end-1;i>=0&&out.length<limit;i--){const m=arr[i];if(num(m.ft_home)&&num(m.ft_away))out.push(m)}
- // Şampiyonlar Ligi'nde takım başına aynı sezon Avrupa maçı az olabilir.
- // Beş maç eşiği dolmuyorsa yalnızca bu turnuvada tüm organizasyonlardaki geçmiş maçlarla tamamla.
- if(isChampionsLeague(league)&&out.length<5){
+ // Aynı takımın bu ligde geçmişi azsa, diğer organizasyonlardaki kendi maçlarıyla
+ // örneklemi tamamla. Böylece eksik lig verisi herkese aynı 1-1 skorunu dayatmaz.
+ if(out.length<limit){
   const all=teamAllIndex.get(team)||[],allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
   const extra=[];
   for(let i=allEnd-1;i>=0&&out.length+extra.length<limit;i--){
@@ -909,7 +909,7 @@ function predictFootballFallback(m,home,away,league){
  const lh=Math.max(.15,Math.min(3.5,homeAttack*awayDefence/league*1.08));
  const la=Math.max(.15,Math.min(3.5,awayAttack*homeDefence/league/1.08));
  const r=poissonResult(lh,la);
- return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Eksik veride lig ortalaması destekli Poisson"],fallbackModel:true};
+ return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:home.length>=2&&away.length>=2?scorelineMostLikely(lh,la):null,homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi ve lig ortalaması destekli Poisson"],fallbackModel:true};
 }
 function predictFootball(m){
  const home=previousMatches(m.home,m.league_id,m.date,10),away=previousMatches(m.away,m.league_id,m.date,10);
@@ -980,7 +980,7 @@ function matchInsight(m,t){
  const upset=underdog>=.22&&underdog<=.46&&Math.max(t.one,t.two)-underdog>=.10;
  const drawRisk=t.draw>=.27&&Math.max(t.one,t.two)<=.62;
  const total=t.expectedHome+t.expectedAway,scenario=total>=3.35?"Yüksek tempolu ve gollü maç":total<=2.20?"Düşük tempolu, az gollü maç":"Dengeli gol beklentili maç";
- const score=t.scoreline?t.scoreline.home+"-"+t.scoreline.away:"-";
+ const score=t.scoreline?t.scoreline.home+"-"+t.scoreline.away:"Yeterli takım geçmişi yok";
  const why="Ev sahibi gol beklentisi "+t.expectedHome.toFixed(2)+", deplasman gol beklentisi "+t.expectedAway.toFixed(2)+".";
  return "<details class='model-insight'><summary><span>🧠 Model değerlendirmesi</span><span class='model-insight-hint'>Ayrıntıları aç <b>⌄</b></span></summary><div class='model-insight-content'>"+(best?"Öne çıkan seçenek: <b>"+best.label+" (%"+(best.prob*100).toFixed(1)+")</b> · GÜVEN: <b>"+level+"</b>":"<b>Güçlü seçim eşiği aşılmadı.</b>"+(favorite?" <span style='display:inline-block;margin-top:5px;padding:6px 10px;background:#f5c400;color:#171000;border:2px solid #ffe36a;border-radius:7px;font-weight:900;font-size:14px;box-shadow:0 0 0 2px #f5c40035'>⭐ YAPAYCİN TAHMİN: "+favorite.label+" (%"+(favorite.prob*100).toFixed(1)+")</span>.":" Model belirgin bir tarafı önde görmüyor."))+"<br><small>Olası skor: <b>"+score+"</b> · "+scenario+"</small><br><small>Veri kalitesi: "+quality+" · Ev/dep. geçmişi: "+t.homeSamples+"/"+t.awaySamples+" maç · Model uyumu: %"+(agreement*100).toFixed(0)+"</small><br><small>"+why+" Tahminler olasılıktır, garanti değildir.</small>"+(picks.length>1?"<br><small>Diğer güçlü adaylar: "+picks.slice(1,4).map(x=>x.label+" %"+(x.prob*100).toFixed(1)).join(" · ")+"</small>":"")+(upset?"<br><span style='color:#ff9b6b;font-weight:bold'>⚠️ Sürpriz alarmı: Favori olmayan "+(favoriteSide==="Ev sahibi"?"deplasman":"ev sahibi")+" galibiyeti ihtimali %"+(underdog*100).toFixed(1)+".</span>":"")+(drawRisk?"<br><span style='color:#ffcf5a;font-weight:bold'>⚠️ Beraberlik riski: X olasılığı %"+(t.draw*100).toFixed(1)+"</span>":"")+"</div></details>";
 }
@@ -2803,7 +2803,7 @@ function iddaaResultBttsCombo(m){
  return expected.every(x=>names.includes(x));
 }
 function iddaaResultBttsComboDescription(){
- return "Maç Sonucu + Karşılıklı Gol (Kombine). 1: ev sahibi galibiyeti, 0: beraberlik, 2: deplasman galibiyeti. Var: iki takım da gol atar; Yok: en az bir takım gol atamaz.";
+ return "Sonuç + Karşılıklı Gol (Kombine). 1: ev sahibi galibiyeti, 0: beraberlik, 2: deplasman galibiyeti. Var: iki takım da gol atar; Yok: en az bir takım gol atamaz. ÖNEMLİ: Kaynakta bu marketin ilk yarı mı yoksa normal süre/maç sonu mu olduğu ayrıca belirtilmemiştir; dönem bilgisi doğrulanamıyor.";
 }
 function iddaaPlayerMarket(m){
  if(!m||typeof m!=="object")return false;
@@ -2815,7 +2815,7 @@ function iddaaPlayerMarket(m){
 function iddaaMarketTitle(m){
  const definition=iddaaMarketDefinition(m);
  if(definition)return definition.title;
- if(iddaaResultBttsCombo(m))return "Maç Sonucu + Karşılıklı Gol (Kombine)";
+ if(iddaaResultBttsCombo(m))return "Sonuç + Karşılıklı Gol (Dönem Belirsiz)";
  const direct=iddaaMarketRawName(m);
  if(direct)return iddaaEsc(direct);
  const condition=typeof footballPossibilityCondition==="function"?footballPossibilityCondition(m):"";
@@ -3433,7 +3433,7 @@ function footballPossibilityMarketInfo(market){
  const player=iddaaPlayerMarket(market);
  const code=String(market.t??"?")+"/"+String(market.st??"?");
  if(definition)return {title:definition.title,description:iddaaMarketDescription(market),code};
- if(iddaaResultBttsCombo(market))return {title:"Maç Sonucu + Karşılıklı Gol (Kombine)",description:iddaaResultBttsComboDescription()+" Seçenekler kaynakta altı kombine sonuç olarak listelenmiştir.",code};
+ if(iddaaResultBttsCombo(market))return {title:"Sonuç + Karşılıklı Gol (Dönem Belirsiz)",description:iddaaResultBttsComboDescription()+" Seçenekler kaynakta altı kombine sonuç olarak listelenmiştir.",code};
  if(sourceTitle){
   const localized=iddaaMarketLocalizedSourceTitle(market,sourceTitle);
   const title=localized||sourceTitle;

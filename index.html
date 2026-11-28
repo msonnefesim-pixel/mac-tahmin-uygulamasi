@@ -3378,7 +3378,7 @@ function footballPossibilityCondition(market){
    if(["o","outcomes","selections"].includes(key.toLowerCase()))continue;
    if(keys.test(key)&&typeof val==="string"){
     const text=val.trim();
-    if(text.length>4&&!/^(evet\s*[/ -]\s*hay\w+|var\s*[/ -]\s*yok|oyuncu özel bahsi|özel bahis seçenekleri)$/i.test(text))found.push(text);
+    const normalized=iddaaNorm(text);if(text.length>4&&!/^(evet hayir(?: bahsi)?|var yok(?: bahsi)?|alt ust(?: bahsi)?|oyuncu ozel bahsi|ozel bahis secenekleri|diger bahis turu)$/.test(normalized))found.push(text);
    }else if(val&&typeof val==="object")walk(val,depth+1);
   }
  }

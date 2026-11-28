@@ -2517,15 +2517,28 @@ function iddaaMovementDelta(e,m,aliases){
 }
 function iddaaMarketHtml(title,m,event){
  if(!m)return "";
- const outcomes=m.o.map(o=>({name:iddaaEsc(o.n||o.name||o.no||"Seçim"),odd:iddaaOdds(o)})).filter(x=>x.odd);
+ const rawLine=m.sov!==undefined&&m.sov!==null&&m.sov!==""?String(m.sov).replace(",",".").trim():"";
+ const normalizedTitle=iddaaNorm(title);
+ const isGoalLine=/toplam gol|gol alt|gol ust|alt \/ ust bahsi/.test(normalizedTitle);
+ const isCornerLine=/korner/.test(normalizedTitle);
+ const isCardLine=/kart/.test(normalizedTitle);
+ const lineLabel=rawLine?" · Çizgi "+iddaaEsc(rawLine):"";
+ const outcomes=m.o.map(o=>{
+  const rawName=String(o.n||o.name||o.no||"Seçim").trim();
+  const normalized=iddaaNorm(rawName);
+  let displayName=rawName;
+  if(rawLine&&/^(alt|ust|over|under)$/.test(normalized)&&(isGoalLine||isCornerLine||isCardLine)){
+   displayName=rawLine+" "+(/^(ust|over)$/.test(normalized)?"Üst":"Alt");
+  }
+  return {name:iddaaEsc(displayName),odd:iddaaOdds(o),raw:o};
+ }).filter(x=>x.odd);
  if(!outcomes.length)return "";
  const inv=outcomes.map(x=>1/x.odd),sum=inv.reduce((a,b)=>a+b,0);
- const line=m.sov!==undefined&&m.sov!==null&&m.sov!==""?" · "+iddaaEsc(m.sov):"";
  const description=iddaaMarketDescription(m);
  const isGeneric=iddaaMarketUnclear(m)||/^(Evet \/ Hayır|Var \/ Yok|Oyuncu bahsi|Özel bahis)/i.test(title)||title==="Oyuncu Özel Bahsi";
  const codeLabel=isGeneric?"<span class='small'>Resmî market kodu: "+iddaaEsc(String(m.t)+"/"+String(m.st))+"</span>":"";
- return "<div class='analysis-box'><b>"+title+line+"</b><div class='small market-help'>"+iddaaEsc(description)+"</div>"+codeLabel+"<div class='predictions'>"+
-  outcomes.map((x,i)=>{const raw=m.o.find(o=>iddaaEsc(o.n||o.name||o.no||"")===x.name);return "<div class='pred'><span class='pred-name'>"+x.name+"</span><span class='pred-value'>"+x.odd.toFixed(2)+"</span>"+iddaaOddsMovement(event,m,raw)+"<span class='small' title='Bahis oranlarındaki şirket kâr payı çıkarılarak hesaplanan yaklaşık olasılık.'>Tahmini olasılık: %"+(sum?(inv[i]/sum*100).toFixed(1):"-")+"</span></div>"}).join("")+
+ return "<div class='analysis-box'><b>"+title+lineLabel+"</b><div class='small market-help'>"+iddaaEsc(description)+"</div>"+codeLabel+"<div class='predictions'>"+
+  outcomes.map((x,i)=>"<div class='pred'><span class='pred-name'>"+x.name+"</span><span class='pred-value'>"+x.odd.toFixed(2)+"</span>"+iddaaOddsMovement(event,m,x.raw)+"<span class='small' title='Bahis oranlarındaki şirket kâr payı çıkarılarak hesaplanan yaklaşık olasılık.'>Tahmini olasılık: %"+(sum?(inv[i]/sum*100).toFixed(1):"-")+"</span></div>").join("")+
   "</div></div>";
 }
 function iddaaCompetition(e){

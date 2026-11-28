@@ -2833,10 +2833,11 @@ function iddaaMarketDescription(m){
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
 function iddaaMarketUnclear(m){
+ if(iddaaMarketDefinition(m)||iddaaMarketRawName(m))return false;
  const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
  const generic=names.some(x=>["evet","hayir","hayır","var","yok"].includes(x));
  const player=iddaaPlayerMarket(m)||/oyuncu|player/i.test(String(m&& (m.n||m.name||m.title)||""));
- return (generic||player||/özel bahis seçenekleri/i.test(iddaaMarketTitle(m)))&&!footballPossibilityCondition(m);
+ return (generic||player||/özel bahis seçenekleri|türü belirtilmemiş|olay belirtilmemiş/i.test(iddaaMarketTitle(m)))&&!footballPossibilityCondition(m);
 }
 function iddaaReadableMarkets(e){
  if(!e||typeof e!=="object")return [];

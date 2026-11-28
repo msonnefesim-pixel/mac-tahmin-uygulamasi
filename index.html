@@ -2706,27 +2706,8 @@ function iddaaCompareCell(label,model,market){
 
 function iddaaMarketKey(m){return String(m.t??"")+"|"+String(m.st??"")}
 function iddaaMarketRawName(m){
- const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName,m.question,m.condition,m.conditionName,m.description,m.marketQuestion,m.marketDescription,m.betDescription,m.selectionName,m.playerMarketName];
+ const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName];
  return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\d+\s*[/·-]\s*\d+$/.test(x.trim()))||"";
-}
-function iddaaMarketCondition(m){
- const keys=/^(question|condition|conditionname|description|marketdescription|marketquestion|marketdesc|betdescription|betname|bettypename|marketname|markettitle|markettypename|selectionname|playermarketname|participantdescription)$/i;
- const found=[];
- function walk(value,depth=0){
-  if(!value||typeof value!=="object"||depth>3)return;
-  for(const [key,val] of Object.entries(value)){
-   if(key==="o"||key==="outcomes"||key==="selections")continue;
-   if(keys.test(key)&&typeof val==="string"){
-    const t=val.trim();
-    if(t.length>3&&!/^(evet\s*[/ -]\s*hay\w+|var\s*[/ -]\s*yok|oyuncu özel bahsi|özel bahis seçenekleri)$/i.test(t))found.push(t);
-   }else if(val&&typeof val==="object")walk(val,depth+1);
-  }
- }
- walk(m);
- return found.find(x=>/[a-zçğıöşü]{3,}/i.test(x))||"";
-}
-function iddaaMarketUnclear(m){
- return ["Evet / Hayır Bahsi","Var / Yok Bahsi","Özel Bahis Seçenekleri","Oyuncu Özel Bahsi"].includes(iddaaMarketTitle(m))&&!iddaaMarketCondition(m);
 }
 function iddaaMarketTextValues(value,depth=0,out=[]){
  if(depth>3||value===null||value===undefined)return out;
@@ -2795,8 +2776,7 @@ function iddaaMarketDescription(m){
  if(title.includes("Kart"))return "Maçta çıkan toplam kart sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
  if(title==="Tek / Çift Bahsi")return "Maçtaki toplam gol sayısının tek mi çift mi olacağı.";
  if(title==="Var / Yok Bahsi")return "Belirli bir olayın gerçekleşmesi (Var) veya gerçekleşmemesi (Yok).";
- if(title==="Evet / Hayır Bahsi")return iddaaMarketCondition(m)?iddaaMarketCondition(m)+" koşulunun gerçekleşip gerçekleşmeyeceği.":"Bahsin evet/hayır koşulu kaynakta açıklanmıyor.";
- if(title==="Oyuncu Özel Bahsi")return iddaaMarketCondition(m)?"Oyuncu özel koşulu: "+iddaaMarketCondition(m)+".":"Oyuncu performans koşulu kaynakta açıklanmıyor.";
+ if(title==="Evet / Hayır Bahsi")return "Bir koşulun gerçekleşip gerçekleşmeyeceğini sorar. Kaynak özel koşulun adını iletmediği için koşul doğrulanamıyor.";
  if(title==="Sonuç ve Gol Bahsi (Kombine)")return "Maç sonucu (1: ev sahibi, X/0: beraberlik, 2: deplasman) ile Alt/Üst veya Var/Yok koşulu birlikte değerlendirilir.";
  if(title==="Maç Skoru Bahsi")return "Maçın normal süre sonunda biteceği kesin skor seçilir.";
  if(title==="Üç Seçenekli Sonuç Bahsi")return "Üç seçenekli sonuç: 1, 0 ve 2. Kaynak dönem/koşul bilgisini ayrıca belirtmiyor.";
@@ -2804,7 +2784,7 @@ function iddaaMarketDescription(m){
  return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî kod gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
-function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>!!iddaaMarketTitle(m)&&!iddaaMarketUnclear(m));IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
+function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>{const title=iddaaMarketTitle(m);return !!title&&(!["Evet / Hayır Bahsi","Var / Yok Bahsi","Özel Bahis Seçenekleri"].includes(title)||iddaaPlayerMarket(m));});IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
 function iddaaMarketSecenekleriHazirla(){
  const select=$("iddaaMarketSecim");if(!select)return;
  const current=select.value||"all",markets=new Map(),categories={corners:0,cards:0};
@@ -3308,12 +3288,49 @@ function footballPossibilityModelProbability(market,outcome,t){
  if(key==="2/4"&&["6+","6 ve uzeri","6 veya daha fazla"].includes(label))return Number.isFinite(t.six)?t.six:null;
  return null;
 }
+function footballPossibilityCondition(market){
+ const keys=/^(question|questiontext|condition|conditionname|marketcondition|betcondition|description|marketdescription|marketquestion|betdescription|eventdescription|playerbettype|playermarkettype|specialbetdescription|outcomedescription|selectiondescription)$/i;
+ const found=[];
+ function walk(value,depth=0){
+  if(!value||typeof value!=="object"||depth>4)return;
+  for(const [key,val] of Object.entries(value)){
+   if(["o","outcomes","selections"].includes(key.toLowerCase()))continue;
+   if(keys.test(key)&&typeof val==="string"){
+    const text=val.trim();
+    if(text.length>4&&!/^(evet\s*[/ -]\s*hay\w+|var\s*[/ -]\s*yok|oyuncu özel bahsi|özel bahis seçenekleri)$/i.test(text))found.push(text);
+   }else if(val&&typeof val==="object")walk(val,depth+1);
+  }
+ }
+ walk(market);
+ return found.find(x=>/[a-zçğıöşü]{3,}/i.test(x))||"";
+}
+function footballPossibilityMarketInfo(market){
+ const title=String(iddaaMarketTitle(market)||"Özel Bahis Seçenekleri");
+ const outcomes=(Array.isArray(market&&market.o)?market.o:[]).map(o=>String(o&&(o.n||o.name||o.no)||"").trim());
+ const has=values=>outcomes.some(x=>values.includes(iddaaNorm(x)));
+ const yesNo=/evet\s*[/ -]\s*hayır|evet\s*[/ -]\s*hayir/i.test(title)||has(["evet","hayır","hayir"]);
+ const varYok=/var\s*[/ -]\s*yok/i.test(title)||has(["var","yok"]);
+ const player=iddaaPlayerMarket(market)||/oyuncu|player/i.test(title);
+ const condition=footballPossibilityCondition(market);
+ if(condition){
+  if(yesNo)return {title:iddaaEsc(condition),description:"Evet: bu koşul gerçekleşir. Hayır: bu koşul gerçekleşmez."};
+  if(varYok)return {title:iddaaEsc(condition),description:"Var: bu olay gerçekleşir. Yok: bu olay gerçekleşmez."};
+  if(player)return {title:iddaaEsc(condition),description:"Futbolcu özel bahsinin kaynakta belirtilen koşulu: "+iddaaEsc(condition)};
+  return {title:iddaaEsc(title),description:iddaaEsc(condition)};
+ }
+ if(yesNo)return {title:"Evet / Hayır · hangi olay olduğu belirtilmemiş",description:"Resmî İddaa bülteni Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Anlamı tahmin ederek yanlış bilgi vermiyoruz.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ if(varYok)return {title:"Var / Yok · hangi olay olduğu belirtilmemiş",description:"Resmî İddaa bülteni Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Anlamı tahmin ederek yanlış bilgi vermiyoruz.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ if(player){
+  if(/gol/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların gol performansıyla ilgilidir; ayrıntılı eşik veya zaman koşulu kaynakta ayrıca verilmemiş."};
+  if(/kart/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların kart görme performansıyla ilgilidir; ayrıntılı koşul kaynakta ayrıca verilmemiş."};
+  if(/asist/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların asist performansıyla ilgilidir; ayrıntılı koşul kaynakta ayrıca verilmemiş."};
+  return {title:"Oyuncu özel bahsi · performans türü belirtilmemiş",description:"Seçeneklerde futbolcu isimleri listeleniyor; ancak bu oyuncuların gol atması mı, asist yapması mı, kart görmesi mi yoksa başka bir performansı mı soruluyor, resmî market bilgisinde belirtilmiyor.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ }
+ if(/özel bahis seçenekleri|diğer bahis türü/i.test(title))return {title:"Özel bahis · koşulu belirtilmemiş",description:"Bültende bu özel bahsin hangi olayı veya koşulu sorduğunu açıklayan bilgi bulunmuyor. Seçenekler gösteriliyor, anlamı tahmin edilmiyor.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ return {title:iddaaEsc(title),description:iddaaEsc(iddaaMarketDescription(market))};
+}
 function footballPossibilityMarketTitle(market){
- const known=iddaaMarketTitle(market);
- if(known)return known;
- const raw=iddaaMarketRawName(market);
- if(raw)return iddaaEsc(raw);
- return "Diğer bahis türü · "+iddaaEsc(String(market.t??"?")+"/"+String(market.st??"?"));
+ return footballPossibilityMarketInfo(market).title;
 }
 async function footballOpenPossibilities(button){
  const modal=$("footballPossibilityModal"),body=$("footballPossibilityBody"),subtitle=$("footballPossibilitySubtitle"),title=$("footballPossibilityTitle");
@@ -3357,7 +3374,8 @@ async function footballOpenPossibilities(button){
    if(useModel)top=modelItems.reduce((a,b)=>!a||b.modelProb>a.modelProb?b:a,null);
    else if(entry.sum)top=items.reduce((a,b)=>!a||b.marketProb>a.marketProb?b:a,null);
    const line=m.sov!==undefined&&m.sov!==null&&String(m.sov).trim()!==""?" · "+iddaaEsc(String(m.sov)):"";
-   html+="<section class='football-possibility-market'><div class='football-possibility-market-title'><span>"+footballPossibilityMarketTitle(m)+"</span><span class='small'>"+items.length+" seçenek</span></div>"+(line?"<div class='football-possibility-line'>Çizgi: "+line.slice(3)+"</div>":"");
+   const marketInfo=footballPossibilityMarketInfo(m);
+   html+="<section class='football-possibility-market'><div class='football-possibility-market-title'><span>"+marketInfo.title+"</span><span class='small'>"+items.length+" seçenek</span></div>"+(marketInfo.description?"<div class='football-possibility-line'>"+marketInfo.description+"</div>":"")+(marketInfo.code?"<div class='football-possibility-line'>Resmî market kodu: "+iddaaEsc(marketInfo.code)+"</div>":"")+(line?"<div class='football-possibility-line'>Çizgi: "+line.slice(3)+"</div>":"");
    items.forEach(x=>{
     const selected=x===top;
     const marketText=x.marketProb===null?"—":"%"+(x.marketProb*100).toFixed(1);

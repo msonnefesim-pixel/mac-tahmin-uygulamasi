@@ -974,7 +974,7 @@ function scoreMarketSamples(matches,team,period,venue){
   let h=Number(isHome?m.ft_home:m.ft_away),a=Number(isHome?m.ft_away:m.ft_home);
   if(period==="first"){h=Number(isHome?m.ht_home:m.ht_away);a=Number(isHome?m.ht_away:m.ht_home)}
   if(period==="second"){h-=Number(isHome?m.ht_home:m.ht_away);a-=Number(isHome?m.ht_away:m.ht_home)}
-  out.push({h,a,w:Math.pow(.88,source.length-1-i)});
+  out.push({h,a,w:Math.pow(.88,i),match:m});
  });
  const sum=out.reduce((n,x)=>n+x.w,0);
  return {rows:out,weight:sum,count:out.length};
@@ -1015,8 +1015,8 @@ function scoreMarketAlgorithm(match,t){
  const pairMap=new Map();
  const addPair=(sample,weight)=>{
   if(!sample.weight)return;
-  sample.rows.forEach((x,i)=>{
-   const m=(sample===pairHome?home:away)[i];
+  sample.rows.forEach(x=>{
+   const m=x.match;
    const isHome=m.home===(sample===pairHome?match.home:match.away);
    const htH=Number(isHome?m.ht_home:m.ht_away),htA=Number(isHome?m.ht_away:m.ht_home);
    const ftH=Number(isHome?m.ft_home:m.ft_away),ftA=Number(isHome?m.ft_away:m.ft_home);

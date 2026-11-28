@@ -2521,7 +2521,10 @@ function iddaaMarketHtml(title,m,event){
  if(!outcomes.length)return "";
  const inv=outcomes.map(x=>1/x.odd),sum=inv.reduce((a,b)=>a+b,0);
  const line=m.sov!==undefined&&m.sov!==null&&m.sov!==""?" · "+iddaaEsc(m.sov):"";
- return "<div class='analysis-box'><b>"+title+line+"</b><div class='predictions'>"+
+ const description=iddaaMarketDescription(m);
+ const isGeneric=title==="Özel Bahis Seçenekleri"||title==="Evet / Hayır Bahsi"||title==="Var / Yok Bahsi";
+ const codeLabel=isGeneric?"<span class='small'>Resmî market kodu: "+iddaaEsc(String(m.t)+"/"+String(m.st))+"</span>":"";
+ return "<div class='analysis-box'><b>"+title+line+"</b><div class='small market-help'>"+iddaaEsc(description)+"</div>"+codeLabel+"<div class='predictions'>"+
   outcomes.map((x,i)=>{const raw=m.o.find(o=>iddaaEsc(o.n||o.name||o.no||"")===x.name);return "<div class='pred'><span class='pred-name'>"+x.name+"</span><span class='pred-value'>"+x.odd.toFixed(2)+"</span>"+iddaaOddsMovement(event,m,raw)+"<span class='small' title='Bahis oranlarındaki şirket kâr payı çıkarılarak hesaplanan yaklaşık olasılık.'>Tahmini olasılık: %"+(sum?(inv[i]/sum*100).toFixed(1):"-")+"</span></div>"}).join("")+
   "</div></div>";
 }
@@ -2724,29 +2727,52 @@ function iddaaMarketCategory(m){
  if(m&&typeof m==="object")IDDAA_MARKET_CATEGORY_CACHE.set(m,category);
  return category;
 }
+function iddaaMarketOutcomeNames(m){
+ return (Array.isArray(m&&m.o)?m.o:[]).map(o=>String(o&&(o.n||o.name||o.no)||"").trim()).filter(Boolean);
+}
 function iddaaMarketTitle(m){
  const direct=iddaaMarketRawName(m);
- if(direct)return iddaaEsc(direct);
+ if(direct&&!/^diğer bahis türü$/i.test(direct.trim()))return iddaaEsc(direct);
+ const code=String(m.t)+"/"+String(m.st);
  const known={
-  "1/1":"Maç Sonucu",
-  "2/101":"Maç Toplam Gol (Alt / Üst)",
-  "2/89":"Karşılıklı Gol (KG Var / Yok)",
-  "2/720":"İlk Yarı Karşılıklı Gol",
-  "2/69":"İlk Yarı Karşılıklı Gol",
-  "2/72":"İkinci Yarı Karşılıklı Gol",
-  "2/4":"Toplam Gol Sayısı",
-  "2/48":"Toplam Korner (Alt / Üst)",
-  "2/67":"Toplam Korner Aralığı",
-  "2/49":"Toplam Kart (Alt / Üst)",
-  "2/68":"Toplam Kart Aralığı",
-  "2/88":"İlk Yarı Sonucu",
-  "2/90":"İlk Yarı / Maç Sonucu",
-  "2/60":"İlk Yarı Alt / Üst"
+  "1/1":"Maç Sonucu","2/101":"Maç Toplam Gol (Alt / Üst)","2/89":"Karşılıklı Gol (KG Var / Yok)",
+  "2/720":"İlk Yarı Karşılıklı Gol","2/69":"İlk Yarı Karşılıklı Gol","2/72":"İkinci Yarı Karşılıklı Gol",
+  "2/4":"Toplam Gol Sayısı","2/48":"Toplam Korner (Alt / Üst)","2/67":"Toplam Korner Aralığı",
+  "2/49":"Toplam Kart (Alt / Üst)","2/68":"Toplam Kart Aralığı","2/88":"İlk Yarı Sonucu",
+  "2/90":"İlk Yarı / Maç Sonucu","2/60":"İlk Yarı Alt / Üst"
  };
  const category=iddaaMarketCategory(m);
  if(category==="corners")return "Korner Bahisleri";
  if(category==="cards")return "Kart Bahisleri";
- return known[String(m.t)+"/"+String(m.st)]||null;
+ if(known[code])return known[code];
+ const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
+ const has=(...values)=>values.some(v=>names.includes(iddaaNorm(v)));
+ if(has("Alt")&&has("Üst"))return "Alt / Üst Bahsi";
+ if(has("Tek")&&has("Çift"))return "Tek / Çift Bahsi";
+ if(has("Var")&&has("Yok"))return "Var / Yok Bahsi";
+ if(has("Evet")&&has("Hayır"))return "Evet / Hayır Bahsi";
+ if(names.some(x=>/ ve (alt|ust|var|yok)/.test(x)))return "Sonuç ve Gol Bahsi (Kombine)";
+ if(names.length===3&&has("1")&&has("0")&&has("2"))return "Üç Seçenekli Sonuç Bahsi";
+ if(names.some(x=>/^\d+\s*[-:]\s*\d+$/.test(x)))return "Maç Skoru Bahsi";
+ if(names.some(x=>/gol/.test(x))&&names.some(x=>/\d/.test(x)))return "Gol Sayısı Bahsi";
+ return "Özel Bahis Seçenekleri";
+}
+function iddaaMarketDescription(m){
+ const title=iddaaMarketTitle(m),line=m&&m.sov!==undefined&&m.sov!==null&&m.sov!==""?String(m.sov).replace(",","."):"";
+ if(title==="Maç Sonucu")return "Maçın normal süresi sonunda 1: ev sahibi, X: beraberlik, 2: deplasman galibiyeti.";
+ if(title==="İlk Yarı Sonucu")return "Yalnızca ilk 45 dakikanın sonucu: 1 ev sahibi, X beraberlik, 2 deplasman.";
+ if(title==="İlk Yarı / Maç Sonucu")return "İlk yarı sonucu ile normal süre sonundaki maç sonucu birlikte değerlendirilir.";
+ if(title.includes("Karşılıklı Gol"))return "Belirtilen devrede iki takımın da en az bir gol atıp atmayacağı: Var veya Yok.";
+ if(title.includes("Toplam Gol")||title.includes("Alt / Üst"))return "Belirtilen gol çizgisinin altında (Alt) veya üstünde (Üst) kalan toplam gol sayısı."+(line?" Çizgi: "+line+".":"");
+ if(title.includes("Korner"))return "Maçta kullanılan toplam korner sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
+ if(title.includes("Kart"))return "Maçta çıkan toplam kart sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
+ if(title==="Tek / Çift Bahsi")return "Maçtaki toplam gol sayısının tek mi çift mi olacağı.";
+ if(title==="Var / Yok Bahsi")return "Belirli bir olayın gerçekleşmesi (Var) veya gerçekleşmemesi (Yok).";
+ if(title==="Evet / Hayır Bahsi")return "Bir koşulun gerçekleşip gerçekleşmeyeceğini sorar. Kaynak özel koşulun adını iletmediği için koşul doğrulanamıyor.";
+ if(title==="Sonuç ve Gol Bahsi (Kombine)")return "Maç sonucu (1: ev sahibi, X/0: beraberlik, 2: deplasman) ile Alt/Üst veya Var/Yok koşulu birlikte değerlendirilir.";
+ if(title==="Maç Skoru Bahsi")return "Maçın normal süre sonunda biteceği kesin skor seçilir.";
+ if(title==="Üç Seçenekli Sonuç Bahsi")return "Üç seçenekli sonuç: 1, 0 ve 2. Kaynak dönem/koşul bilgisini ayrıca belirtmiyor.";
+ return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî kod gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
 function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>!!iddaaMarketTitle(m));IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
@@ -3216,7 +3242,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=261",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=262",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

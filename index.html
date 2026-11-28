@@ -2721,9 +2721,32 @@ function iddaaCompareCell(label,model,market){
 }
 
 function iddaaMarketKey(m){return String(m.t??"")+"|"+String(m.st??"")}
+const IDDAA_MARKET_DEFINITIONS={
+ "1/1":{title:"Maç Sonucu",description:"Normal sürenin sonunda 1 ev sahibi, 0/X beraberlik, 2 deplasman galibiyetidir."},
+ "2/101":{title:"Maç Toplam Gol Alt / Üst",description:"Normal sürede iki takımın attığı toplam gol sayısı belirtilen çizginin Altında veya Üstünde kalır."},
+ "2/89":{title:"Karşılıklı Gol (Maç) Var / Yok",description:"Normal sürede iki takımın da en az bir gol atıp atmayacağı değerlendirilir."},
+ "2/720":{title:"İlk Yarı Karşılıklı Gol Var / Yok",description:"İlk yarıda iki takımın da en az bir gol atıp atmayacağı değerlendirilir."},
+ "2/69":{title:"İlk Yarı Karşılıklı Gol Var / Yok",description:"İlk yarıda iki takımın da en az bir gol atıp atmayacağı değerlendirilir."},
+ "2/72":{title:"İkinci Yarı Karşılıklı Gol Var / Yok",description:"İkinci yarıda iki takımın da en az bir gol atıp atmayacağı değerlendirilir."},
+ "2/4":{title:"Maç Toplam Gol Sayısı Aralığı",description:"Normal sürede atılan toplam gol sayısının hangi aralıkta kalacağı seçilir."},
+ "2/48":{title:"Toplam Korner Alt / Üst",category:"corners",description:"Maç boyunca kullanılan toplam korner sayısı belirtilen çizginin Altında veya Üstünde kalır."},
+ "2/67":{title:"Toplam Korner Aralığı",category:"corners",description:"Maç boyunca kullanılan toplam korner sayısının hangi aralıkta kalacağı seçilir."},
+ "2/49":{title:"Toplam Kart Alt / Üst",category:"cards",description:"Maç boyunca gösterilen toplam kart sayısı belirtilen çizginin Altında veya Üstünde kalır."},
+ "2/68":{title:"Toplam Kart Aralığı",category:"cards",description:"Maç boyunca gösterilen toplam kart sayısının hangi aralıkta kalacağı seçilir."},
+ "2/88":{title:"İlk Yarı Sonucu",description:"Yalnızca ilk yarının sonucu değerlendirilir: 1 ev sahibi, 0/X beraberlik, 2 deplasman."},
+ "2/90":{title:"İlk Yarı / Maç Sonucu",description:"İlk yarı sonucu ile normal süre sonundaki maç sonucu birlikte değerlendirilir."},
+ "2/60":{title:"İlk Yarı Toplam Gol Alt / Üst",description:"Yalnızca ilk yarıda atılan toplam gol sayısı belirtilen çizginin Altında veya Üstünde kalır."},
+ "2/717":{title:"İlk Yarı Kesin Skor",description:"İlk yarı sonunda oluşacak kesin skor seçilir."},
+ "2/718":{title:"İlk Yarı / Maç Kesin Skoru",description:"İlk yarı skoru ve normal süre sonundaki maç skoru birlikte değerlendirilir."}
+};
+function iddaaMarketDefinition(m){
+ if(!m)return null;
+ return IDDAA_MARKET_DEFINITIONS[String(m.t??"")+"/"+String(m.st??"")]||null;
+}
 function iddaaMarketRawName(m){
  const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName];
- return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\d+\s*[/·-]\s*\d+$/.test(x.trim()))||"";
+ const generic=/^(evet\\s*[/ -]\\s*hay\\w+|yes\\s*[/ -]\\s*no|var\\s*[/ -]\\s*yok|alt\\s*[/ -]\\s*üst|alt\\s*[/ -]\\s*ust|over\\s*[/ -]\\s*under|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
+ return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\\d+\\s*[/·-]\\s*\\d+$/.test(x.trim())&&!generic.test(x.trim()))||"";
 }
 function iddaaMarketTextValues(value,depth=0,out=[]){
  if(depth>3||value===null||value===undefined)return out;
@@ -2735,11 +2758,14 @@ function iddaaMarketTextValues(value,depth=0,out=[]){
 const IDDAA_MARKET_CATEGORY_CACHE=new WeakMap();
 function iddaaMarketCategory(m){
  if(m&&typeof m==="object"&&IDDAA_MARKET_CATEGORY_CACHE.has(m))return IDDAA_MARKET_CATEGORY_CACHE.get(m);
+ const definition=iddaaMarketDefinition(m);
  const type=String((m&&m.t)??""),subtype=String((m&&m.st)??"");
- let category="other";
- if(type==="2"&&["48","67"].includes(subtype))category="corners";
- else if(type==="2"&&["49","68"].includes(subtype))category="cards";
- else {const name=iddaaNorm([iddaaMarketRawName(m),...iddaaMarketTextValues(m)].join(" "));if(/korner|corner/.test(name))category="corners";else if(/kart|card|booking/.test(name))category="cards";}
+ let category=definition&&definition.category?definition.category:"other";
+ if(category==="other"){
+  const name=iddaaNorm([iddaaMarketRawName(m),...iddaaMarketTextValues(m)].join(" "));
+  if(/korner|corner/.test(name))category="corners";
+  else if(/kart|card|booking/.test(name))category="cards";
+ }
  if(m&&typeof m==="object")IDDAA_MARKET_CATEGORY_CACHE.set(m,category);
  return category;
 }
@@ -2748,7 +2774,6 @@ function iddaaMarketOutcomeNames(m){
 }
 function iddaaPlayerMarket(m){
  const names=iddaaMarketOutcomeNames(m);
- if(names.length<2)return false;
  const generic=/^(evet|hayır|hayir|var|yok|alt|üst|ust|tek|çift|cift|1|0|2|x|beraberlik)$/i;
  const personLike=names.filter(n=>!generic.test(n)&&/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(n)&&n.trim().split(/\\s+/).length>=2);
  return personLike.length>=2;
@@ -2756,6 +2781,7 @@ function iddaaPlayerMarket(m){
 function iddaaMarketTitle(m){
  const direct=iddaaMarketRawName(m);
  const condition=typeof footballPossibilityCondition==="function"?footballPossibilityCondition(m):"";
+ const definition=iddaaMarketDefinition(m);
  const outcomeNames=iddaaMarketOutcomeNames(m).map(iddaaNorm);
  const yesNo=outcomeNames.includes("evet")&&outcomeNames.some(x=>x==="hayir"||x==="hayır");
  const varYok=outcomeNames.includes("var")&&outcomeNames.includes("yok");
@@ -2763,33 +2789,23 @@ function iddaaMarketTitle(m){
  if(condition&&yesNo)return "Evet / Hayır: "+iddaaEsc(condition);
  if(condition&&varYok)return "Var / Yok: "+iddaaEsc(condition);
  if(condition&&player)return "Oyuncu bahsi: "+iddaaEsc(condition);
- if(direct&&!/^diğer bahis türü$/i.test(direct.trim())&&!/^(evet\s*[/ -]\s*hay\w+|var\s*[/ -]\s*yok|oyuncu özel bahsi|özel bahis seçenekleri)$/i.test(direct.trim()))return iddaaEsc(direct);
- const code=String(m.t)+"/"+String(m.st);
- const known={
-  "1/1":"Maç Sonucu","2/101":"Maç Toplam Gol (Alt / Üst)","2/89":"Karşılıklı Gol (KG Var / Yok)",
-  "2/720":"İlk Yarı Karşılıklı Gol","2/69":"İlk Yarı Karşılıklı Gol","2/72":"İkinci Yarı Karşılıklı Gol",
-  "2/4":"Toplam Gol Sayısı","2/48":"Toplam Korner (Alt / Üst)","2/67":"Toplam Korner Aralığı",
-  "2/49":"Toplam Kart (Alt / Üst)","2/68":"Toplam Kart Aralığı","2/88":"İlk Yarı Sonucu",
-  "2/90":"İlk Yarı / Maç Sonucu","2/60":"İlk Yarı Alt / Üst"
- };
- const category=iddaaMarketCategory(m);
- if(category==="corners")return "Korner Bahisleri";
- if(category==="cards")return "Kart Bahisleri";
- if(known[code])return known[code];
+ if(direct)return iddaaEsc(direct);
+ if(definition)return definition.title;
  const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
  const has=(...values)=>values.some(v=>names.includes(iddaaNorm(v)));
- if(has("Alt")&&has("Üst"))return "Alt / Üst Bahsi";
+ if(has("Alt")&&has("Üst"))return "Alt / Üst Bahsi · market türü doğrulanamadı";
  if(has("Tek")&&has("Çift"))return "Tek / Çift Bahsi";
- if(has("Var")&&has("Yok"))return "Var / Yok Bahsi";
- if(has("Evet")&&has("Hayır"))return "Evet / Hayır Bahsi";
+ if(has("Var")&&has("Yok"))return "Var / Yok Bahsi · olay belirtilmemiş";
+ if(has("Evet")&&has("Hayır"))return "Evet / Hayır Bahsi · olay belirtilmemiş";
  if(names.some(x=>/ ve (alt|ust|var|yok)/.test(x)))return "Sonuç ve Gol Bahsi (Kombine)";
  if(names.length===3&&has("1")&&has("0")&&has("2"))return "Üç Seçenekli Sonuç Bahsi";
- if(names.some(x=>/^\d+\s*[-:]\s*\d+$/.test(x)))return "Maç Skoru Bahsi";
- if(names.some(x=>/gol/.test(x))&&names.some(x=>/\d/.test(x)))return "Gol Sayısı Bahsi";
- if(iddaaPlayerMarket(m))return "Oyuncu Özel Bahsi";
- return "Özel Bahis Seçenekleri";
+ if(names.some(x=>/^\\d+\\s*[-:]\\s*\\d+$/.test(x)))return "Skor Bahsi · dönem belirtilmemiş";
+ if(iddaaPlayerMarket(m))return "Oyuncu özel bahsi · performans türü belirtilmemiş";
+ return "Özel bahis · türü belirtilmemiş";
 }
 function iddaaMarketDescription(m){
+ const definition=iddaaMarketDefinition(m);
+ if(definition)return definition.description+(m&&m.sov!==undefined&&m.sov!==null&&m.sov!==""?" Çizgi: "+String(m.sov).replace(",",".")+".":"");
  const title=iddaaMarketTitle(m),line=m&&m.sov!==undefined&&m.sov!==null&&m.sov!==""?String(m.sov).replace(",","."):"";
  const condition=typeof footballPossibilityCondition==="function"?footballPossibilityCondition(m):"";
  const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
@@ -2799,24 +2815,21 @@ function iddaaMarketDescription(m){
  if(condition&&yesNo)return "Evet: "+condition+" koşulu gerçekleşir. Hayır: gerçekleşmez.";
  if(condition&&varYok)return "Var: "+condition+" olayı gerçekleşir. Yok: gerçekleşmez.";
  if(condition&&player)return "Oyuncu bahis koşulu: "+condition+". Aşağıdaki futbolcu seçenekleri bu koşula göre değerlendirilir.";
- if(yesNo)return "Bu markette Evet/Hayır seçenekleri var; ancak resmî bülten hangi olayın sorulduğunu açıklamıyor. Koşul doğrulanamadığı için tahmin yürütülmüyor.";
- if(varYok)return "Bu markette Var/Yok seçenekleri var; ancak resmî bülten hangi olayın sorulduğunu açıklamıyor. Koşul doğrulanamadığı için tahmin yürütülmüyor.";
- if(player)return "Futbolcu isimleri listeleniyor; ancak resmî bülten gol, asist, kart veya başka hangi oyuncu performansının sorulduğunu açıklamıyor. Koşul doğrulanamadığı için tahmin yürütülmüyor.";
- if(title==="Maç Sonucu")return "Maçın normal süresi sonunda 1: ev sahibi, X: beraberlik, 2: deplasman galibiyeti.";
- if(title==="İlk Yarı Sonucu")return "Yalnızca ilk 45 dakikanın sonucu: 1 ev sahibi, X beraberlik, 2 deplasman.";
+ if(yesNo)return "Bu market Evet/Hayır seçenekleri içeriyor; ancak kaynak hangi olayı sorduğunu açıklamıyor. Koşul doğrulanamadığı için tahmin yürütülmüyor.";
+ if(varYok)return "Bu market Var/Yok seçenekleri içeriyor; ancak kaynak hangi olayı sorduğunu açıklamıyor. Koşul doğrulanamadığı için tahmin yürütülmüyor.";
+ if(player)return "Futbolcu isimleri listeleniyor; ancak kaynak gol, asist, kart veya başka hangi oyuncu performansının sorulduğunu açıklamıyor.";
+ const category=iddaaMarketCategory(m);
+ if(category==="corners")return "Maçta kullanılan toplam korner sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
+ if(category==="cards")return "Maçta gösterilen toplam kart sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
+ if(title==="Maç Sonucu")return "Maçın normal süresi sonunda 1: ev sahibi, X/0: beraberlik, 2: deplasman galibiyeti.";
+ if(title==="İlk Yarı Sonucu")return "Yalnızca ilk 45 dakikanın sonucu: 1 ev sahibi, X/0 beraberlik, 2 deplasman.";
  if(title==="İlk Yarı / Maç Sonucu")return "İlk yarı sonucu ile normal süre sonundaki maç sonucu birlikte değerlendirilir.";
  if(title.includes("Karşılıklı Gol"))return "Belirtilen devrede iki takımın da en az bir gol atıp atmayacağı: Var veya Yok.";
- if(title.includes("Toplam Gol")||title.includes("Alt / Üst"))return "Belirtilen gol çizgisinin altında (Alt) veya üstünde (Üst) kalan toplam gol sayısı."+(line?" Çizgi: "+line+".":"");
- if(title.includes("Korner"))return "Maçta kullanılan toplam korner sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
- if(title.includes("Kart"))return "Maçta çıkan toplam kart sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
- if(title==="Tek / Çift Bahsi")return "Maçtaki toplam gol sayısının tek mi çift mi olacağı.";
- if(title==="Var / Yok Bahsi")return "Belirli bir olayın gerçekleşmesi (Var) veya gerçekleşmemesi (Yok).";
- if(title==="Evet / Hayır Bahsi")return "Bir koşulun gerçekleşip gerçekleşmeyeceğini sorar. Kaynak özel koşulun adını iletmediği için koşul doğrulanamıyor.";
- if(title==="Sonuç ve Gol Bahsi (Kombine)")return "Maç sonucu (1: ev sahibi, X/0: beraberlik, 2: deplasman) ile Alt/Üst veya Var/Yok koşulu birlikte değerlendirilir.";
- if(title==="Maç Skoru Bahsi")return "Maçın normal süre sonunda biteceği kesin skor seçilir.";
- if(title==="Üç Seçenekli Sonuç Bahsi")return "Üç seçenekli sonuç: 1, 0 ve 2. Kaynak dönem/koşul bilgisini ayrıca belirtmiyor.";
- if(title==="Oyuncu Özel Bahsi")return "Seçeneklerde futbolcu isimleri bulunuyor. Ancak İddaa kaynağı bu marketin gol, kart veya başka bir oyuncu performansını mı sorduğunu doğrulayacak koşulu sağlamadı.";
- return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî kod gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
+ if(title.includes("Toplam Gol")||title.includes("Gol Alt / Üst")||title.includes("İlk Yarı Toplam Gol"))return "Belirtilen devrede iki takımın attığı toplam gol sayısı, çizgiye göre Alt veya Üst olarak değerlendirilir."+(line?" Çizgi: "+line+".":"");
+ if(title.includes("Alt / Üst Bahsi"))return "Alt/Üst seçeneği mevcut; ancak kaynak bu çizginin gol, korner, kart veya başka hangi istatistik için olduğunu doğrulamıyor.";
+ if(title.includes("Tek / Çift"))return "Kaynağın tanımladığı toplam değer tek mi çift mi olur, bu seçilir.";
+ if(title.includes("Skor"))return "Seçilen skorun ilgili maç veya devre sonunda oluşması gerekir.";
+ return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî market kodu gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
 function iddaaMarketUnclear(m){
@@ -3371,31 +3384,34 @@ function footballPossibilityBetType(market){
  return "";
 }
 function footballPossibilityMarketInfo(market){
- const title=String(iddaaMarketTitle(market)||"Özel Bahis Seçenekleri");
+ const title=String(iddaaMarketTitle(market)||"Özel bahis · türü belirtilmemiş");
  const outcomes=(Array.isArray(market&&market.o)?market.o:[]).map(o=>String(o&&(o.n||o.name||o.no)||"").trim());
  const has=values=>outcomes.some(x=>values.includes(iddaaNorm(x)));
- const yesNo=/evet\s*[/ -]\s*hayır|evet\s*[/ -]\s*hayir/i.test(title)||has(["evet","hayır","hayir"]);
- const varYok=/var\s*[/ -]\s*yok/i.test(title)||has(["var","yok"]);
+ const yesNo=has(["evet","hayır","hayir","yes","no"]);
+ const varYok=has(["var","yok"]);
  const player=iddaaPlayerMarket(market)||/oyuncu|player/i.test(title);
  const condition=footballPossibilityCondition(market);
  const betType=footballPossibilityBetType(market);
+ const definition=iddaaMarketDefinition(market);
+ const sourceTitle=iddaaMarketRawName(market);
  const code=String(market.t??"?")+"/"+String(market.st??"?");
  if(condition){
-  const label=betType|| (player?"Oyuncu özel bahsi":"Özel bahis");
+  const label=betType||(player?"Oyuncu özel bahsi":"Özel bahis");
   if(yesNo)return {title:label+" · "+iddaaEsc(condition),description:"Evet: "+iddaaEsc(condition)+" koşulu gerçekleşir. Hayır: gerçekleşmez."};
   if(varYok)return {title:label+" · "+iddaaEsc(condition),description:"Var: "+iddaaEsc(condition)+" olayı gerçekleşir. Yok: gerçekleşmez."};
-  if(player)return {title:label+" · "+iddaaEsc(condition),description:"Futbolcu seçimi, resmî bültende belirtilen performans koşuluna göre değerlendirilir."};
+  if(player)return {title:label+" · "+iddaaEsc(condition),description:"Futbolcu seçimi, kaynakta belirtilen performans koşuluna göre değerlendirilir."};
   return {title:label+" · "+iddaaEsc(condition),description:iddaaEsc(condition)};
  }
- if(yesNo)return {title:(betType?betType+" · ":"")+"Evet / Hayır · olay belirtilmemiş",description:"Resmî bülten bu Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Gol, kart veya başka bir koşul olduğu doğrulanamadı; anlamı tahmin edilmiyor.",code};
- if(varYok)return {title:(betType?betType+" · ":"")+"Var / Yok · olay belirtilmemiş",description:"Resmî bülten bu Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Hangi olayın gerçekleşmesinin beklendiği doğrulanamadı.",code};
+ if(definition)return {title:definition.title,description:iddaaMarketDescription(market),code};
+ if(sourceTitle&&(yesNo||varYok||player))return {title:iddaaEsc(sourceTitle),description:"Kaynak market başlığı: "+iddaaEsc(sourceTitle)+". Seçenekler bu başlığa göre değerlendirilir.",code};
+ if(yesNo)return {title:(betType?betType+" · ":"")+"Evet / Hayır · olay belirtilmemiş",description:"Kaynak bu Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Gol, kart veya başka bir koşul olduğu doğrulanamadı; anlamı tahmin edilmiyor.",code};
+ if(varYok)return {title:(betType?betType+" · ":"")+"Var / Yok · olay belirtilmemiş",description:"Kaynak bu Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Hangi olayın gerçekleşmesinin beklendiği doğrulanamadı.",code};
  if(player){
-  if(betType)return {title:betType,description:"Bu özel bahis türü kaynak başlığından belirlendi. Ayrıntılı eşik veya zaman koşulu bültende ayrıca verilmemiş.",code};
-  return {title:"Oyuncu özel bahsi · performans türü belirtilmemiş",description:"Seçeneklerde futbolcu isimleri listeleniyor; ancak gol, asist, kart veya başka hangi performansın sorulduğu resmî market bilgisinde belirtilmiyor.",code};
+  if(betType)return {title:betType,description:"Bu özel bahis türü kaynak başlığından belirlendi. Ayrıntılı eşik veya zaman koşulu ayrıca verilmemiş.",code};
+  return {title:"Oyuncu özel bahsi · performans türü belirtilmemiş",description:"Seçeneklerde futbolcu isimleri listeleniyor; ancak gol, asist, kart veya başka hangi performansın sorulduğu kaynakta belirtilmiyor.",code};
  }
- if(betType)return {title:betType,description:"Bahis türü kaynak market bilgisinden belirlendi. Ayrıntılı koşul bültende ayrıca verilmemiş.",code};
- if(/özel bahis seçenekleri|diğer bahis türü/i.test(title))return {title:"Özel bahis · türü belirtilmemiş",description:"Bültende bu özel bahsin hangi olayı veya koşulu sorduğunu açıklayan bilgi bulunmuyor. Seçenekler gösteriliyor, anlamı tahmin edilmiyor.",code};
- return {title:iddaaEsc(title),description:iddaaEsc(iddaaMarketDescription(market))};
+ if(betType)return {title:betType,description:"Bahis türü kaynak market bilgisinden belirlendi. Ayrıntılı koşul ayrıca verilmemiş.",code};
+ return {title:iddaaEsc(title),description:iddaaMarketDescription(market),code};
 }
 function footballPossibilityMarketTitle(market){
  return footballPossibilityMarketInfo(market).title;

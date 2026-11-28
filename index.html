@@ -2706,8 +2706,27 @@ function iddaaCompareCell(label,model,market){
 
 function iddaaMarketKey(m){return String(m.t??"")+"|"+String(m.st??"")}
 function iddaaMarketRawName(m){
- const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName];
+ const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName,m.question,m.condition,m.conditionName,m.description,m.marketQuestion,m.marketDescription,m.betDescription,m.selectionName,m.playerMarketName];
  return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\d+\s*[/·-]\s*\d+$/.test(x.trim()))||"";
+}
+function iddaaMarketCondition(m){
+ const keys=/^(question|condition|conditionname|description|marketdescription|marketquestion|marketdesc|betdescription|betname|bettypename|marketname|markettitle|markettypename|selectionname|playermarketname|participantdescription)$/i;
+ const found=[];
+ function walk(value,depth=0){
+  if(!value||typeof value!=="object"||depth>3)return;
+  for(const [key,val] of Object.entries(value)){
+   if(key==="o"||key==="outcomes"||key==="selections")continue;
+   if(keys.test(key)&&typeof val==="string"){
+    const t=val.trim();
+    if(t.length>3&&!/^(evet\s*[/ -]\s*hay\w+|var\s*[/ -]\s*yok|oyuncu özel bahsi|özel bahis seçenekleri)$/i.test(t))found.push(t);
+   }else if(val&&typeof val==="object")walk(val,depth+1);
+  }
+ }
+ walk(m);
+ return found.find(x=>/[a-zçğıöşü]{3,}/i.test(x))||"";
+}
+function iddaaMarketUnclear(m){
+ return ["Evet / Hayır Bahsi","Var / Yok Bahsi","Özel Bahis Seçenekleri","Oyuncu Özel Bahsi"].includes(iddaaMarketTitle(m))&&!iddaaMarketCondition(m);
 }
 function iddaaMarketTextValues(value,depth=0,out=[]){
  if(depth>3||value===null||value===undefined)return out;
@@ -2776,7 +2795,8 @@ function iddaaMarketDescription(m){
  if(title.includes("Kart"))return "Maçta çıkan toplam kart sayısı, belirtilen çizgiye veya aralığa göre değerlendirilir."+(line?" Çizgi: "+line+".":"");
  if(title==="Tek / Çift Bahsi")return "Maçtaki toplam gol sayısının tek mi çift mi olacağı.";
  if(title==="Var / Yok Bahsi")return "Belirli bir olayın gerçekleşmesi (Var) veya gerçekleşmemesi (Yok).";
- if(title==="Evet / Hayır Bahsi")return "Bir koşulun gerçekleşip gerçekleşmeyeceğini sorar. Kaynak özel koşulun adını iletmediği için koşul doğrulanamıyor.";
+ if(title==="Evet / Hayır Bahsi")return iddaaMarketCondition(m)?iddaaMarketCondition(m)+" koşulunun gerçekleşip gerçekleşmeyeceği.":"Bahsin evet/hayır koşulu kaynakta açıklanmıyor.";
+ if(title==="Oyuncu Özel Bahsi")return iddaaMarketCondition(m)?"Oyuncu özel koşulu: "+iddaaMarketCondition(m)+".":"Oyuncu performans koşulu kaynakta açıklanmıyor.";
  if(title==="Sonuç ve Gol Bahsi (Kombine)")return "Maç sonucu (1: ev sahibi, X/0: beraberlik, 2: deplasman) ile Alt/Üst veya Var/Yok koşulu birlikte değerlendirilir.";
  if(title==="Maç Skoru Bahsi")return "Maçın normal süre sonunda biteceği kesin skor seçilir.";
  if(title==="Üç Seçenekli Sonuç Bahsi")return "Üç seçenekli sonuç: 1, 0 ve 2. Kaynak dönem/koşul bilgisini ayrıca belirtmiyor.";
@@ -2784,7 +2804,7 @@ function iddaaMarketDescription(m){
  return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî kod gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
-function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>{const title=iddaaMarketTitle(m);return !!title&&(!["Evet / Hayır Bahsi","Var / Yok Bahsi","Özel Bahis Seçenekleri"].includes(title)||iddaaPlayerMarket(m));});IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
+function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>!!iddaaMarketTitle(m)&&!iddaaMarketUnclear(m));IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
 function iddaaMarketSecenekleriHazirla(){
  const select=$("iddaaMarketSecim");if(!select)return;
  const current=select.value||"all",markets=new Map(),categories={corners:0,cards:0};
@@ -2818,6 +2838,8 @@ function iddaaCard(e){
  // Seçilen bahis türü varsa yalnızca o türün satırları gösterilir; varsayılan tüm marketlerdir.
  iddaaReadableMarkets(e).filter(m=>selectedMarket==="all"||(selectedMarket==="category:corners"&&iddaaMarketCategory(m)==="corners")||(selectedMarket==="category:cards"&&iddaaMarketCategory(m)==="cards")||iddaaMarketKey(m)===selectedMarket)
   .forEach(m=>{html+=iddaaMarketHtml(iddaaMarketTitle(m),m,e)});
+ const unclearCount=iddaaMarkets(e).filter(iddaaMarketUnclear).length;
+ if(unclearCount&&selectedMarket==="all")html+="<div class='small market-help'>ⓘ "+unclearCount+" özel bahis, kaynak koşulunu açıklamadığı için yanlış yönlendirmemek adına gösterilmiyor.</div>";
  if(p){
   html+="<div class='analysis-box'><b>YaPaYCiN – Piyasa karşılaştırması</b><div class='small'>Marjı çıkarılmış piyasa olasılığı ile YaPaYCiN model olasılığı arasındaki fark yüzde puan olarak gösterilir. Bu fark kesin kazanç veya bahis önerisi değildir.</div>";
   const market1=[["1",p.one,["1","Ev sahibi","Home"]],["X",p.draw,["X","0","Beraberlik","Beraber","Draw"]],["2",p.two,["2","Deplasman","Away"]]].map(([k,v,a])=>iddaaCompareCell(k,v,iddaaFairProbability(m1,a)));

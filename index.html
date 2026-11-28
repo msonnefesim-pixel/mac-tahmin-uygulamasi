@@ -637,12 +637,12 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <details><summary>Bilgilendirmeyi oku</summary><p>Futbol karşılaşmalarının sonucu; sakatlık, kadro tercihi, oyun içi gelişmeler ve öngörülemeyen birçok etkene bağlıdır. Gösterilen oranlar ve olasılıklar değişebilir. Yalnızca kendi değerlendirmeni yaparak ve sorumlu davranarak karar ver.</p></details>
  </div>
  <div class="panel">
-  <div class="surprise-head"><b>🔎 Cuma · Cumartesi · Pazar Taraması</b><button type="button" class="secondary" onclick="surprizAvcisiRender(true)">↻ Yenile</button></div>
-  <div id="surpriseRange" class="small">Hafta sonu maçları taranıyor...</div>
+  <div class="surprise-head"><b>🔎 Haftalık Sürpriz Bülteni</b><span class="small">Cuma – Pazartesi gecesi</span></div>
+  <div id="surpriseRange" class="small">Haftalık bülten hazırlanıyor...</div>
   <div id="surpriseStatus" class="small" aria-live="polite">Veriler hazırlanıyor...</div>
  </div>
  <div id="surpriseCards"></div>
- <p class="small">Yalnızca tek maç sonucu (1 / X / 2) gösterilir. En fazla 10 seçim listelenir; kriterleri karşılamayan maç eklenmez.</p>
+ <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; bülten oluşturulduktan sonra pazartesi gecesine kadar maç eklenmez veya çıkarılmaz.</p>
 </section>
 
 
@@ -1775,11 +1775,12 @@ async function baslat(force=false){
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- const day=start.getDay(),offset=day===5?0:day===6?-1:day===0?-2:(5-day+7)%7;
+ const day=start.getDay(),offset=day===5?0:day===6?-1:day===0?-2:day===1?-3:day===2?-4:day===3?-5:-6;
  start.setDate(start.getDate()+offset);
  const end=new Date(start);end.setDate(end.getDate()+2);
+ const expire=new Date(start);expire.setDate(expire.getDate()+3);
  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- return {start:fmt(start),end:fmt(end)};
+ return {start:fmt(start),end:fmt(end),expire:fmt(expire)};
 }
 function surprizIYMSOlasiliklari(m,rows){
  if(!rows||!rows.length)return [];
@@ -1867,7 +1868,7 @@ function surprizAvcisiRender(force=false){
  if(!rangeEl||!status||!cards)return;
  if(!FIXTURES.length){status.textContent="Futbol maç verileri henüz hazır değil.";cards.innerHTML="<div class='surprise-empty'>Maç verileri yüklenince hafta sonu taraması yapılacak.</div>";return}
  const range=surprizHaftaSonuAraligi();
- rangeEl.textContent="Taranan tarih: "+range.start+" – "+range.end+" · Maç sonucu, 6+ gol ve İY/MS";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Sabit liste, pazartesi gecesine kadar";
  if(!iddaaYuklendi){
   status.textContent="Güncel Piyasa oranları bekleniyor; oran olmadan yüksek oranlı seçim üretilmez.";
   cards.innerHTML="<div class='surprise-empty'>Oran bülteni yükleniyor. Birazdan otomatik taranacak.</div>";
@@ -1878,6 +1879,19 @@ function surprizAvcisiRender(force=false){
   status.textContent="İlk yarı / maç sonucu geçmiş verileri hazırlanıyor...";
   cards.innerHTML="<div class='surprise-empty'>İY/MS verileri yükleniyor...</div>";
   cGetIYMS().then(()=>{if(activeTabName==="surprise")surprizAvcisiRender()}).catch(()=>{});
+  return;
+ }
+ const weeklyKey="yapaycinSurpriseWeeklyV1";
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
+ if(saved&&saved.weekStart===range.start&&Array.isArray(saved.items)){
+  surprizBultenGoster(saved,range,rangeEl,status,cards);
+  return;
+ }
+ const todayDay=new Date().getDay();
+ if(![5,6,0].includes(todayDay)){
+  status.textContent="Bu haftanın sabit bülteni henüz oluşturulmadı. Yeni tarama cuma günü yapılacak.";
+  cards.innerHTML="<div class='surprise-empty'>Bülten cuma günü, oran ve geçmiş veriler hazır olduğunda tek seferde hazırlanır. Hazırlanınca pazartesi gecesine kadar değişmeden kalır.</div>"+surprizArsivHtml();
   return;
  }
  const fixtures=FIXTURES.filter(m=>{
@@ -1937,8 +1951,15 @@ function surprizAvcisiRender(force=false){
   if(!old||c.value>old.value)bestByMatch.set(k,c);
  }
  const selected=[...bestByMatch.values()].sort((a,b)=>b.value-a.value||b.odd-a.odd).slice(0,10);
+ const snapshot={weekStart:range.start,weekEnd:range.end,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,items:selected};
+ try{localStorage.setItem(weeklyKey,JSON.stringify(snapshot))}catch(e){}
  surprizArsivKaydet(selected);
- status.textContent=fixtures.length+" hafta sonu maçı tarandı · "+selected.length+" güçlü sürpriz adayı bulundu.";
+ surprizBultenGoster(snapshot,range,rangeEl,status,cards);
+}
+function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
+ const selected=Array.isArray(snapshot.items)?snapshot.items:[];
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Sabit liste, pazartesi gecesine kadar";
+ status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+selected.length+" güçlü aday · Bülten sabitlendi";
  const currentHtml=!selected.length?"<div class='surprise-empty'>Bu hafta sonu yüksek oran ve model değer avantajı kriterlerini birlikte karşılayan maç bulunamadı. Zayıf tahmin eklenmedi.</div>":selected.map((x,i)=>{
   const m=x.m;
   return "<article class='surprise-card'><div class='surprise-card-top'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='rank'>"+liveEsc(m.time||"")+"</span></div><div class='meta'>"+liveEsc(m.date)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='surprise-pick'><span style='font-size:10px;font-weight:800;letter-spacing:.7px'>TEK SÜRPRİZ TAHMİNİ</span><strong>"+liveEsc(x.pick)+" · "+liveEsc(x.label)+"</strong><span style='font-size:12px'>Piyasa oranı: <b>"+x.odd.toFixed(2)+"</b></span></div><div class='surprise-stats'><div class='surprise-stat'><b>%"+(x.prob*100).toFixed(1)+"</b><span>Temkinli olasılık</span></div><div class='surprise-stat'><b>"+x.odd.toFixed(2)+"</b><span>Oran</span></div><div class='surprise-stat'><b>%"+x.edge.toFixed(1)+"</b><span>Dengelenmiş değer farkı*</span></div></div><div class='surprise-reason'>Analiz: "+(x.quality==="İyi"?"Veri kalitesi iyi":x.quality==="Orta"?"Veri kalitesi orta":"Veri kapsamı sınırlı")+" · Geçmiş örneklem: "+x.homeSamples+" / "+x.awaySamples+" maç.</div></article>";

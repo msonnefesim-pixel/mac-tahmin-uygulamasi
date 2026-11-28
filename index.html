@@ -437,6 +437,30 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .special-market-outcome.top{border-color:#9b7a0d;background:#302600;color:#fff0a0}
 @media(max-width:350px){.special-market-summary{gap:5px;margin-left:8px;margin-right:8px}.special-market-box{padding:6px}.special-market-outcome{font-size:8px;padding:3px 4px}}
 
+
+/* V277 - maç kartı tüm resmi İddaa ihtimalleri penceresi */
+.match-possibility-button{width:auto!important;flex:0 0 auto;min-height:36px;margin:0!important;padding:8px 10px!important;border:1px solid #f5c400!important;border-radius:8px!important;background:#302600!important;color:#ffe36a!important;font-size:11px!important;font-weight:900!important;white-space:nowrap}
+.match-possibility-button:active{transform:scale(.97)}
+#footballPossibilityModal{display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.82);backdrop-filter:blur(4px)}
+#footballPossibilityModal.open{display:flex}
+.football-possibility-dialog{width:min(720px,100%);max-height:92dvh;overflow-y:auto;background:#171717;border:1px solid #786018;border-radius:15px;box-shadow:0 18px 60px #000c;padding:13px}
+.football-possibility-head{position:sticky;top:-13px;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:8px 0 11px;background:#171717;border-bottom:1px solid #4a3b13}
+.football-possibility-title{font-size:16px;line-height:1.4;font-weight:900;color:#fff}
+.football-possibility-subtitle{font-size:10px;line-height:1.5;color:#aaa;margin-top:4px}
+.football-possibility-close{width:40px!important;height:40px;flex:0 0 40px;margin:0!important;padding:0!important;border-radius:50%!important;background:#3b2024!important;border:1px solid #a34a54!important;color:#fff!important;font-size:21px!important}
+.football-possibility-note{margin:10px 0;padding:9px 10px;background:#211b0b;border:1px solid #665116;border-radius:8px;color:#e9d58c;font-size:10px;line-height:1.5}
+.football-possibility-market{margin:10px 0;padding:10px;background:#202020;border:1px solid #414141;border-radius:10px}
+.football-possibility-market-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f5d45b;font-size:13px;font-weight:900;line-height:1.35}
+.football-possibility-line{font-size:10px;color:#999;margin-top:3px}
+.football-possibility-outcome{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;margin-top:7px;padding:9px 8px;border:1px solid #444;border-radius:7px;background:#151515;font-size:12px}
+.football-possibility-outcome.top{border:2px solid #f5c400;background:#302600;box-shadow:0 0 0 1px #f5c40045}
+.football-possibility-name{min-width:0;overflow-wrap:anywhere;font-weight:800;color:#eee}
+.football-possibility-odd{color:#fff;font-weight:900;white-space:nowrap}
+.football-possibility-prob{color:#f5d45b;font-weight:900;white-space:nowrap;text-align:right}
+.football-possibility-tag{grid-column:1/-1;color:#ffe36a;font-size:9px;font-weight:900;letter-spacing:.35px}
+.football-possibility-empty{padding:16px;text-align:center;color:#bbb;font-size:12px;line-height:1.5}
+@media(max-width:380px){#footballPossibilityModal{padding:7px}.football-possibility-dialog{padding:10px;border-radius:12px}.football-possibility-title{font-size:14px}.football-possibility-outcome{gap:5px;padding:8px 6px;font-size:11px}.match-possibility-button{font-size:10px!important;padding:7px 8px!important}}
+
 </style>
 <!-- V232: Kompakt takvim ve görünür filtre tasarımı -->
 </head>
@@ -645,6 +669,17 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; bülten oluşturulduktan sonra pazartesi gecesine kadar maç eklenmez veya çıkarılmaz.</p>
 </section>
 
+
+
+<div id="footballPossibilityModal" aria-hidden="true" onclick="if(event.target===this)footballClosePossibilities()">
+ <div class="football-possibility-dialog" role="dialog" aria-modal="true" aria-labelledby="footballPossibilityTitle">
+  <div class="football-possibility-head">
+   <div><div id="footballPossibilityTitle" class="football-possibility-title">Maçın tüm ihtimalleri</div><div id="footballPossibilitySubtitle" class="football-possibility-subtitle">Resmî İddaa bülteni yükleniyor...</div></div>
+   <button type="button" class="football-possibility-close" aria-label="Pencereyi kapat" onclick="footballClosePossibilities()">×</button>
+  </div>
+  <div id="footballPossibilityBody"><div class="football-possibility-empty">İhtimaller hazırlanıyor...</div></div>
+ </div>
+</div>
 
 <footer class="panel" style="margin:18px 12px 28px;padding:14px;text-align:center;font-size:.9rem;line-height:1.6;color:#d8d8d8">
  <b>Yasal Bilgilendirme</b><br>
@@ -1081,7 +1116,7 @@ function matchCard(m,t,past=false,rank=0,adjusted=null){
  return `<article class="match pro-match"${past?"":` data-auto-hide="1" data-match-date="${m.date||""}" data-match-time="${m.time||""}" data-match-home="${encodeURIComponent(m.home||"")}" data-match-away="${encodeURIComponent(m.away||"")}`}>
  <div class="pro-match-head"><div class="pro-league">${leagueView(m)}</div>${!past?`<span class="rank">${rank?(main?"#"+rank:"Analiz"):"Tahmin"}</span>`:"<span class='pro-past-label'>TAMAMLANDI</span>"}</div>
   <div class="pro-teams"><div class="pro-team pro-home"><span class="pro-team-name">${m.home}</span>${past?"":recentTeamPanel(m.home,m.league_id,m.date)}<span class="pro-team-side">EV SAHİBİ</span></div><div class="pro-vs">VS</div><div class="pro-team pro-away"><span class="pro-team-name">${m.away}</span>${past?"":recentTeamPanel(m.away,m.league_id,m.date)}<span class="pro-team-side">DEPLASMAN</span></div></div>
- <div class="pro-match-foot"><span class="pro-kickoff">🕒 ${m.time||"Saat açıklanmadı"}</span>${past?`<span class="pro-result">SONUÇ ${m.ft_home}-${m.ft_away}</span>`:""}</div>
+ <div class="pro-match-foot"><span class="pro-kickoff">🕒 ${m.time||"Saat açıklanmadı"}</span>${past?"":'<button type="button" class="match-possibility-button" onclick="footballOpenPossibilities(this)" data-match-home="'+encodeURIComponent(m.home||"")+'" data-match-away="'+encodeURIComponent(m.away||"")+'" data-match-date="'+(m.date||"")+'" data-match-time="'+(m.time||"")+'">☷ TÜM İHTİMALLER</button>'}${past?`<span class="pro-result">SONUÇ ${m.ft_home}-${m.ft_away}</span>`:""}</div>
  
  ${past?"":`<div class="pro-prediction"><div class="pro-prediction-title">⭐ ${mainTitle}</div><div class="pro-prediction-value">${mainLabel}</div>${mainPercent?`<div class="pro-prediction-percent">${mainPercent} olasılık</div>`:"<div class='pro-prediction-percent'>Belirgin favori yok</div>"}${useModelFallback?"<small>Doğrulanmış açık piyasa seçeneği bulunamadı. Bu seçim, modelin hesapladığı geçerli olasılıklar içinden en yüksek olanıdır; güçlü seçim eşiğinin altında kalabilir ve Piyasa oranı değildir.</small>":!main?"<small>Piyasa seçeneği doğrulanamadı ve modelde kullanılabilir tahmin verisi yok.</small>":""}</div>${matchQuickMarkets(finalPrediction)}${matchIddaaSpecialMarkets(m)}
  <details class="all-predictions"><summary>📊 TÜM TAHMİNLERİ VE OLASILIKLARI GÖSTER</summary>${predictionVisual(finalPrediction)}</details>${matchInsight(m,finalPrediction)}`}
@@ -3151,8 +3186,109 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=259",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=260",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
+
+function footballClosePossibilities(){
+ const modal=$("footballPossibilityModal");
+ if(!modal)return;
+ modal.classList.remove("open");
+ modal.setAttribute("aria-hidden","true");
+ document.body.style.overflow="";
+}
+function footballPossibilityModelProbability(market,outcome,t){
+ if(!market||!outcome||!t||t.marketOnly)return null;
+ const key=String(market.t??"")+"/"+String(market.st??"");
+ const label=iddaaNorm(outcome.n||outcome.name||outcome.no||"");
+ const line=String(market.sov??"").replace(",",".");
+ const isOver=/^(ust|over)$/.test(label),isUnder=/^(alt|under)$/.test(label);
+ if(key==="1/1"){
+  if(label==="1"||label==="ev sahibi"||label==="home")return Number.isFinite(t.one)?t.one:null;
+  if(label==="x"||label==="0"||label==="beraberlik"||label==="draw")return Number.isFinite(t.draw)?t.draw:null;
+  if(label==="2"||label==="deplasman"||label==="away")return Number.isFinite(t.two)?t.two:null;
+ }
+ if(key==="2/101"&&(line==="2.5"||line==="3.5")){
+  const p=line==="2.5"?t.over25:t.over35;
+  if(Number.isFinite(p)){if(isOver)return p;if(isUnder)return 1-p}
+ }
+ if((key==="2/89"||key==="2/720"||key==="2/69"||key==="2/72")){
+  const p=key==="2/89"?t.btts:key==="2/72"?t.second:t.first;
+  if(Number.isFinite(p)){
+   if(["var","evet","yes"].includes(label))return p;
+   if(["yok","hayir","no"].includes(label))return 1-p;
+  }
+ }
+ if(key==="2/4"&&["6+","6 ve uzeri","6 veya daha fazla"].includes(label))return Number.isFinite(t.six)?t.six:null;
+ return null;
+}
+function footballPossibilityMarketTitle(market){
+ const known=iddaaMarketTitle(market);
+ if(known)return known;
+ const raw=iddaaMarketRawName(market);
+ if(raw)return iddaaEsc(raw);
+ return "Diğer bahis türü · "+iddaaEsc(String(market.t??"?")+"/"+String(market.st??"?"));
+}
+async function footballOpenPossibilities(button){
+ const modal=$("footballPossibilityModal"),body=$("footballPossibilityBody"),subtitle=$("footballPossibilitySubtitle"),title=$("footballPossibilityTitle");
+ if(!modal||!body||!button)return;
+ const home=decodeURIComponent(button.dataset.matchHome||""),away=decodeURIComponent(button.dataset.matchAway||"");
+ const fixture={home,away,date:button.dataset.matchDate||"",time:button.dataset.matchTime||""};
+ title.textContent=home+" – "+away;
+ subtitle.textContent="Yasal İddaa bültenindeki açık seçenekler ve olasılıklar";
+ body.innerHTML="<div class='football-possibility-empty'>Resmî İddaa oranları kontrol ediliyor...</div>";
+ modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
+ try{
+  const updated=Date.parse(iddaaSourceUpdatedAt);
+  if(!IDDAA_EVENTS.length||!Number.isFinite(updated)||Date.now()-updated>15*60*1000)await iddaaBaslat(true);
+  const event=iddaaFindEventForFixture(fixture);
+  if(!event){
+   body.innerHTML="<div class='football-possibility-empty'>Bu maç için güncel resmî İddaa bülteninde eşleşen oran bulunamadı. Oranlar henüz yayımlanmamış veya maç bültende kapalı olabilir.</div>";
+   subtitle.textContent="Doğrulanmış bülten eşleşmesi bulunamadı";
+   return;
+  }
+  const rawMarkets=iddaaMarkets(event);
+  const markets=rawMarkets.map(m=>{
+   const valid=(m.o||[]).map((o,index)=>({o,odd:iddaaOdds(o),label:String(o&&(o.n||o.name||o.no)||("Seçenek "+(index+1))).trim()})).filter(x=>x.odd&&x.label);
+   if(!valid.length)return null;
+   const sum=valid.length>=2?valid.reduce((n,x)=>n+1/x.odd,0):null;
+   return {market:m,valid:valid.map(x=>({...x,marketProb:sum?(1/x.odd)/sum:null})),sum};
+  }).filter(Boolean);
+  if(!markets.length){
+   body.innerHTML="<div class='football-possibility-empty'>Bu maçın bülteninde şu anda oranı açık seçenek bulunamadı. Kapalı veya oranı geçersiz marketler gösterilmez.</div>";
+   subtitle.textContent="Açık oranlı market bulunamadı";
+   return;
+  }
+  let model=null;
+  try{const linked=iddaaFixture(event);if(linked){const base=predictFootball(linked);model=iddaaAdjustedPrediction(linked,base)||base}}catch(error){console.warn("İhtimal penceresi model verisi:",error)}
+  let html="<div class='football-possibility-note'>Yalnızca yasal İddaa bülteninde oranı geçerli seçenekler gösterilir. Yüzde, aynı marketteki açık oranlardan marjı çıkarılarak hesaplanan piyasa olasılığıdır. Model yüzdesi yalnızca modelin gerçekten hesapladığı seçeneklerde ayrıca gösterilir. Sarı çerçeve o markette öne çıkan seçeneği belirtir; garanti veya bahis tavsiyesi değildir.</div>";
+  html+="<div class='small' style='margin:8px 2px;color:#aaa'>Açık market: <b style='color:#f5d45b'>"+markets.length+"</b> · Güncel bülten: "+iddaaEsc(iddaaUpdated||"Saat bilgisi yok")+"</div>";
+  markets.forEach(entry=>{
+   const m=entry.market,items=entry.valid.map(x=>({...x,modelProb:footballPossibilityModelProbability(m,x.o,model)}));
+   const modelItems=items.filter(x=>Number.isFinite(x.modelProb));
+   const useModel=modelItems.length>0;
+   let top=null;
+   if(useModel)top=modelItems.reduce((a,b)=>!a||b.modelProb>a.modelProb?b:a,null);
+   else if(entry.sum)top=items.reduce((a,b)=>!a||b.marketProb>a.marketProb?b:a,null);
+   const line=m.sov!==undefined&&m.sov!==null&&String(m.sov).trim()!==""?" · "+iddaaEsc(String(m.sov)):"";
+   html+="<section class='football-possibility-market'><div class='football-possibility-market-title'><span>"+footballPossibilityMarketTitle(m)+"</span><span class='small'>"+items.length+" seçenek</span></div>"+(line?"<div class='football-possibility-line'>Çizgi: "+line.slice(3)+"</div>":"");
+   items.forEach(x=>{
+    const selected=x===top;
+    const marketText=x.marketProb===null?"—":"%"+(x.marketProb*100).toFixed(1);
+    const modelText=Number.isFinite(x.modelProb)?" · Model %"+(x.modelProb*100).toFixed(1):"";
+    html+="<div class='football-possibility-outcome"+(selected?" top":"")+"'><span class='football-possibility-name'>"+iddaaEsc(x.label)+"</span><span class='football-possibility-odd'>"+x.odd.toFixed(2)+"</span><span class='football-possibility-prob'>"+marketText+"</span>"+(selected?"<span class='football-possibility-tag'>★ "+(useModel?"YAPAYCİN MODELİNDE ÖNE ÇIKAN":"PİYASA OLASILIĞINDA ÖNE ÇIKAN")+"</span>":"")+(modelText?"<span class='football-possibility-line' style='grid-column:1/-1'>"+modelText.slice(3)+"</span>":"")+"</div>";
+   });
+   html+="</section>";
+  });
+  body.innerHTML=html;
+  subtitle.textContent=markets.length+" açık market · Sarı çerçeve: öne çıkan seçenek";
+ }catch(error){
+  console.error("Maç ihtimalleri yüklenemedi:",error);
+  body.innerHTML="<div class='football-possibility-empty'>İhtimaller şu anda yüklenemedi. Biraz sonra tekrar deneyebilirsin.</div>";
+  subtitle.textContent="Bülten okunamadı";
+ }
+}
+document.addEventListener("keydown",function(event){if(event.key==="Escape")footballClosePossibilities()});
+
 </script>
 
 

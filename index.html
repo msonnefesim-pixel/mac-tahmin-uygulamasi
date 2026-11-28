@@ -959,13 +959,105 @@ function probabilityBar(name,value,kind=""){
  const percent=Math.max(0,Math.min(100,value*100));
  return "<div class='prob-row "+kind+"'><div class='prob-label'><span>"+name+"</span><b>%"+percent.toFixed(1)+"</b></div><div class='prob-track'><i style='width:"+percent.toFixed(1)+"%'></i></div></div>";
 }
-function predictionVisual(t){
+function scoreMarketSamples(matches,team,period,venue){
+ const rows=matches.filter(m=>{
+  const valid=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))&&Number(n)>=0;
+  if(!valid(m.ft_home)||!valid(m.ft_away))return false;
+  if(period!=="full"&&(!valid(m.ht_home)||!valid(m.ht_away)||Number(m.ft_home)<Number(m.ht_home)||Number(m.ft_away)<Number(m.ht_away)))return false;
+  return true;
+ });
+ const preferred=rows.filter(m=>(m.home===team)===venue);
+ const source=preferred.length>=3?preferred:rows;
+ const out=[];
+ source.forEach((m,i)=>{
+  const isHome=m.home===team;
+  let h=Number(isHome?m.ft_home:m.ft_away),a=Number(isHome?m.ft_away:m.ft_home);
+  if(period==="first"){h=Number(isHome?m.ht_home:m.ht_away);a=Number(isHome?m.ht_away:m.ht_home)}
+  if(period==="second"){h-=Number(isHome?m.ht_home:m.ht_away);a-=Number(isHome?m.ht_away:m.ht_home)}
+  out.push({h,a,w:Math.pow(.88,source.length-1-i)});
+ });
+ const sum=out.reduce((n,x)=>n+x.w,0);
+ return {rows:out,weight:sum,count:out.length};
+}
+function scoreDistribution(matches,team,period,venue){
+ const sample=scoreMarketSamples(matches,team,period,venue),map=new Map();
+ if(!sample.weight)return {map,count:0};
+ sample.rows.forEach(x=>{const k=x.h+"-"+x.a;map.set(k,(map.get(k)||0)+x.w/sample.weight)});
+ return {map,count:sample.count};
+}
+function scorePoissonCandidates(lh,la,max=6){
+ const map=new Map();
+ for(let h=0;h<=max;h++)for(let a=0;a<=max;a++)map.set(h+"-"+a,poisson(h,lh)*poisson(a,la));
+ return map;
+}
+function scoreCandidateList(map,limit=3){
+ const total=[...map.values()].reduce((a,b)=>a+b,0);
+ if(!total)return [];
+ return [...map.entries()].map(([key,p])=>({score:key,prob:p/total})).sort((a,b)=>b.prob-a.prob).slice(0,limit);
+}
+function combineScoreDistributions(base,homeDist,awayDist,weights=[.5,.25,.25]){
+ const keys=new Set([...base.keys(),...homeDist.map.keys(),...awayDist.map.keys()]),out=new Map();
+ keys.forEach(k=>out.set(k,(base.get(k)||0)*weights[0]+(homeDist.map.get(k)||0)*weights[1]+(awayDist.map.get(k)||0)*weights[2]));
+ return out;
+}
+function scoreMarketAlgorithm(match,t){
+ if(!match||!t)return null;
+ const home=previousMatches(match.home,match.league_id,match.date,10),away=previousMatches(match.away,match.league_id,match.date,10);
+ const fullHome=scoreDistribution(home,match.home,"full",true),fullAway=scoreDistribution(away,match.away,"full",false);
+ const fullBase=scorePoissonCandidates(t.expectedHome,t.expectedAway,6);
+ const full=combineScoreDistributions(fullBase,fullHome,fullAway,[.50,.25,.25]);
+ const firstL=halfGoalLambdas(match.home,match.away,match,"first");
+ const firstHome=scoreDistribution(home,match.home,"first",true),firstAway=scoreDistribution(away,match.away,"first",false);
+ const firstBase=firstL?scorePoissonCandidates(firstL.home,firstL.away,4):new Map();
+ const first=combineScoreDistributions(firstBase,firstHome,firstAway,firstL?[.50,.25,.25]:[0,.5,.5]);
+ const secondL=halfGoalLambdas(match.home,match.away,match,"second");
+ const pairHome=scoreMarketSamples(home,match.home,"full",true),pairAway=scoreMarketSamples(away,match.away,"full",false);
+ const pairMap=new Map();
+ const addPair=(sample,weight)=>{
+  if(!sample.weight)return;
+  sample.rows.forEach((x,i)=>{
+   const m=(sample===pairHome?home:away)[i];
+   const isHome=m.home===(sample===pairHome?match.home:match.away);
+   const htH=Number(isHome?m.ht_home:m.ht_away),htA=Number(isHome?m.ht_away:m.ht_home);
+   const ftH=Number(isHome?m.ft_home:m.ft_away),ftA=Number(isHome?m.ft_away:m.ft_home);
+   if(!Number.isFinite(htH)||!Number.isFinite(htA)||!Number.isFinite(ftH)||!Number.isFinite(ftA)||ftH<htH||ftA<htA)return;
+   const key=htH+"-"+htA+" / "+ftH+"-"+ftA;
+   pairMap.set(key,(pairMap.get(key)||0)+x.w/sample.weight*weight);
+  });
+ };
+ // Empirical HT/FT pairs are weighted separately for home and away team histories.
+ addPair(pairHome,.5);addPair(pairAway,.5);
+ const pairTheory=new Map();
+ if(firstL&&secondL){
+  for(let h1=0;h1<=3;h1++)for(let a1=0;a1<=3;a1++)for(let h2=0;h2<=3;h2++)for(let a2=0;a2<=3;a2++){
+   const p=poisson(h1,firstL.home)*poisson(a1,firstL.away)*poisson(h2,secondL.home)*poisson(a2,secondL.away);
+   const key=h1+"-"+a1+" / "+(h1+h2)+"-"+(a1+a2);
+   pairTheory.set(key,(pairTheory.get(key)||0)+p);
+  }
+ }
+ const pairKeys=new Set([...pairTheory.keys(),...pairMap.keys()]),pairCombined=new Map();
+ pairKeys.forEach(k=>pairCombined.set(k,(pairTheory.get(k)||0)*.55+(pairMap.get(k)||0)*.45));
+ return {
+  full:scoreCandidateList(full),first:scoreCandidateList(first),
+  pair:scoreCandidateList(pairCombined),
+  samples:{full:Math.min(fullHome.count,fullAway.count),first:Math.min(firstHome.count,firstAway.count),pair:Math.min(pairHome.count,pairAway.count)},
+  source:{first:!!firstL,pair:!!(firstL&&secondL)}
+ };
+}
+function scoreCandidatesHtml(title,list,samples,detail){
+ const body=list&&list.length?list.map((x,i)=>"<div class='pred'><span class='pred-name'>"+(i+1)+". "+x.score+"</span><span class='pred-value'>%"+(x.prob*100).toFixed(1)+"</span></div>").join(""):"<div class='probability-note'>Yeterli ve doğrulanmış skor geçmişi bulunamadı; tahmin gösterilmiyor.</div>";
+ return "<div class='analysis-box'><b>"+title+"</b><div class='predictions'>"+body+"</div><small>"+samples+" takım geçmişi örneklemi · "+detail+"</small></div>";
+}
+function predictionVisual(t,match){
  if(!t)return "";
  const bttsNo=Number.isFinite(t.btts)?1-t.btts:null;
- const halfScore=t.firstHalfScoreline
-  ? "<div class='prob-group-title'>⏱️ İLK YARI SKOR TAHMİNİ</div><div class='probability-note' style='font-size:1rem;font-weight:800;color:#ffd76a;padding:8px 0'>En olası ilk yarı skoru: "+t.firstHalfScoreline.home+"-"+t.firstHalfScoreline.away+"<br><small style='font-weight:400;color:inherit'>"+t.firstHalfSamples+" geçmiş ilk yarı verisiyle hesaplandı; kesin skor değildir.</small></div>"
-  : "<div class='prob-group-title'>⏱️ İLK YARI SKOR TAHMİNİ</div><div class='probability-note'>Yeterli ilk yarı geçmiş verisi bulunamadı; skor tahmini gösterilmiyor.</div>";
- return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div>"+halfScore+"<div class='probability-note'>Gösterilen yüzdeler model olasılığıdır; kesin sonuç veya garanti değildir. 6+ Gol ve KG Var ayrı tahminlerdir.</div></div>";
+ const scores=scoreMarketAlgorithm(match,t);
+ const scorePanels=scores
+  ?scoreCandidatesHtml("⚽ MAÇ SONUCU KESİN SKOR",scores.full,scores.samples.full,"Tam maç gol dağılımı + saha/son form ağırlığı")
+   +scoreCandidatesHtml("⏱️ İLK YARI KESİN SKOR",scores.first,scores.samples.first,"İlk yarı verileri ayrı hesaplanır")
+   +scoreCandidatesHtml("🔁 İLK YARI / MAÇ KESİN SKORU",scores.pair,scores.samples.pair,"İlk yarı ve maç sonu skor eşleşmesi")
+  :"";
+ return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div>"+scorePanels+"<div class='probability-note'>Skor tahminleri; Poisson gol dağılımı, takımın iç/dış saha geçmişi, son maç ağırlığı ve mevcutsa gerçek ilk yarı skor eşleşmeleri birlikte değerlendirilerek hesaplanır. Yeterli veri yoksa skor üretilmez. Kesin sonuç veya garanti değildir.</div></div>";
 }
 function predictionBox(name,value){return `<div class="pred"><span class="pred-name">${name}</span><span class="pred-value">${pct(value)}</span></div>`}
 const FOOTBALL_PICK_LIMITS={result:.56,over25:.58,over35:.60,six:.40,btts:.58,firstOver15:.55,first:.55,second:.58};
@@ -1145,7 +1237,7 @@ function matchCard(m,t,past=false,rank=0,adjusted=null){
  <div class="pro-match-foot"><span class="pro-kickoff">🕒 ${m.time||"Saat açıklanmadı"}</span>${past?"":'<button type="button" class="match-possibility-button" onclick="footballOpenPossibilities(this)" data-match-home="'+encodeURIComponent(m.home||"")+'" data-match-away="'+encodeURIComponent(m.away||"")+'" data-match-date="'+(m.date||"")+'" data-match-time="'+(m.time||"")+'">☷ TÜM İHTİMALLER</button>'}${past?`<span class="pro-result">SONUÇ ${m.ft_home}-${m.ft_away}</span>`:""}</div>
  
  ${past?"":`<div class="pro-prediction"><div class="pro-prediction-title">⭐ ${mainTitle}</div><div class="pro-prediction-value">${mainLabel}</div>${mainPercent?`<div class="pro-prediction-percent">${mainPercent} olasılık</div>`:"<div class='pro-prediction-percent'>Belirgin favori yok</div>"}${useModelFallback?"<small>Doğrulanmış açık piyasa seçeneği bulunamadı. Bu seçim, modelin hesapladığı geçerli olasılıklar içinden en yüksek olanıdır; güçlü seçim eşiğinin altında kalabilir ve Piyasa oranı değildir.</small>":!main?"<small>Piyasa seçeneği doğrulanamadı ve modelde kullanılabilir tahmin verisi yok.</small>":""}</div>${matchQuickMarkets(finalPrediction)}${matchIddaaSpecialMarkets(m)}
- <details class="all-predictions"><summary>📊 TÜM TAHMİNLERİ VE OLASILIKLARI GÖSTER</summary>${predictionVisual(finalPrediction)}</details>${matchInsight(m,finalPrediction)}`}
+ <details class="all-predictions"><summary>📊 TÜM TAHMİNLERİ VE OLASILIKLARI GÖSTER</summary>${predictionVisual(finalPrediction,m)}</details>${matchInsight(m,finalPrediction)}`}
  </article>`;
 }
 function featuredMatchCard(x,index){

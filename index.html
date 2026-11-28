@@ -908,8 +908,8 @@ function predictFootballFallback(m,home,away,league){
  const awayAttack=smoothed(away,m.away,true),awayDefence=smoothed(away,m.away,false);
  const lh=Math.max(.15,Math.min(3.5,homeAttack*awayDefence/league*1.08));
  const la=Math.max(.15,Math.min(3.5,awayAttack*homeDefence/league/1.08));
- const r=poissonResult(lh,la);
- return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
+ const r=poissonResult(lh,la),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first");
+ return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
 }
 function predictFootball(m){
  const home=previousMatches(m.home,m.league_id,m.date,10),away=previousMatches(m.away,m.league_id,m.date,10);
@@ -926,9 +926,9 @@ function predictFootball(m){
  const six=sixPlus(lh,la)*.5+sixPlus(rawH,rawA)*.25+sixPlus(recentH,recentA)*.25;
  const bttsP=btts(lh,la)*.5+btts(rawH,rawA)*.25+btts(recentH,recentA)*.25;
  const marketAgreement=Math.max(0,Math.min(1,1-avg([Math.abs(totalOver35(rawH,rawA)-totalOver35(recentH,recentA)),Math.abs(sixPlus(rawH,rawA)-sixPlus(recentH,recentA)),Math.abs(btts(rawH,rawA)-btts(recentH,recentA))])*1.7));
- const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
+ const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+(first!==null&&second!==null?.15:0)+Math.min(1,agreement)*.10;
- return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","Birleşik model"]};
+ return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","Birleşik model"]};
 }
 function highest(t){return t?Math.max(t.one,t.draw,t.two,t.over25??0,t.over35,t.six,t.btts,t.first??0,t.second??0,t.firstOver15??0):-1}
 function probabilityBar(name,value,kind=""){
@@ -939,7 +939,10 @@ function probabilityBar(name,value,kind=""){
 function predictionVisual(t){
  if(!t)return "";
  const bttsNo=Number.isFinite(t.btts)?1-t.btts:null;
- return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div><div class='probability-note'>Gösterilen yüzdeler model olasılığıdır; kesin sonuç veya garanti değildir. 6+ Gol ve KG Var ayrı tahminlerdir.</div></div>";
+ const halfScore=t.firstHalfScoreline
+  ? "<div class='prob-group-title'>⏱️ İLK YARI SKOR TAHMİNİ</div><div class='probability-note' style='font-size:1rem;font-weight:800;color:#ffd76a;padding:8px 0'>En olası ilk yarı skoru: "+t.firstHalfScoreline.home+"-"+t.firstHalfScoreline.away+"<br><small style='font-weight:400;color:inherit'>"+t.firstHalfSamples+" geçmiş ilk yarı verisiyle hesaplandı; kesin skor değildir.</small></div>"
+  : "<div class='prob-group-title'>⏱️ İLK YARI SKOR TAHMİNİ</div><div class='probability-note'>Yeterli ilk yarı geçmiş verisi bulunamadı; skor tahmini gösterilmiyor.</div>";
+ return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div>"+halfScore+"<div class='probability-note'>Gösterilen yüzdeler model olasılığıdır; kesin sonuç veya garanti değildir. 6+ Gol ve KG Var ayrı tahminlerdir.</div></div>";
 }
 function predictionBox(name,value){return `<div class="pred"><span class="pred-name">${name}</span><span class="pred-value">${pct(value)}</span></div>`}
 const FOOTBALL_PICK_LIMITS={result:.56,over25:.58,over35:.60,six:.40,btts:.58,firstOver15:.55,first:.55,second:.58};

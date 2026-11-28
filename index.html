@@ -3334,6 +3334,26 @@ function footballPossibilityCondition(market){
  walk(market);
  return found.find(x=>/[a-zçğıöşü]{3,}/i.test(x))||"";
 }
+function footballPossibilityBetType(market){
+ const raw=[iddaaMarketRawName(market),footballPossibilityCondition(market)].filter(Boolean).join(" ");
+ const text=iddaaNorm(raw);
+ const player=iddaaPlayerMarket(market)||/oyuncu|player|scorer/i.test(text);
+ const types=[
+  [/gol|goal|score|scorer|to score|gol at/i,"Oyuncu gol atar"],
+  [/asist|assist/i,"Oyuncu asist yapar"],
+  [/kart|card|booking|booked|yellow card|red card/i,"Oyuncu kart görür"],
+  [/korner|corner/i,"Korner bahsi"],
+  [/sut|shot|isabetli/i,"Şut bahsi"],
+  [/faul|foul/i,"Faul bahsi"],
+  [/ofsayt|offside/i,"Ofsayt bahsi"],
+  [/kurtaris|save|goalkeeper/i,"Kaleci kurtarış bahsi"],
+  [/penalti|penalty/i,"Penaltı bahsi"]
+ ];
+ const found=types.find(([pattern])=>pattern.test(text));
+ if(found)return player?found[1]:found[1].replace(/^Oyuncu /,"");
+ if(player)return "Oyuncu özel bahsi";
+ return "";
+}
 function footballPossibilityMarketInfo(market){
  const title=String(iddaaMarketTitle(market)||"Özel Bahis Seçenekleri");
  const outcomes=(Array.isArray(market&&market.o)?market.o:[]).map(o=>String(o&&(o.n||o.name||o.no)||"").trim());
@@ -3342,21 +3362,23 @@ function footballPossibilityMarketInfo(market){
  const varYok=/var\s*[/ -]\s*yok/i.test(title)||has(["var","yok"]);
  const player=iddaaPlayerMarket(market)||/oyuncu|player/i.test(title);
  const condition=footballPossibilityCondition(market);
+ const betType=footballPossibilityBetType(market);
+ const code=String(market.t??"?")+"/"+String(market.st??"?");
  if(condition){
-  if(yesNo)return {title:iddaaEsc(condition),description:"Evet: bu koşul gerçekleşir. Hayır: bu koşul gerçekleşmez."};
-  if(varYok)return {title:iddaaEsc(condition),description:"Var: bu olay gerçekleşir. Yok: bu olay gerçekleşmez."};
-  if(player)return {title:iddaaEsc(condition),description:"Futbolcu özel bahsinin kaynakta belirtilen koşulu: "+iddaaEsc(condition)};
-  return {title:iddaaEsc(title),description:iddaaEsc(condition)};
+  const label=betType|| (player?"Oyuncu özel bahsi":"Özel bahis");
+  if(yesNo)return {title:label+" · "+iddaaEsc(condition),description:"Evet: "+iddaaEsc(condition)+" koşulu gerçekleşir. Hayır: gerçekleşmez."};
+  if(varYok)return {title:label+" · "+iddaaEsc(condition),description:"Var: "+iddaaEsc(condition)+" olayı gerçekleşir. Yok: gerçekleşmez."};
+  if(player)return {title:label+" · "+iddaaEsc(condition),description:"Futbolcu seçimi, resmî bültende belirtilen performans koşuluna göre değerlendirilir."};
+  return {title:label+" · "+iddaaEsc(condition),description:iddaaEsc(condition)};
  }
- if(yesNo)return {title:"Evet / Hayır · hangi olay olduğu belirtilmemiş",description:"Resmî İddaa bülteni Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Anlamı tahmin ederek yanlış bilgi vermiyoruz.",code:String(market.t??"?")+"/"+String(market.st??"?")};
- if(varYok)return {title:"Var / Yok · hangi olay olduğu belirtilmemiş",description:"Resmî İddaa bülteni Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Anlamı tahmin ederek yanlış bilgi vermiyoruz.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ if(yesNo)return {title:(betType?betType+" · ":"")+"Evet / Hayır · olay belirtilmemiş",description:"Resmî bülten bu Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Gol, kart veya başka bir koşul olduğu doğrulanamadı; anlamı tahmin edilmiyor.",code};
+ if(varYok)return {title:(betType?betType+" · ":"")+"Var / Yok · olay belirtilmemiş",description:"Resmî bülten bu Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Hangi olayın gerçekleşmesinin beklendiği doğrulanamadı.",code};
  if(player){
-  if(/gol/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların gol performansıyla ilgilidir; ayrıntılı eşik veya zaman koşulu kaynakta ayrıca verilmemiş."};
-  if(/kart/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların kart görme performansıyla ilgilidir; ayrıntılı koşul kaynakta ayrıca verilmemiş."};
-  if(/asist/i.test(title))return {title:iddaaEsc(title),description:"Bu market, listelenen futbolcuların asist performansıyla ilgilidir; ayrıntılı koşul kaynakta ayrıca verilmemiş."};
-  return {title:"Oyuncu özel bahsi · performans türü belirtilmemiş",description:"Seçeneklerde futbolcu isimleri listeleniyor; ancak bu oyuncuların gol atması mı, asist yapması mı, kart görmesi mi yoksa başka bir performansı mı soruluyor, resmî market bilgisinde belirtilmiyor.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+  if(betType)return {title:betType,description:"Bu özel bahis türü kaynak başlığından belirlendi. Ayrıntılı eşik veya zaman koşulu bültende ayrıca verilmemiş.",code};
+  return {title:"Oyuncu özel bahsi · performans türü belirtilmemiş",description:"Seçeneklerde futbolcu isimleri listeleniyor; ancak gol, asist, kart veya başka hangi performansın sorulduğu resmî market bilgisinde belirtilmiyor.",code};
  }
- if(/özel bahis seçenekleri|diğer bahis türü/i.test(title))return {title:"Özel bahis · koşulu belirtilmemiş",description:"Bültende bu özel bahsin hangi olayı veya koşulu sorduğunu açıklayan bilgi bulunmuyor. Seçenekler gösteriliyor, anlamı tahmin edilmiyor.",code:String(market.t??"?")+"/"+String(market.st??"?")};
+ if(betType)return {title:betType,description:"Bahis türü kaynak market bilgisinden belirlendi. Ayrıntılı koşul bültende ayrıca verilmemiş.",code};
+ if(/özel bahis seçenekleri|diğer bahis türü/i.test(title))return {title:"Özel bahis · türü belirtilmemiş",description:"Bültende bu özel bahsin hangi olayı veya koşulu sorduğunu açıklayan bilgi bulunmuyor. Seçenekler gösteriliyor, anlamı tahmin edilmiyor.",code};
  return {title:iddaaEsc(title),description:iddaaEsc(iddaaMarketDescription(market))};
 }
 function footballPossibilityMarketTitle(market){

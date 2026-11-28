@@ -1268,13 +1268,30 @@ function successRecordIYMS(m,probs){
  if(!ranked.length)return;
  successStore({type:"iyms",date:String(m.date).slice(0,10),league:String(m.league||""),league_id:String(m.league_id||""),home:String(m.home||""),away:String(m.away||""),markets:[{key:"iyms",label:"İY/MS",pick:ranked[0][0],prob:Number(ranked[0][1])/100}]});
 }
+
+let iymsRawMatches=null,iymsRawLoading=null,iymsRawCoverage=0;
+async function iymsLoadRawMatches(){
+ if(iymsRawMatches)return iymsRawMatches;
+ if(!iymsRawLoading){
+  iymsRawLoading=(async()=>{
+   const response=await fetch("./iyms-veri.json",{cache:"default"});
+   if(!response.ok)throw new Error("İY/MS sonuç dosyası okunamadı");
+   const data=await response.json();
+   iymsRawCoverage=Number(data.coverage_percent)||0;
+   iymsRawMatches=Array.isArray(data.matches)?data.matches:[];
+   return iymsRawMatches;
+  })().catch(error=>{iymsRawLoading=null;throw error});
+ }
+ return iymsRawLoading;
+}
+function iymsCodeCounts(list){const counts=Object.create(null);for(const code of list)counts[code]=(counts[code]||0)+1;return counts;}
+
 async function successLoadIYMS(){
  if(successIYMSIndex)return successIYMSIndex;
  if(successIYMSLoading)return successIYMSLoading;
  successIYMSLoading=(async()=>{
-  const response=await fetch("./iyms-veri.json",{cache:"default"});if(!response.ok)throw new Error("İY/MS sonuç dosyası okunamadı");
-  const data=await response.json(),map=new Map();
-  for(const m of (Array.isArray(data.matches)?data.matches:[])){
+  const raw=await iymsLoadRawMatches(),map=new Map();
+  for(const m of raw){
    const get=keys=>{for(const k of keys)if(m[k]!==undefined&&m[k]!==null&&m[k]!==""){const n=Number(m[k]);if(Number.isFinite(n))return n}return null};
    const htHome=get(["ht_home","home_ht","halftime_home"]),htAway=get(["ht_away","away_ht","halftime_away"]),ftHome=get(["ft_home","home_ft","home_score"]),ftAway=get(["ft_away","away_ft","away_score"]);
    const date=String(m.date||m.match_date||m.fixture_date||"").slice(0,10),home=successNorm(m.home||m.home_team||m.home_name||""),away=successNorm(m.away||m.away_team||m.away_name||"");
@@ -1386,7 +1403,6 @@ function successLeagueLabel(name,leagueId){
  return info.flag+" "+info.name+" · "+leagueTR(name);
 }
 function successRenderNow(){
- if(!couponIYMSRows&&!successCouponIYMSLoading){successCouponIYMSLoading=true;cGetIYMS().then(()=>{successCouponIYMSLoading=false;if(activeTabName==="success")successRender()})}
  const area=$("successContent");if(!area)return;
  area.innerHTML="<div class='panel'>Başarı karnesi hazırlanıyor...</div>";
  let iymsResults=successIYMSIndex||new Map();
@@ -1404,8 +1420,22 @@ function successRenderNow(){
   successFullResultsSource=HISTORY;successFullResultsCache=index;
  }
  const fullResults=successFullResultsCache;
+ const evaluationCache=new Map();
+ const evaluate=(rec,market)=>{
+  let byMarket=evaluationCache.get(rec);
+  if(!byMarket){byMarket=new Map();evaluationCache.set(rec,byMarket)}
+  const key=String(market.key||"")+"|"+String(market.pick||"");
+  if(!byMarket.has(key))byMarket.set(key,successEvaluate(rec,market,fullResults,iymsResults));
+  return byMarket.get(key);
+ };
  const all=successRead(),cutoff=successRangeDays?dateAdd(today(),-(successRangeDays-1)):"0000-00-00";
  const leagueOptions=[...new Set(all.filter(x=>x.type==="football").map(x=>String(x.league||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));
+ const leagueIdByName=new Map();
+ for(const rec of all){const name=String(rec.league||"").trim();if(name&&rec.league_id&&!leagueIdByName.has(name))leagueIdByName.set(name,String(rec.league_id))}
+ const leagueLabel=(name,id)=>{
+  const source=id?{league_id:id}:leagueIdByName.has(String(name||"").trim())?{league_id:leagueIdByName.get(String(name||"").trim())}:{};
+  const info=countryInfo(source);return info.flag+" "+info.name+" · "+leagueTR(name);
+ };
  if(successSelectedLeague!=="__ALL__"&&!leagueOptions.includes(successSelectedLeague))successSelectedLeague="__ALL__";
  const rows=all.filter(x=>(!successRangeDays||x.date>=cutoff)&&(successSelectedLeague==="__ALL__"||String(x.league||"")===successSelectedLeague));
  const stats=new Map(),types={football:[],iyms:[]};let pendingMatches=0,graded=0,wins=0;
@@ -1413,7 +1443,7 @@ function successRenderNow(){
   let recPending=false;
   for(const market of rec.markets||[]){
    if(!stats.has(market.key))stats.set(market.key,{label:market.label,n:0,ok:0,pending:0});
-   const st=stats.get(market.key),result=successEvaluate(rec,market,fullResults,iymsResults);
+   const st=stats.get(market.key),result=evaluate(rec,market);
    if(result===null){st.pending++;recPending=true;continue}
    st.n++;graded++;if(result){st.ok++;wins++}
   }
@@ -1426,7 +1456,7 @@ function successRenderNow(){
   if(!leagueStats[type].has(name))leagueStats[type].set(name,{name,league_id:String(rec.league_id||""),played:0,ok:0,pending:0,fixtures:new Set()});
   const ls=leagueStats[type].get(name);ls.fixtures.add(successFixtureId(rec));
   for(const market of rec.markets||[]){
-   const outcome=successEvaluate(rec,market,fullResults,iymsResults);
+   const outcome=evaluate(rec,market);
    if(outcome===null)ls.pending++;else{ls.played++;if(outcome)ls.ok++}
   }
  }
@@ -1438,7 +1468,7 @@ function successRenderNow(){
    out+="<div style='overflow-x:auto'><table class='success-table'><thead><tr><th>Lig</th><th>Maç</th><th>Tahmin</th><th>Doğru</th><th>Başarı</th><th>Bekleyen</th></tr></thead><tbody>";
    for(const x of list){
     const rate=x.played?x.ok/x.played*100:0;
-    out+="<tr><td>"+liveEsc(successLeagueLabel(x.name,x.league_id))+"</td><td>"+x.fixtures.size+"</td><td>"+x.played+"</td><td class='success-good'>"+x.ok+"</td><td>"+(x.played?"%"+rate.toFixed(1):"—")+"</td><td class='success-pending'>"+x.pending+"</td></tr>";
+    out+="<tr><td>"+liveEsc(leagueLabel(x.name,x.league_id))+"</td><td>"+x.fixtures.size+"</td><td>"+x.played+"</td><td class='success-good'>"+x.ok+"</td><td>"+(x.played?"%"+rate.toFixed(1):"—")+"</td><td class='success-pending'>"+x.pending+"</td></tr>";
    }
    out+="</tbody></table></div>";
    const chartList=list.filter(x=>x.played>=3).sort((a,b)=>(b.ok/b.played)-(a.ok/a.played)||b.played-a.played).slice(0,8);
@@ -1446,7 +1476,7 @@ function successRenderNow(){
     out+="<div class='success-chart'><div class='success-chart-title'>📊 En az 3 sonuçlanmış tahmini olan ligler · İlk 8</div>";
     for(const x of chartList){
      const rate=x.ok/x.played*100;
-     out+="<div class='success-chart-row'><div class='success-chart-label'><span>"+liveEsc(successLeagueLabel(x.name,x.league_id))+"</span><b>%"+rate.toFixed(1)+"</b></div><div class='success-chart-track'><div class='success-chart-fill' style='width:"+Math.max(0,Math.min(100,rate)).toFixed(1)+"%'></div></div><div class='success-chart-count'>"+x.ok+" doğru / "+x.played+" sonuçlanmış tahmin</div></div>";
+     out+="<div class='success-chart-row'><div class='success-chart-label'><span>"+liveEsc(leagueLabel(x.name,x.league_id))+"</span><b>%"+rate.toFixed(1)+"</b></div><div class='success-chart-track'><div class='success-chart-fill' style='width:"+Math.max(0,Math.min(100,rate)).toFixed(1)+"%'></div></div><div class='success-chart-count'>"+x.ok+" doğru / "+x.played+" sonuçlanmış tahmin</div></div>";
     }
     out+="</div>";
    }
@@ -1455,13 +1485,13 @@ function successRenderNow(){
   return out+"</div>";
  };
  const pct=graded?(wins/graded*100).toFixed(1):"0.0",losses=graded-wins;
- let html="<div class='panel'><b>🔎 LİG SEÇEREK MAÇLARI İNCELE</b><p class='small'>Bir lig seç; o ligde kaydedilmiş maçların tüm model analizleri ve sonuçları aşağıda listelensin.</p><select style='width:100%;padding:12px;border-radius:10px;background:#171717;color:#fff;border:1px solid #555' onchange='successSetLeague(this.value)'><option value='__ALL__' "+(successSelectedLeague==="__ALL__"?"selected":"")+">Tüm ligler</option>"+leagueOptions.map(name=>"<option value='"+liveEsc(name)+"' "+(successSelectedLeague===name?"selected":"")+">"+liveEsc(successLeagueLabel(name))+"</option>").join("")+"</select></div><div class='success-grid'><div class='success-stat'><b>"+graded+"</b><span>Değerlendirilen tahmin</span></div><div class='success-stat'><b class='success-good'>"+wins+"</b><span>Doğru</span></div><div class='success-stat'><b>%"+pct+"</b><span>Başarı oranı</span></div></div>";
+ let html="<div class='panel'><b>🔎 LİG SEÇEREK MAÇLARI İNCELE</b><p class='small'>Bir lig seç; o ligde kaydedilmiş maçların tüm model analizleri ve sonuçları aşağıda listelensin.</p><select style='width:100%;padding:12px;border-radius:10px;background:#171717;color:#fff;border:1px solid #555' onchange='successSetLeague(this.value)'><option value='__ALL__' "+(successSelectedLeague==="__ALL__"?"selected":"")+">Tüm ligler</option>"+leagueOptions.map(name=>"<option value='"+liveEsc(name)+"' "+(successSelectedLeague===name?"selected":"")+">"+liveEsc(leagueLabel(name))+"</option>").join("")+"</select></div><div class='success-grid'><div class='success-stat'><b>"+graded+"</b><span>Değerlendirilen tahmin</span></div><div class='success-stat'><b class='success-good'>"+wins+"</b><span>Doğru</span></div><div class='success-stat'><b>%"+pct+"</b><span>Başarı oranı</span></div></div>";
  html+="<div class='success-grid'><div class='success-stat'><b>"+losses+"</b><span>Yanlış</span></div><div class='success-stat'><b class='success-pending'>"+pendingMatches+"</b><span>Sonucu beklenen maç</span></div><div class='success-stat'><b>"+rows.length+"</b><span>Kaydedilen maç</span></div></div>";
  const dailyStats=new Map();
  for(const rec of rows){
   const date=String(rec.date||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
   for(const market of rec.markets||[]){
-   const outcome=successEvaluate(rec,market,fullResults,iymsResults);if(outcome===null)continue;
+   const outcome=evaluate(rec,market);if(outcome===null)continue;
    if(!dailyStats.has(date))dailyStats.set(date,{date,n:0,ok:0});
    const day=dailyStats.get(date);day.n++;if(outcome)day.ok++;
   }
@@ -1511,7 +1541,7 @@ function successRenderNow(){
   html+="<div class='small' style='margin:5px 0 8px'>Gerçek skor: <b>"+(validScore?score.h+" - "+score.a:"Sonuç bekleniyor")+"</b></div>";
   html+="<div style='display:grid;grid-template-columns:1fr auto auto;gap:7px;align-items:center;font-size:.88rem'>";
   for(const market of rec.markets||[]){
-   const outcome=successEvaluate(rec,market,fullResults,iymsResults),status=outcome===null?"BEKLİYOR":outcome?"TUTTU":"YATTI",color=outcome===null?"#e5b94b":outcome?"#42c982":"#ff7474";
+   const outcome=evaluate(rec,market),status=outcome===null?"BEKLİYOR":outcome?"TUTTU":"YATTI",color=outcome===null?"#e5b94b":outcome?"#42c982":"#ff7474";
    html+="<span>"+liveEsc(market.label)+"</span><span>"+(Number.isFinite(Number(market.prob))?"%"+(Number(market.prob)*100).toFixed(1):"—")+"</span><b style='color:"+color+"'>"+status+"</b>";
   }
   html+="</div></div>";
@@ -2375,8 +2405,8 @@ async function iymsBaslat(){
    for(const m of dayMatches){
     const h=homeData[m.home]||[],a=awayData[m.away]||[];
     if(h.length>=3&&a.length>=3){
-     const probs={};
-     options.forEach(k=>{const ph=(h.filter(x=>x===k).length+.5)/(h.length+4.5),pa=(a.filter(x=>x===k).length+.5)/(a.length+4.5);probs[k]=Math.sqrt(ph*pa)});
+     const probs={},hc=iymsCodeCounts(h),ac=iymsCodeCounts(a);
+     options.forEach(k=>{const ph=((hc[k]||0)+.5)/(h.length+4.5),pa=((ac[k]||0)+.5)/(a.length+4.5);probs[k]=Math.sqrt(ph*pa)});
      const pick=options.slice().sort((x,y)=>probs[y]-probs[x])[0];
      test.total++;test.by[pick].n++;if(pick===m.code){test.correct++;test.by[pick].ok++}
     }
@@ -2408,7 +2438,7 @@ async function iymsBaslat(){
    const h=homeDirect.length>=3?homeDirect:(leagueHome[lid]?.length?leagueHome[lid]:globalHome);
    const a=awayDirect.length>=3?awayDirect:(leagueAway[lid]?.length?leagueAway[lid]:globalAway);
    if(!h.length||!a.length)return null;
-   const probs={};options.forEach(k=>{probs[k]=Math.sqrt(((h.filter(x=>x===k).length+.5)/(h.length+4.5))*((a.filter(x=>x===k).length+.5)/(a.length+4.5)))});
+   const probs={},hc=iymsCodeCounts(h),ac=iymsCodeCounts(a);options.forEach(k=>{probs[k]=Math.sqrt((((hc[k]||0)+.5)/(h.length+4.5))*(((ac[k]||0)+.5)/(a.length+4.5)))});
    const sum=Object.values(probs).reduce((x,y)=>x+y,0);options.forEach(k=>probs[k]=sum?probs[k]/sum*100:0);
    return {match:m,probs,h:homeDirect.length,a:awayDirect.length,fallback:h===homeDirect&&a===awayDirect?"Takım verisi":h===leagueHome[lid]&&a===leagueAway[lid]?"Lig verisi":"Genel veri"};
   }).filter(Boolean);
@@ -2942,7 +2972,7 @@ function cResult(x){
  }
  let rec=cBuildResultIndex().get(cKey(x));if(!rec){const row=cFindNear(HISTORY,x,"home","away");if(row&&row.ft_home!==null&&row.ft_home!==undefined&&row.ft_home!==""&&row.ft_away!==null&&row.ft_away!=="")rec={h:Number(row.ft_home),a:Number(row.ft_away)}}if(!rec)rec=cFindLiveResult(x);if(!rec)rec=cKnownResult(x);if(!rec)return null;const {h,a}=rec;if(x.type==="over25")return h+a>=3;if(x.type==="over35")return h+a>=4;if(x.type==="six")return h+a>=6;if(x.type==="btts")return h>0&&a>0;if(x.type==="result")return (h>a?"1":h<a?"2":"X")===x.pick;return null
 }
-async function cGetIYMS(){if(couponIYMSRows)return couponIYMSRows;try{const r=await fetch("./iyms-veri.json");const d=await r.json();couponIYMSRows=(d.matches||[]).map(m=>{const g=ks=>{for(const k of ks)if(m[k]!==undefined&&m[k]!==null&&m[k]!=="")return Number(m[k]);return null};const hh=g(["ht_home","home_ht","halftime_home"]),ha=g(["ht_away","away_ht","halftime_away"]),fh=g(["ft_home","home_ft","home_score"]),fa=g(["ft_away","away_ft","away_score"]);if([hh,ha,fh,fa].some(v=>!Number.isFinite(v)))return null;const o=(v,w)=>v>w?"1":v<w?"2":"X";return {home:cNorm(m.home||m.home_team||m.home_name),away:cNorm(m.away||m.away_team||m.away_name),date:String(m.date||m.match_date||m.fixture_date||"").slice(0,10),htHome:hh,htAway:ha,ftHome:fh,ftAway:fa,pick:o(hh,ha)+"/"+o(fh,fa)}}).filter(x=>x&&x.home&&x.away);couponIYMSIndex=new Map(couponIYMSRows.map(x=>[[x.date,x.home,x.away].join("|"),x.pick]));return couponIYMSRows}catch(e){couponIYMSRows=[];couponIYMSIndex=new Map();return []}}
+async function cGetIYMS(){if(couponIYMSRows)return couponIYMSRows;try{const matches=await iymsLoadRawMatches();couponIYMSRows=matches.map(m=>{const g=ks=>{for(const k of ks)if(m[k]!==undefined&&m[k]!==null&&m[k]!=="")return Number(m[k]);return null};const hh=g(["ht_home","home_ht","halftime_home"]),ha=g(["ht_away","away_ht","halftime_away"]),fh=g(["ft_home","home_ft","home_score"]),fa=g(["ft_away","away_ft","away_score"]);if([hh,ha,fh,fa].some(v=>!Number.isFinite(v)))return null;const o=(v,w)=>v>w?"1":v<w?"2":"X";return {home:cNorm(m.home||m.home_team||m.home_name),away:cNorm(m.away||m.away_team||m.away_name),date:String(m.date||m.match_date||m.fixture_date||"").slice(0,10),htHome:hh,htAway:ha,ftHome:fh,ftAway:fa,pick:o(hh,ha)+"/"+o(fh,fa)}}).filter(x=>x&&x.home&&x.away);couponIYMSIndex=new Map(couponIYMSRows.map(x=>[[x.date,x.home,x.away].join("|"),x.pick]));return couponIYMSRows}catch(e){couponIYMSRows=[];couponIYMSIndex=new Map();return []}}
 function cIYMS(m,rows){if(!couponIYMSByHome||!couponIYMSByAway){couponIYMSByHome=new Map();couponIYMSByAway=new Map();for(const x of rows){if(!couponIYMSByHome.has(x.home))couponIYMSByHome.set(x.home,[]);couponIYMSByHome.get(x.home).push(x);if(!couponIYMSByAway.has(x.away))couponIYMSByAway.set(x.away,[]);couponIYMSByAway.get(x.away).push(x)}}const h=(couponIYMSByHome.get(cNorm(m.home))||[]).filter(x=>x.date<m.date).slice(-12),a=(couponIYMSByAway.get(cNorm(m.away))||[]).filter(x=>x.date<m.date).slice(-12);if(h.length<3||a.length<3)return null;const opts=["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];const p=opts.map(k=>({k,v:Math.sqrt(((h.filter(x=>x.pick===k).length+.5)/(h.length+4.5))*((a.filter(x=>x.pick===k[2]+"/"+k[0]).length+.5)/(a.length+4.5)))})).sort((x,y)=>y.v-x.v);const sum=p.reduce((n,x)=>n+x.v,0);return {pick:p[0].k,p:sum?p[0].v/sum:0}}
 function couponOddsOutcome(m,aliases){
  if(!m||!Array.isArray(m.o))return null;
@@ -3186,7 +3216,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=260",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=261",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

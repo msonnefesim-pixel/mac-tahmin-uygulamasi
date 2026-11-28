@@ -1866,9 +1866,17 @@ function surprizArsivHtml(){
 function surprizAvcisiRender(force=false){
  const rangeEl=$("surpriseRange"),status=$("surpriseStatus"),cards=$("surpriseCards");
  if(!rangeEl||!status||!cards)return;
- if(!FIXTURES.length){status.textContent="Futbol maç verileri henüz hazır değil.";cards.innerHTML="<div class='surprise-empty'>Maç verileri yüklenince hafta sonu taraması yapılacak.</div>";return}
  const range=surprizHaftaSonuAraligi();
  rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Sabit liste, pazartesi gecesine kadar";
+ const weeklyKey="yapaycinSurpriseWeeklyV1";
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
+ if(saved&&saved.weekStart===range.start&&Array.isArray(saved.items)){
+  surprizBultenGoster(saved,range,rangeEl,status,cards);
+  return;
+ }
+ if(!FIXTURES.length){status.textContent="Futbol maç verileri henüz hazır değil.";cards.innerHTML="<div class='surprise-empty'>Maç verileri yüklenince bülten taraması yapılacak.</div>";return}
+
  if(!iddaaYuklendi){
   status.textContent="Güncel Piyasa oranları bekleniyor; oran olmadan yüksek oranlı seçim üretilmez.";
   cards.innerHTML="<div class='surprise-empty'>Oran bülteni yükleniyor. Birazdan otomatik taranacak.</div>";
@@ -1879,13 +1887,6 @@ function surprizAvcisiRender(force=false){
   status.textContent="İlk yarı / maç sonucu geçmiş verileri hazırlanıyor...";
   cards.innerHTML="<div class='surprise-empty'>İY/MS verileri yükleniyor...</div>";
   cGetIYMS().then(()=>{if(activeTabName==="surprise")surprizAvcisiRender()}).catch(()=>{});
-  return;
- }
- const weeklyKey="yapaycinSurpriseWeeklyV1";
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
- if(saved&&saved.weekStart===range.start&&Array.isArray(saved.items)){
-  surprizBultenGoster(saved,range,rangeEl,status,cards);
   return;
  }
  const todayDay=new Date().getDay();

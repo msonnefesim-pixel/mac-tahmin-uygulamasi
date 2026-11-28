@@ -2748,6 +2748,27 @@ function iddaaMarketRawName(m){
  const generic=/^(evet\s*[/ -]\s*hay\w+(?:\s*bahis(?:i|leri)?)?|yes\s*[/ -]\s*no(?:\s*bet)?|var\s*[/ -]\s*yok(?:\s*bahis(?:i|leri)?)?|alt\s*[/ -]\s*üst(?:\s*bahis(?:i|leri)?)?|alt\s*[/ -]\s*ust(?:\s*bahis(?:i|leri)?)?|over\s*[/ -]\s*under(?:\s*bet)?|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
  return fields.find(x=>{if(typeof x!=="string"||!x.trim()||/^\d+\s*[/·-]\s*\d+$/.test(x.trim()))return false;const base=x.trim().replace(/\s*(?:\(\s*(?:çizgi\s*)?\d+(?:[.,]\d+)?\s*\)|(?:çizgi|line)\s*[:：]?\s*\d+(?:[.,]\d+)?|\s+\d+(?:[.,]\d+)?)$/i,"").trim();return !generic.test(base)})||"";
 }
+function iddaaMarketLocalizedSourceTitle(m,raw){
+ const key=iddaaNorm(raw);
+ const player=iddaaPlayerMarket(m)||/oyuncu|player|scorer/.test(key);
+ const rules=[
+  [/ilk yari.*kirmizi kart|first half.*red card/,"İlk Yarıda Kırmızı Kart Çıkar mı?"],
+  [/kirmizi kart|red card/ ,player?"Oyuncu Kırmızı Kart Görür mü?":"Maçta Kırmızı Kart Çıkar mı?"],
+  [/penalti kac|missed penalty|penalty missed/,"Penaltı Kaçar mı?"],
+  [/penalti|penalty/ ,player?"Oyuncu Penaltı Kullanır mı?":"Maçta Penaltı Olur mu?"],
+  [/kendi kalesine|own goal/,"Kendi Kalesine Gol Olur mu?"],
+  [/both teams to score|\bbtts\b|karsilikli gol/,"Karşılıklı Gol Olur mu?"],
+  [/ev sahibi.*gol yemeden|home.*clean sheet|clean sheet home/,"Ev Sahibi Gol Yemeden Bitirir mi?"],
+  [/deplasman.*gol yemeden|away.*clean sheet|clean sheet away/,"Deplasman Gol Yemeden Bitirir mi?"],
+  [/oyuncu.*asist|player.*assist|assist/,"Oyuncu Asist Yapar mı?"],
+  [/oyuncu.*gol|player.*score|anytime goalscorer|to score/,"Oyuncu Gol Atar mı?"],
+  [/oyuncu.*kart|player.*card|player.*booked|booked/,"Oyuncu Kart Görür mü?"],
+  [/isabetli sut|shots on target/,"İsabetli Şut Bahsi"],
+  [/toplam sut|total shots/,"Toplam Şut Bahsi"]
+ ];
+ const found=rules.find(([pattern])=>pattern.test(key));
+ return found?found[1]:"";
+}
 function iddaaMarketTextValues(value,depth=0,out=[]){
  if(depth>3||value===null||value===undefined)return out;
  if(typeof value==="string"){out.push(value);return out}
@@ -3404,7 +3425,7 @@ function footballPossibilityMarketInfo(market){
   return {title:label+" · "+iddaaEsc(condition),description:iddaaEsc(condition)};
  }
  if(definition)return {title:definition.title,description:iddaaMarketDescription(market),code};
- if(sourceTitle&&(yesNo||varYok||player))return {title:iddaaEsc(sourceTitle),description:"Kaynak market başlığı: "+iddaaEsc(sourceTitle)+". Seçenekler bu başlığa göre değerlendirilir.",code};
+ if(sourceTitle&&(yesNo||varYok||player)){const localized=iddaaMarketLocalizedSourceTitle(market,sourceTitle);const outcomeType=yesNo?"Evet / Hayır":varYok?"Var / Yok":"";return {title:iddaaEsc(localized||sourceTitle)+(localized?"":outcomeType?" · "+outcomeType:""),description:"Kaynak market başlığı: "+iddaaEsc(sourceTitle)+". Seçenekler bu başlığa göre değerlendirilir.",code};}
  if(yesNo)return {title:(betType?betType+" · ":"")+"Evet / Hayır · olay belirtilmemiş",description:"Kaynak bu Evet/Hayır seçeneğinin hangi olayı sorduğunu açıklamıyor. Gol, kart veya başka bir koşul olduğu doğrulanamadı; anlamı tahmin edilmiyor.",code};
  if(varYok)return {title:(betType?betType+" · ":"")+"Var / Yok · olay belirtilmemiş",description:"Kaynak bu Var/Yok seçeneğinin hangi olayı sorduğunu açıklamıyor. Hangi olayın gerçekleşmesinin beklendiği doğrulanamadı.",code};
  if(player){

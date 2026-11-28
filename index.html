@@ -2745,8 +2745,8 @@ function iddaaMarketDefinition(m){
 }
 function iddaaMarketRawName(m){
  const fields=[m.n,m.name,m.title,m.market_name,m.marketName,m.mn,m.marketTitle,m.betTypeName,m.sn,m.stn,m.desc,m.label,m.tn,m.typeName,m.stName,m.marketTypeName,m.betName,m.marketDesc,m.market_description,m.categoryName,m.groupName];
- const generic=/^(evet\\s*[/ -]\\s*hay\\w+|yes\\s*[/ -]\\s*no|var\\s*[/ -]\\s*yok|alt\\s*[/ -]\\s*üst|alt\\s*[/ -]\\s*ust|over\\s*[/ -]\\s*under|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
- return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\\d+\\s*[/·-]\\s*\\d+$/.test(x.trim())&&!generic.test(x.trim()))||"";
+ const generic=/^(evet\s*[/ -]\s*hay\w+|yes\s*[/ -]\s*no|var\s*[/ -]\s*yok|alt\s*[/ -]\s*üst|alt\s*[/ -]\s*ust|over\s*[/ -]\s*under|oyuncu özel bahsi|özel bahis seçenekleri|diğer bahis türü|özel bahis)$/i;
+ return fields.find(x=>typeof x==="string"&&x.trim()&&!/^\d+\s*[/·-]\s*\d+$/.test(x.trim())&&!generic.test(x.trim()))||"";
 }
 function iddaaMarketTextValues(value,depth=0,out=[]){
  if(depth>3||value===null||value===undefined)return out;
@@ -2775,7 +2775,7 @@ function iddaaMarketOutcomeNames(m){
 function iddaaPlayerMarket(m){
  const names=iddaaMarketOutcomeNames(m);
  const generic=/^(evet|hayır|hayir|var|yok|alt|üst|ust|tek|çift|cift|1|0|2|x|beraberlik)$/i;
- const personLike=names.filter(n=>!generic.test(n)&&/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(n)&&n.trim().split(/\\s+/).length>=2);
+ const personLike=names.filter(n=>!generic.test(n)&&/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(n)&&n.trim().split(/\s+/).length>=2);
  return personLike.length>=2;
 }
 function iddaaMarketTitle(m){
@@ -2799,7 +2799,7 @@ function iddaaMarketTitle(m){
  if(has("Evet")&&has("Hayır"))return "Evet / Hayır Bahsi · olay belirtilmemiş";
  if(names.some(x=>/ ve (alt|ust|var|yok)/.test(x)))return "Sonuç ve Gol Bahsi (Kombine)";
  if(names.length===3&&has("1")&&has("0")&&has("2"))return "Üç Seçenekli Sonuç Bahsi";
- if(names.some(x=>/^\\d+\\s*[-:]\\s*\\d+$/.test(x)))return "Skor Bahsi · dönem belirtilmemiş";
+ if(names.some(x=>/^\d+\s*[-:]\s*\d+$/.test(x)))return "Skor Bahsi · dönem belirtilmemiş";
  if(iddaaPlayerMarket(m))return "Oyuncu özel bahsi · performans türü belirtilmemiş";
  return "Özel bahis · türü belirtilmemiş";
 }

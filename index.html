@@ -1004,7 +1004,7 @@ function scoreMarketAlgorithm(match,t){
  if(!match||!t)return null;
  const home=previousMatches(match.home,match.league_id,match.date,10),away=previousMatches(match.away,match.league_id,match.date,10);
  const fullHome=scoreDistribution(home,match.home,"full",true),fullAway=scoreDistribution(away,match.away,"full",false);
- const fullBase=scorePoissonCandidates(t.expectedHome,t.expectedAway,6);
+ const fullBase=Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway)?scorePoissonCandidates(t.expectedHome,t.expectedAway,6):new Map();
  const full=combineScoreDistributions(fullBase,fullHome,fullAway,[.50,.25,.25]);
  const firstL=halfGoalLambdas(match.home,match.away,match,"first");
  const firstHome=scoreDistribution(home,match.home,"first",true),firstAway=scoreDistribution(away,match.away,"first",false);

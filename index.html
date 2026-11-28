@@ -2775,7 +2775,7 @@ function iddaaMarketDescription(m){
  return "İddaa kaynağı bu marketin tam adını sağlamadı. Seçenekler ve resmî kod gösterilir; doğrulanmayan anlam hakkında tahmin yürütülmez.";
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
-function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>!!iddaaMarketTitle(m));IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
+function iddaaReadableMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_READABLE_MARKET_CACHE.has(e))return IDDAA_READABLE_MARKET_CACHE.get(e);const list=iddaaMarkets(e).filter(m=>{const title=iddaaMarketTitle(m);return !!title&&!["Evet / Hayır Bahsi","Var / Yok Bahsi","Özel Bahis Seçenekleri"].includes(title);});IDDAA_READABLE_MARKET_CACHE.set(e,list);return list;}
 function iddaaMarketSecenekleriHazirla(){
  const select=$("iddaaMarketSecim");if(!select)return;
  const current=select.value||"all",markets=new Map(),categories={corners:0,cards:0};
@@ -3242,7 +3242,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=262",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=263",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

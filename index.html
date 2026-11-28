@@ -2797,6 +2797,14 @@ function iddaaMarketCategory(m){
 function iddaaMarketOutcomeNames(m){
  return (Array.isArray(m&&m.o)?m.o:[]).map(o=>String(o&&(o.n||o.name||o.no)||"").trim()).filter(Boolean);
 }
+function iddaaResultBttsCombo(m){
+ const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
+ const expected=["1 ve var","1 ve yok","0 ve var","0 ve yok","2 ve var","2 ve yok"];
+ return expected.every(x=>names.includes(x));
+}
+function iddaaResultBttsComboDescription(){
+ return "Maç Sonucu + Karşılıklı Gol (Kombine). 1: ev sahibi galibiyeti, 0: beraberlik, 2: deplasman galibiyeti. Var: iki takım da gol atar; Yok: en az bir takım gol atamaz.";
+}
 function iddaaPlayerMarket(m){
  if(!m||typeof m!=="object")return false;
  const explicit=[m.player,m.isPlayerMarket,m.playerId,m.playerName,m.player_id,m.player_name,m.playerMarket,m.player_market];
@@ -2807,6 +2815,7 @@ function iddaaPlayerMarket(m){
 function iddaaMarketTitle(m){
  const definition=iddaaMarketDefinition(m);
  if(definition)return definition.title;
+ if(iddaaResultBttsCombo(m))return "Maç Sonucu + Karşılıklı Gol (Kombine)";
  const direct=iddaaMarketRawName(m);
  if(direct)return iddaaEsc(direct);
  const condition=typeof footballPossibilityCondition==="function"?footballPossibilityCondition(m):"";
@@ -2835,6 +2844,7 @@ function iddaaMarketTitle(m){
 function iddaaMarketDescription(m){
  const definition=iddaaMarketDefinition(m);
  if(definition)return definition.description+(m&&m.sov!==undefined&&m.sov!==null&&m.sov!==""?" Çizgi: "+String(m.sov).replace(",",".")+".":"");
+ if(iddaaResultBttsCombo(m))return iddaaResultBttsComboDescription();
  const title=iddaaMarketTitle(m),line=m&&m.sov!==undefined&&m.sov!==null&&m.sov!==""?String(m.sov).replace(",","."):"";
  const condition=typeof footballPossibilityCondition==="function"?footballPossibilityCondition(m):"";
  const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
@@ -3423,6 +3433,7 @@ function footballPossibilityMarketInfo(market){
  const player=iddaaPlayerMarket(market);
  const code=String(market.t??"?")+"/"+String(market.st??"?");
  if(definition)return {title:definition.title,description:iddaaMarketDescription(market),code};
+ if(iddaaResultBttsCombo(market))return {title:"Maç Sonucu + Karşılıklı Gol (Kombine)",description:iddaaResultBttsComboDescription()+" Seçenekler kaynakta altı kombine sonuç olarak listelenmiştir.",code};
  if(sourceTitle){
   const localized=iddaaMarketLocalizedSourceTitle(market,sourceTitle);
   const title=localized||sourceTitle;

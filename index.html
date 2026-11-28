@@ -2519,25 +2519,28 @@ function iddaaMarketHtml(title,m,event){
  if(!m)return "";
  const rawLine=m.sov!==undefined&&m.sov!==null&&m.sov!==""?String(m.sov).replace(",",".").trim():"";
  const normalizedTitle=iddaaNorm(title);
- const isGoalLine=/toplam gol|gol alt|gol ust|alt \/ ust bahsi/.test(normalizedTitle);
- const isCornerLine=/korner/.test(normalizedTitle);
- const isCardLine=/kart/.test(normalizedTitle);
+ const isGoalLine=/toplam gol|gol alt|gol ust|alt \/ ust bahsi|gol sayisi/.test(normalizedTitle);
+ const isCornerLine=/korner|corner/.test(normalizedTitle)||iddaaMarketCategory(m)==="corners";
+ const isCardLine=/kart|card/.test(normalizedTitle)||iddaaMarketCategory(m)==="cards";
  const lineLabel=rawLine?" · Çizgi "+iddaaEsc(rawLine):"";
+ const info=footballPossibilityMarketInfo(m);
+ const visibleTitle=info&&info.title?info.title:title;
  const outcomes=m.o.map(o=>{
   const rawName=String(o.n||o.name||o.no||"Seçim").trim();
   const normalized=iddaaNorm(rawName);
   let displayName=rawName;
-  if(rawLine&&/^(alt|ust|over|under)$/.test(normalized)&&(isGoalLine||isCornerLine||isCardLine)){
+  if(rawLine&&/^(alt|ust|over|under)$/.test(normalized)){
    displayName=rawLine+" "+(/^(ust|over)$/.test(normalized)?"Üst":"Alt");
   }
   return {name:iddaaEsc(displayName),odd:iddaaOdds(o),raw:o};
  }).filter(x=>x.odd);
  if(!outcomes.length)return "";
  const inv=outcomes.map(x=>1/x.odd),sum=inv.reduce((a,b)=>a+b,0);
- const description=iddaaMarketDescription(m);
- const isGeneric=iddaaMarketUnclear(m)||/^(Evet \/ Hayır|Var \/ Yok|Oyuncu bahsi|Özel bahis)/i.test(title)||title==="Oyuncu Özel Bahsi";
+ const description=info&&info.description?info.description:iddaaMarketDescription(m);
+ const isGeneric=iddaaMarketUnclear(m)||iddaaPlayerMarket(m)||/^(Evet \/ Hayır|Var \/ Yok|Oyuncu bahsi|Özel bahis)/i.test(visibleTitle)||visibleTitle==="Oyuncu Özel Bahsi";
  const codeLabel=isGeneric?"<span class='small'>Resmî market kodu: "+iddaaEsc(String(m.t)+"/"+String(m.st))+"</span>":"";
- return "<div class='analysis-box'><b>"+title+lineLabel+"</b><div class='small market-help'>"+iddaaEsc(description)+"</div>"+codeLabel+"<div class='predictions'>"+
+ const lineHelp=rawLine&&!lineLabel.includes("Çizgi")?"":"";
+ return "<div class='analysis-box'><b>"+visibleTitle+lineLabel+"</b><div class='small market-help'>"+description+"</div>"+codeLabel+lineHelp+"<div class='predictions'>"+
   outcomes.map((x,i)=>"<div class='pred'><span class='pred-name'>"+x.name+"</span><span class='pred-value'>"+x.odd.toFixed(2)+"</span>"+iddaaOddsMovement(event,m,x.raw)+"<span class='small' title='Bahis oranlarındaki şirket kâr payı çıkarılarak hesaplanan yaklaşık olasılık.'>Tahmini olasılık: %"+(sum?(inv[i]/sum*100).toFixed(1):"-")+"</span></div>").join("")+
   "</div></div>";
 }
@@ -2837,7 +2840,7 @@ function iddaaMarketSecenekleriHazirla(){
    const category=iddaaMarketCategory(m);
    if(category==="corners")hasCorners=true;
    if(category==="cards")hasCards=true;
-   if(category==="other"){const key=iddaaMarketKey(m);if(!markets.has(key))markets.set(key,iddaaMarketTitle(m));}
+   if(category==="other"){const key=iddaaMarketKey(m);if(!markets.has(key)){const info=footballPossibilityMarketInfo(m);const name=info&&info.title?info.title:iddaaMarketTitle(m);const line=m.sov!==undefined&&m.sov!==null&&String(m.sov).trim()!==""?" · Çizgi "+String(m.sov).replace(",",".").trim():"";markets.set(key,name+line);}}
   });
   if(hasCorners)categories.corners++;
   if(hasCards)categories.cards++;

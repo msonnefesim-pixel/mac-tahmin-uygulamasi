@@ -2260,12 +2260,9 @@ async function baslat(force=false){
   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor");
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
-  // Ana sayfa çizildikten sonra diğer bölümleri sessizce, sırayla hazırla.
-  scheduleBackgroundPreload();
+  // Mobil cihazlarda ana ekranı rahat tut: ağır sekmeleri kullanıcı açınca yükle.
+  // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);
-  // İlk maç listesi çizildikten hemen sonra oran bültenini arka planda başlat.
-  // Gecikmeli idle kuyruğu, geçmişi az olan maçların tahminini gereksiz yere bekletiyordu.
-  setTimeout(()=>{if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat()},500);
  }catch(e){$("durum").textContent="Futbol veri hatası: "+e.message}
  finally{footballRefreshBusy=false}
 }

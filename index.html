@@ -2817,14 +2817,8 @@ async function iymsBaslat(){
    if(home&&away&&![htH,htA,ftH,ftA].some(v=>v===null))records.push({home:clean(home),away:clean(away),league:String(m.league_id||m.league||""),date:String(m.date||m.match_date||m.fixture_date||"").slice(0,10),code:outcome(htH,htA)+"/"+outcome(ftH,ftA)});
    if(i%300===299)await yieldUI();
   }
-  const counts=Object.fromEntries(options.map(k=>[k,0]));records.forEach(m=>{if(counts[m.code]!==undefined)counts[m.code]++});
-  status.innerHTML="İlk yarı skoru bulunan geçmiş maç: <b>"+records.length+"</b><br>Kaynak kapsamı: <b>"+(data.coverage_percent??0)+"%</b>";
-  let historyHtml="<h3>Geçmiş İY/MS dağılımı</h3>";
-  options.forEach(k=>historyHtml+=`<div class="panel"><b>${k}</b> — ${counts[k]} maç (%${records.length?(counts[k]/records.length*100).toFixed(1):"0.0"})</div>`);
-  const testPlaceholder="<div class='panel'><b>📊 Geçmiş İY/MS başarı testi</b><p class='small'>Bu hesaplama maç listesi açıldıktan sonra, istersen ayrıca yüklenir.</p><button type='button' id='iymsHistoryTestBtn' class='secondary'>Geçmiş başarı testini yükle</button><div id='iymsHistoryTestResult'></div></div>";
-  // Gelecek maç hesaplaması hata verse bile geçmiş İY/MS analizi ekranda kalsın.
-  area.innerHTML=historyHtml+testHtml;
-  status.innerHTML+="<br>Geçmiş analiz hazır; gelecek maçlar hesaplanıyor...";
+  status.innerHTML="Doğrulanmış İY/MS geçmiş verisi hazır: <b>"+records.length+"</b> maç · Gelecek maçlar hesaplanıyor...";
+  area.innerHTML="<div class='panel'>%60 ve üzeri olasılığa sahip MBS 1-2 maçları aranıyor...</div>";
   await yieldUI();
   const allHome={},allAway={},leagueHome={},leagueAway={},globalHome=[],globalAway=[];
   for(let i=0;i<records.length;i++){

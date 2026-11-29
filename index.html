@@ -2865,7 +2865,6 @@ async function iymsBaslat(){
    return list.map(x=>{
     const ranked=options.map(k=>({k,p:x.probs[k]})).sort((a,b)=>b.p-a.p),top=ranked[0];
     return "<div class='panel'><b>"+x.match.date+" · "+(x.match.time||"")+"</b><br><small>"+(x.match.league||"")+"</small><br><b>"+x.match.home+" - "+x.match.away+"</b><br>🎯 En yüksek İY/MS tahmini: <b>"+top.k+" (%"+top.p.toFixed(1)+")</b><br><small>Ev verisi: "+x.h+" · Deplasman verisi: "+x.a+" · Kaynak: "+x.fallback+"</small></div>";
-   }
    }).join("");
   }
   const listEl=$("iymsFutureList"),leagueEl=$("iymsLeague");

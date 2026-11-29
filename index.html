@@ -1530,6 +1530,18 @@ async function iymsLoadRawMatches(){
  return iymsRawLoading;
 }
 function iymsCodeCounts(list){const counts=Object.create(null);for(const code of list)counts[code]=(counts[code]||0)+1;return counts;}
+function iymsJointDistribution(homeDirect,awayDirect,homePrior,awayPrior,options){
+ const distribution=(direct,prior,reverseAway)=>{
+  const source=prior&&prior.length?prior:(direct||[]),priorCounts=iymsCodeCounts(source),directCounts=iymsCodeCounts(direct||[]),n=(direct||[]).length,pseudo=8,out={};
+  const reverse=code=>reverseAway?code[2]+"/"+code[0]:code;
+  options.forEach(code=>{const priorP=source.length?(priorCounts[reverse(code)]||0)/source.length:1/options.length;const directP=n?(directCounts[reverse(code)]||0)/n:priorP;out[code]=(directP*n+priorP*pseudo)/(n+pseudo)});
+  return out;
+ };
+ const h=distribution(homeDirect,homePrior,false),a=distribution(awayDirect,awayPrior,true),out={};let total=0;
+ options.forEach(code=>{out[code]=Math.sqrt(Math.max(0,h[code])*Math.max(0,a[code]));total+=out[code]});
+ if(total)options.forEach(code=>out[code]=out[code]/total*100);
+ return out;
+}
 
 async function successLoadIYMS(){
  if(successIYMSIndex)return successIYMSIndex;
@@ -2759,8 +2771,7 @@ async function iymsBaslat(){
    for(const m of dayMatches){
     const h=homeData[m.home]||[],a=awayData[m.away]||[];
     if(h.length>=3&&a.length>=3){
-     const probs={},hc=iymsCodeCounts(h),ac=iymsCodeCounts(a);
-     options.forEach(k=>{const ph=((hc[k]||0)+.5)/(h.length+4.5),pa=((ac[k]||0)+.5)/(a.length+4.5);probs[k]=Math.sqrt(ph*pa)});
+     const probs=iymsJointDistribution(h,a,globalHome,globalAway,options);
      const pick=options.slice().sort((x,y)=>probs[y]-probs[x])[0];
      test.total++;test.by[pick].n++;if(pick===m.code){test.correct++;test.by[pick].ok++}
     }
@@ -2792,8 +2803,8 @@ async function iymsBaslat(){
    const h=homeDirect.length>=3?homeDirect:(leagueHome[lid]?.length?leagueHome[lid]:globalHome);
    const a=awayDirect.length>=3?awayDirect:(leagueAway[lid]?.length?leagueAway[lid]:globalAway);
    if(!h.length||!a.length)return null;
-   const probs={},hc=iymsCodeCounts(h),ac=iymsCodeCounts(a);options.forEach(k=>{probs[k]=Math.sqrt((((hc[k]||0)+.5)/(h.length+4.5))*(((ac[k]||0)+.5)/(a.length+4.5)))});
-   const sum=Object.values(probs).reduce((x,y)=>x+y,0);options.forEach(k=>probs[k]=sum?probs[k]/sum*100:0);
+   const homePrior=leagueHome[lid]?.length?leagueHome[lid]:globalHome,awayPrior=leagueAway[lid]?.length?leagueAway[lid]:globalAway;
+   const probs=iymsJointDistribution(homeDirect,awayDirect,homePrior,awayPrior,options);
    return {match:m,probs,h:homeDirect.length,a:awayDirect.length,fallback:h===homeDirect&&a===awayDirect?"Takım verisi":h===leagueHome[lid]&&a===leagueAway[lid]?"Lig verisi":"Genel veri"};
   }).filter(Boolean);
   upcoming.forEach(x=>successRecordIYMS(x.match,x.probs));

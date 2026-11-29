@@ -485,6 +485,16 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .analysis-drawer-link b{display:block;color:#ffe16a;font-size:14px}
 .analysis-drawer-link small{display:block;margin-top:5px;color:#bbb;font-size:11px;line-height:1.4;font-weight:400}
 .score-center-intro{color:#bbb;font-size:12px;line-height:1.5;margin-bottom:10px}
+.football-h2h{margin:8px 0 12px;border:1px solid #695512;border-radius:9px;background:#191919;overflow:hidden}
+.football-h2h summary{padding:11px 12px;color:#ffe16a;font-size:12px;font-weight:900;cursor:pointer;list-style:none}
+.football-h2h summary::-webkit-details-marker{display:none}
+.football-h2h summary:after{content:"AÇ ↓";float:right;color:#f5c400}
+.football-h2h[open] summary:after{content:"KAPAT ↑"}
+.football-h2h-body{padding:0 10px 10px}
+.football-h2h-row{display:flex;flex-direction:column;gap:4px;padding:8px 2px;border-top:1px solid #383838;font-size:11px;color:#aaa}
+.football-h2h-row b{color:#eee;font-size:12px}
+.football-h2h-body small{display:block;color:#888;font-size:10px;margin-top:7px}
+
 .score-center-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 .score-center-toolbar button{width:auto;flex:0 0 auto;margin:0;padding:8px 10px;font-size:11px}
 .score-center-card .analysis-box{margin:8px 10px}
@@ -3675,7 +3685,27 @@ function footballPossibilityMarketInfo(market){
 function footballPossibilityMarketTitle(market){
  return footballPossibilityMarketInfo(market).title;
 }
-async function footballOpenPossibilities(button){
+async function footballHeadToHeadHtml(home,away,date){
+ const h=iddaaNorm(home),a=iddaaNorm(away);
+ if(!h||!a)return "";
+ const cutoff=String(date||"9999-99-99");
+ const rows=(Array.isArray(HISTORY)?HISTORY:[]).filter(m=>{
+  if(!m||!m.home||!m.away||String(m.date||"")>=cutoff)return false;
+  const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
+  return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
+ }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,5);
+ const content=rows.length?rows.map(m=>{
+  const score=Number(m.ft_home)+"-"+Number(m.ft_away);
+  return "<div class='football-h2h-row'><span>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</span><b>"+liveEsc(m.home)+" "+score+" "+liveEsc(m.away)+"</b></div>";
+ }).join(""):"<div class='football-possibility-empty'>Bu iki takım arasında veri kaynağında doğrulanmış karşılıklı maç kaydı bulunamadı. Başka maçlarla tamamlanmadı.</div>";
+ return "<details class='football-h2h'><summary>🤝 SON "+rows.length+" KARŞILIKLI MAÇI GÖSTER</summary><div class='football-h2h-body'>"+content+(rows.length?"<small>Yalnızca kayıtlı ve tamamlanmış karşılaşmalar gösterilir.</small>":"")+"</div></details>";
+}
+function footballIsExactScoreMarket(market){
+ const info=footballPossibilityMarketInfo(market);
+ const name=iddaaNorm([info&&info.title,iddaaMarketRawName(market),footballPossibilityCondition(market)].filter(Boolean).join(" "));
+ return /dogru skor|mac skoru|ilk yari skoru|ilk yari dogru skor|tam zamanli skor|exact score|correct score|iy\s*\/\s*ms\s*skor|iy ms skor/.test(name);
+}
+function footballOpenPossibilities(button){
  const modal=$("footballPossibilityModal"),body=$("footballPossibilityBody"),subtitle=$("footballPossibilitySubtitle"),title=$("footballPossibilityTitle");
  if(!modal||!body||!button)return;
  const home=decodeURIComponent(button.dataset.matchHome||""),away=decodeURIComponent(button.dataset.matchAway||"");
@@ -3693,7 +3723,7 @@ async function footballOpenPossibilities(button){
    subtitle.textContent="Doğrulanmış bülten eşleşmesi bulunamadı";
    return;
   }
-  const rawMarkets=iddaaMarkets(event);
+  const rawMarkets=iddaaMarkets(event).filter(m=>!footballIsExactScoreMarket(m));
   const markets=rawMarkets.map(m=>{
    const valid=(m.o||[]).map((o,index)=>({o,odd:iddaaOdds(o),label:String(o&&(o.n||o.name||o.no)||("Seçenek "+(index+1))).trim()})).filter(x=>x.odd&&x.label);
    if(!valid.length)return null;
@@ -3707,7 +3737,7 @@ async function footballOpenPossibilities(button){
   }
   let model=null;
   try{const linked=iddaaFixture(event);if(linked){const base=predictFootball(linked);model=iddaaAdjustedPrediction(linked,base)||base}}catch(error){console.warn("İhtimal penceresi model verisi:",error)}
-  let html="<div class='football-possibility-note'>Yalnızca yasal İddaa bülteninde oranı geçerli seçenekler gösterilir. Yüzde, aynı marketteki açık oranlardan marjı çıkarılarak hesaplanan piyasa olasılığıdır. Model yüzdesi yalnızca modelin gerçekten hesapladığı seçeneklerde ayrıca gösterilir. Sarı çerçeve o markette öne çıkan seçeneği belirtir; garanti veya bahis tavsiyesi değildir.</div>";
+  let html=footballHeadToHeadHtml(home,away,fixture.date)+"<div class='football-possibility-note'>Yalnızca yasal İddaa bülteninde oranı geçerli seçenekler gösterilir. Yüzde, aynı marketteki açık oranlardan marjı çıkarılarak hesaplanan piyasa olasılığıdır. Model yüzdesi yalnızca modelin gerçekten hesapladığı seçeneklerde ayrıca gösterilir. Sarı çerçeve o markette öne çıkan seçeneği belirtir; garanti veya bahis tavsiyesi değildir.</div>";
   html+="<div class='small' style='margin:8px 2px;color:#aaa'>Açık market: <b style='color:#f5d45b'>"+markets.length+"</b> · Güncel bülten: "+iddaaEsc(iddaaUpdated||"Saat bilgisi yok")+"</div>";
   markets.forEach(entry=>{
    const m=entry.market,items=entry.valid.map(x=>({...x,modelProb:footballPossibilityModelProbability(m,x.o,model)}));

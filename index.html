@@ -1653,13 +1653,14 @@ async function successRenderNow(){
  const area=$("successContent");if(!area)return;
  area.innerHTML="<div class='panel'>Başarı karnesi hazırlanıyor...</div>";
  let iymsResults=successIYMSIndex||new Map();
+ let successWork=0;
  // İY/MS dosyasını beklerken sekmeyi boş bırakma; futbol sonuçlarını hemen çiz.
  if(!successIYMSIndex&&!successIYMSLoading){
   successLoadIYMS().then(()=>{if(activeTabName==="success")successRender()}).catch(()=>{});
  }
  if(successFullResultsSource!==HISTORY||!successFullResultsCache){
   const index=new Map();
-  let successWork=0;
+  successWork=0;
   for(const m of HISTORY){
    if(++successWork%500===0){await successYield();if(!stillCurrent())return;}
    const h=m.ft_home,a=m.ft_away;if(h===null||h===undefined||h===""||a===null||a===undefined||a===""||!Number.isFinite(Number(h))||!Number.isFinite(Number(a)))continue;
@@ -3687,7 +3688,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=308",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=309",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

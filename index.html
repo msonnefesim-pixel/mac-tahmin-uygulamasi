@@ -1173,7 +1173,9 @@ function footballConfidence(t){
  const eligible=score>=78&&best.prob>=.60&&t.quality==="İyi"&&method>=.65&&market>=.60&&home>=5&&away>=5;
  return {score,eligible,best,reason:eligible?"Ön eleme koşulları karşılandı":"Güven eşiği karşılanmadı"};
 }
+let footballViewMode="reliable";
 function footballSwitchView(mode){
+ footballViewMode=mode==="all"?"all":"reliable";
  const reliable=mode!=="all";
  const reliablePanel=$("footballReliablePanel"),allPanel=$("footballAllPanel"),reliableTab=$("footballReliableTab"),allTab=$("footballAllTab");
  if(reliablePanel)reliablePanel.classList.toggle("hidden",!reliable);
@@ -1994,7 +1996,7 @@ function listele(){
    featuredArea.innerHTML=reliable.length?reliable.map(featuredMatchCard).join(""):"<div class='reliable-empty'>Şu an belirlenen sıkı eleme koşullarını karşılayan yeterli maç yok. Bu durumda tahmin zorla üretilmez. Tüm maçları görmek için “Tüm Maç Analizleri” sekmesine geçebilirsin.</div>";
    const reliableCount=$("reliableCount");if(reliableCount)reliableCount.textContent=reliable.length+" uygun maç";
   }
-  footballSwitchView("reliable");
+  footballSwitchView(footballViewMode);
   const count=list.filter(x=>x.rank>=0).length;
   ozetAlan.innerHTML=past?"":`<div class="summary-item"><span class="summary-number">${list.length}</span><span class="summary-label">Toplam maç</span></div><div class="summary-item"><span class="summary-number">${count}</span><span class="summary-label">Tahmin üretilen</span></div><div class="summary-item"><span class="summary-number">${list.length-count}</span><span class="summary-label">Tahmin bulunmayan</span></div>`;
   if(!list.length){macAlan.textContent=past?"Seçilen tarihlerde kayıtlı geçmiş maç bulunamadı.":"Seçilen tarihlerde gösterilecek maç bulunamadı.";return}

@@ -1939,7 +1939,6 @@ function listele(){
     // Güncel Piyasa oranlarını model tahminiyle birleştir; filtre ve sıralama da
     // ekranda gösterilen son olasılıkları kullansın.
     const displayT=iddaaAdjustedPrediction(m,t);
-    if(displayT)successRecordFootball(m,displayT);
     if(!filterMatch(displayT,filter,m))continue;
     list.push({m,t,displayT,rank:highest(displayT),past:false});
    }catch(err){
@@ -2047,7 +2046,6 @@ async function buildIndexesAsync(){
    if(day)fixtureResultIndex.add(fixtureHistoryKey(m,day));
    if(m.home&&m.away){
     const h=iddaaNorm(m.home),a=iddaaNorm(m.away),key=[h,a].sort().join("|");
-    if(h&&a){if(!h2hHistoryIndex.has(key))h2hHistoryIndex.set(key,[]);h2hHistoryIndex.get(key).push(m)}
    }
   }
   if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);
@@ -3328,8 +3326,7 @@ async function iddaaBaslat(force=false){
   }).catch(err=>console.warn("Oran hareketleri arka plan hesabı:",err));
   const couponStatus=$("iddaaCouponStatus");if(couponStatus)couponStatus.innerHTML="<span class='good'>Piyasa verileri güncellendi.</span> · "+events.length+" kayıt · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   if($("couponsBolumu")&&!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
-  // Oranlar yüklendiğinde mevcut futbol listesini yeniden çiz; kartlar piyasa verisini de kullansın.
-  if(FIXTURES.length){try{listele()}catch(renderError){console.warn("İddaa sonrası futbol listesi yenilenemedi:",renderError)}}
+  // Oran bülteni futbol listesini yeniden başlatmaz; maç kartlarının yüklenmesi kesilmez.
   if(activeTabName==="surprise")surprizAvcisiRender();
  }catch(e){
   status.innerHTML="Sunucu oran dosyası okunamadı: "+String(e.message||e)+
@@ -3784,7 +3781,8 @@ function footballHeadToHeadHtml(home,away,date){
  if(!h||!a)return "";
  const key=[h,a].sort().join("|"),cutoff=String(date||"9999-99-99");
  const supplied=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key]:[];
- const indexed=h2hHistoryIndex.get(key)||[];
+ let indexed=h2hHistoryIndex.get(key);
+ if(!indexed){indexed=HISTORY.filter(m=>{const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);return mh&&ma&&[mh,ma].sort().join("|")===key&&num(m.ft_home)&&num(m.ft_away)});h2hHistoryIndex.set(key,indexed)}
  const unique=new Map();
  for(const m of [...supplied,...indexed]){
   if(!m||!validHeadToHeadDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;

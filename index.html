@@ -2711,8 +2711,10 @@ async function iymsBaslat(){
 /* IDDAA ORAN ENTEGRASYONU - canlı bülten, arşiv yok */
 function iddaaEsc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function iddaaNorm(v){
- return String(v||"").toLocaleLowerCase("tr").replace(/ø/g,"o").replace(/æ/g,"ae").replace(/ß/g,"ss").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
-  .replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ").replace(/^club\\s+/,"");
+ return String(v||"").toLocaleLowerCase("tr").replace(/ø/g,"o").replace(/æ/g,"ae").replace(/ß/g,"ss")
+  .normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")
+  .replace(/^club\s+/,"");
 }
 const IDDAA_MARKET_LIST_CACHE=new WeakMap();
 function iddaaMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_MARKET_LIST_CACHE.has(e))return IDDAA_MARKET_LIST_CACHE.get(e);const list=Array.isArray(e.m)?e.m.filter(x=>x&&Array.isArray(x.o)&&x.o.length):[];IDDAA_MARKET_LIST_CACHE.set(e,list);return list;}

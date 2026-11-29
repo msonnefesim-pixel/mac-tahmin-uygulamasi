@@ -2112,6 +2112,47 @@ function maclariDevamEttir(){
 
 // Mobil cihazlarda büyük geçmiş verisini parçalara bölerek hazırla.
 const footballYield=()=>new Promise(resolve=>setTimeout(resolve,0));
+
+// V332: Ana Futbol ekranı hazır olduktan sonra diğer sekmeleri düşük öncelikle ısıt.
+let backgroundPreloadStarted=false;
+let backgroundPreloadTimer=null;
+let backgroundPreloadIndex=0;
+let backgroundPreloadTasks=[];
+function scheduleBackgroundPreload(){
+ if(backgroundPreloadStarted||!footballIndexesReady)return;
+ backgroundPreloadStarted=true;
+ backgroundPreloadTasks=[
+  async()=>{if(!iymsYuklendi&&!iymsLoading)await iymsBaslat()},
+  async()=>{if(activeTabName==="futbol")scoreCenterRender()},
+  async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
+  async()=>{if(activeTabName==="futbol")surprizAvcisiRender()},
+  async()=>{if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat()},
+  async()=>{if(activeTabName==="futbol"&&!halfBothBuilding)await halfBothBuild(false)},
+  async()=>{
+   if(activeTabName!=="futbol")return;
+   kuponlariGoster();
+   const date=$("couponTarih")?.value||today(),saved=cArchive()[date]||{};
+   const count=COUPON_TYPES.reduce((n,type)=>n+((saved[type[0]]||[]).length),0);
+   if((saved.version!==6||count===0)&&!couponBuildBusy)await kuponlariYenile();
+  }
+ ];
+ backgroundPreloadIndex=0;
+ backgroundPreloadNext();
+}
+function backgroundPreloadNext(){
+ if(backgroundPreloadIndex>=backgroundPreloadTasks.length){backgroundPreloadStarted=false;backgroundPreloadTimer=null;return}
+ if(document.visibilityState==="hidden"||activeTabName!=="futbol"){
+  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1800);return;
+ }
+ const run=async()=>{
+  const task=backgroundPreloadTasks[backgroundPreloadIndex++];
+  try{await task()}catch(error){console.warn("Arka plan sekme hazırlığı:",error)}
+  await footballYield();
+  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1400);
+ };
+ if("requestIdleCallback" in window)requestIdleCallback(()=>run(),{timeout:3500});
+ else backgroundPreloadTimer=setTimeout(run,1800);
+}
 async function makeDateIndexAsync(rows){
  const map=new Map();
  for(let i=0;i<rows.length;i++){const m=rows[i],d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m);if(i&&i%600===0)await footballYield()}
@@ -2219,6 +2260,8 @@ async function baslat(force=false){
   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor");
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
+  // Ana sayfa çizildikten sonra diğer bölümleri sessizce, sırayla hazırla.
+  scheduleBackgroundPreload();
   if(activeTabName==="halfBoth")halfBothBuild(false);
   // İlk maç listesi çizildikten hemen sonra oran bültenini arka planda başlat.
   // Gecikmeli idle kuyruğu, geçmişi az olan maçların tahminini gereksiz yere bekletiyordu.
@@ -3785,7 +3828,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=331",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=332",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

@@ -850,6 +850,20 @@ function buildIndexes(){
  }
 }
 function teamNameKey(value){let key=String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"").replace(/^club/,"");if(key==="fcutrecht")key="utrecht";if(key==="adodenhaag")key="denhaag";return key}
+function mergeHistoryRows(a,b){
+ if(!a||!a.length)return b||[];
+ if(!b||!b.length)return a;
+ const out=[],seen=new Set();let i=0,j=0;
+ while(i<a.length||j<b.length){
+  let row;
+  if(i>=a.length)row=b[j++];
+  else if(j>=b.length)row=a[i++];
+  else if(String(a[i].date)<=String(b[j].date))row=a[i++];
+  else row=b[j++];
+  if(!seen.has(row)){seen.add(row);out.push(row)}
+ }
+ return out;
+}
 function lowerDate(arr,date){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(String(arr[mid].date)<String(date))lo=mid+1;else hi=mid;}return lo;}
 function validRecentHistoryDate(value,referenceDate){const d=String(value||"").slice(0,10),ref=String(referenceDate||"").slice(0,10);if(!(/^\d{4}-\d{2}-\d{2}$/.test(d))||!(/^\d{4}-\d{2}-\d{2}$/.test(ref)))return false;const y=Number(d.slice(0,4)),ry=Number(ref.slice(0,4));if(y<2020||y>ry||d>=ref)return false;const parsed=new Date(d+"T12:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d}
 function isChampionsLeague(league){
@@ -860,12 +874,12 @@ function isChampionsLeague(league){
 function previousMatches(team,league,date,limit=10){
  const cacheKey=String(league)+"|"+team+"|"+date+"|"+limit;
  if(previousMatchCache.has(cacheKey))return previousMatchCache.get(cacheKey);
- const normalized=teamNameKey(team),arr=teamIndex.get(String(league)+"|"+team)||teamNormalizedIndex.get(String(league)+"|"+normalized)||[],end=lowerDate(arr,date),out=[];
+ const normalized=teamNameKey(team),arr=mergeHistoryRows(teamIndex.get(String(league)+"|"+team),teamNormalizedIndex.get(String(league)+"|"+normalized)),end=lowerDate(arr,date),out=[];
  for(let i=end-1;i>=0&&out.length<limit;i--){const m=arr[i];if(validRecentHistoryDate(m.date,date)&&num(m.ft_home)&&num(m.ft_away))out.push(m)}
  // Aynı takımın bu ligde geçmişi azsa, diğer organizasyonlardaki kendi maçlarıyla
  // örneklemi tamamla. Böylece eksik lig verisi herkese aynı 1-1 skorunu dayatmaz.
  if(out.length<limit){
-  const all=teamAllIndex.get(team)||teamAllNormalizedIndex.get(normalized)||[],allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
+  const all=mergeHistoryRows(teamAllIndex.get(team),teamAllNormalizedIndex.get(normalized)),allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
   const extra=[];
   for(let i=allEnd-1;i>=0&&out.length+extra.length<limit;i--){
    const m=all[i],key=String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away;

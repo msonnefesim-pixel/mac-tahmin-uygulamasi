@@ -2863,44 +2863,11 @@ async function iymsBaslat(){
    const list=selectedLeague==="all"?dateFiltered:dateFiltered.filter(x=>encodeURIComponent(x.match.league||"Diğer")===selectedLeague);
    if(!list.length)return "<div class='panel'>Seçilen tarihlerde gösterilecek maç yok.</div>";
    return list.map(x=>{
-    const ranked=options.map(k=>({k,p:x.probs[k]})).sort((a,b)=>b.p-a.p);
-    const top=ranked[0],gap=top.p-(ranked[1]?.p||0),enough=x.h>=5&&x.a>=5,clear=enough&&top.p>=25&&gap>=3;
-    const confidence=!enough?"Veri sınırlı":clear&&x.h>=8&&x.a>=8?"Daha güçlü veri":clear?"Orta · temkinli":"Dengeli · net seçim yok",alarm=ranked[1]&&ranked[1].p>=top.p*.90;
-    return "<div class='panel'><b>"+x.match.date+" · "+(x.match.time||"")+"</b><br><small>"+(x.match.league||"")+"</small><br><b>"+x.match.home+" - "+x.match.away+"</b><br>⭐ "+(clear?"Öne çıkan İY/MS":"Net seçim yok · en yüksek dağılım")+": <b>"+top.k+" (%"+top.p.toFixed(1)+")</b> · Veri durumu: <b>"+confidence+"</b><br><small>Ev verisi: "+x.h+" · Deplasman verisi: "+x.a+" · Takım geçmişi: "+(x.h+x.a)+" maç · Kaynak: "+x.fallback+"</small>"+(alarm?"<br><span style='color:#ff9b6b;font-weight:bold'>⚠️ Sürpriz alarmı: "+ranked[1].k+" seçeneği de güçlü (%"+ranked[1].p.toFixed(1)+").</span>":"")+"<div class='predictions'>"+ranked.slice(0,4).map(y=>"<div class='pred'><b>"+y.k+"</b><br><span class='pred-value'>%"+y.p.toFixed(1)+"</span></div>").join("")+"</div><small>İY/MS geçmiş dağılımı ve ev/deplasman örneklemi birlikte değerlendirildi.</small></div>";
+    const ranked=options.map(k=>({k,p:x.probs[k]})).sort((a,b)=>b.p-a.p),top=ranked[0];
+    return "<div class='panel'><b>"+x.match.date+" · "+(x.match.time||"")+"</b><br><small>"+(x.match.league||"")+"</small><br><b>"+x.match.home+" - "+x.match.away+"</b><br>🎯 En yüksek İY/MS tahmini: <b>"+top.k+" (%"+top.p.toFixed(1)+")</b><br><small>Ev verisi: "+x.h+" · Deplasman verisi: "+x.a+" · Kaynak: "+x.fallback+"</small></div>";
+   }
    }).join("");
   }
-  const historyTestBtn=$("iymsHistoryTestBtn");
-  if(historyTestBtn)historyTestBtn.addEventListener("click",async()=>{
-   historyTestBtn.disabled=true;historyTestBtn.textContent="Geçmiş başarı testi hesaplanıyor...";
-   const resultEl=$("iymsHistoryTestResult");
-   try{
-    const sorted=records.filter(m=>/^\\d{4}-\\d{2}-\\d{2}$/.test(m.date)).sort((a,b)=>a.date.localeCompare(b.date));
-    const homeData={},awayData={},test={total:0,correct:0,by:{}};
-    options.forEach(k=>test.by[k]={n:0,ok:0});
-    const byDate=new Map();
-    for(let i=0;i<sorted.length;i++){const m=sorted[i];if(!byDate.has(m.date))byDate.set(m.date,[]);byDate.get(m.date).push(m);if(i%500===499)await yieldUI()}
-    let processed=0;
-    for(const dayMatches of byDate.values()){
-     for(const m of dayMatches){
-      const h=homeData[m.home]||[],a=awayData[m.away]||[];
-      if(h.length>=3&&a.length>=3){
-       const probs=iymsJointDistribution(h,a,[],[],options);
-       const pick=options.slice().sort((x,y)=>probs[y]-probs[x])[0];
-       test.total++;test.by[pick].n++;if(pick===m.code){test.correct++;test.by[pick].ok++}
-      }
-      if(++processed%300===0)await yieldUI();
-     }
-     for(const m of dayMatches){(homeData[m.home]||(homeData[m.home]=[])).push(m.code);(awayData[m.away]||(awayData[m.away]=[])).push(reverse(m.code));if(++processed%300===0)await yieldUI()}
-    }
-    let html="<h3>📊 Geriye dönük kronolojik başarı testi</h3>";
-    if(!test.total)html+="<div class='panel'>Test için yeterli tarihli takım verisi bulunamadı.</div>";
-    else{
-     html+="<div class='panel'>Test edilen tahmin: <b>"+test.total+"</b><br>Doğru: <b>"+test.correct+"</b><br>Genel isabet: <b>%"+(test.correct/test.total*100).toFixed(1)+"</b></div>";
-     options.forEach(k=>{const x=test.by[k];html+="<div class='panel'><b>"+k+"</b><br>Tahmin: "+x.n+" · Doğru: "+x.ok+" · İsabet: %"+(x.n?(x.ok/x.n*100).toFixed(1):"0.0")+"</div>"});
-    }
-    resultEl.innerHTML=html;historyTestBtn.textContent="Geçmiş başarı testi yüklendi";
-   }catch(error){resultEl.textContent="Geçmiş test yüklenemedi: "+error.message;historyTestBtn.disabled=false;historyTestBtn.textContent="Tekrar dene"}
-  });
   const listEl=$("iymsFutureList"),leagueEl=$("iymsLeague");
   const selectedDates=()=>[...area.querySelectorAll(".iyms-date:checked")].map(x=>x.value);
   const updateList=()=>listEl.innerHTML=render(selectedDates(),leagueEl.value);

@@ -202,7 +202,7 @@ jobs:
                       "ft_home": gh,
                       "ft_away": ga,
                       "league": str(row.competition or "Lig bilgisi yok"),
-                      "source": "schochastics/football-data · ODC-BY"
+                      "source": "schochastics/football-data (ODC-BY; worldclubratings.com)"
                   })
 
           # Mevcut sezonun resmi veri akisini da arşive ekle; tekrar eden

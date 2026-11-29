@@ -833,6 +833,7 @@ function buildIndexes(){
  }
 }
 function teamNameKey(value){let key=String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"").replace(/^club/,"");if(key==="fcutrecht")key="utrecht";if(key==="adodenhaag")key="denhaag";return key}
+function sameTeamName(a,b){return teamNameKey(a)===teamNameKey(b)}
 function mergeHistoryRows(a,b){
  if(!a||!a.length)return b||[];
  if(!b||!b.length)return a;
@@ -908,7 +909,7 @@ function leagueAverage(league,date){
 }
 function teamGoals(matches,team,scored){
  return avg(matches.map(m=>{
-  const home=m.home===team;
+  const home=sameTeamName(m.home,team);
   const own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home);
   return scored?own:opp;
  }));
@@ -953,7 +954,7 @@ function halfGoalLambdas(home,away,match,period){
  const valid=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
  const e=previousMatches(home,match.league_id,match.date,10).filter(valid),d=previousMatches(away,match.league_id,match.date,10).filter(valid);
  if(e.length<5||d.length<5)return null;
- const get=(m,t,scored)=>{const isHome=m.home===t;let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);if(period==="first"){own=Number(isHome?m.ht_home:m.ht_away);opp=Number(isHome?m.ht_away:m.ht_home)}if(period==="second"){own-=Number(isHome?m.ht_home:m.ht_away);opp-=Number(isHome?m.ht_away:m.ht_home)}return scored?own:opp};
+ const get=(m,t,scored)=>{const isHome=sameTeamName(m.home,t);let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);if(period==="first"){own=Number(isHome?m.ht_home:m.ht_away);opp=Number(isHome?m.ht_away:m.ht_home)}if(period==="second"){own-=Number(isHome?m.ht_home:m.ht_away);opp-=Number(isHome?m.ht_away:m.ht_home)}return scored?own:opp};
  const league=leaguePrefix.get(String(match.league_id)),leagueEnd=league?lowerDate(league.arr,match.date):0,leagueCount=league?league.halfCount[leagueEnd]:0,goalPrefix=period==="first"?league?.firstGoals:league?.secondGoals;
  const avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0;if(!avgLeague)return null;
  return {home:Math.max(.03,avg(e.map(m=>get(m,home,true)))*avg(d.map(m=>get(m,away,false)))/avgLeague),away:Math.max(.03,avg(d.map(m=>get(m,away,true)))*avg(e.map(m=>get(m,home,false)))/avgLeague),samples:Math.min(e.length,d.length)};
@@ -963,7 +964,7 @@ function halfPrediction(home,away,match,period){
  const d=previousMatches(away,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
  if(e.length<5||d.length<5)return null;
  const get=(m,t,scored)=>{
-  const isHome=m.home===t;let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
+  const isHome=sameTeamName(m.home,t);let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
   if(period==="first"){own=Number(isHome?m.ht_home:m.ht_away);opp=Number(isHome?m.ht_away:m.ht_home)}
   if(period==="second"){own-=Number(isHome?m.ht_home:m.ht_away);opp-=Number(isHome?m.ht_away:m.ht_home)}
   return scored?own:opp;
@@ -1032,11 +1033,11 @@ function scoreMarketSamples(matches,team,period,venue){
   if(period!=="full"&&(!valid(m.ht_home)||!valid(m.ht_away)||Number(m.ft_home)<Number(m.ht_home)||Number(m.ft_away)<Number(m.ht_away)))return false;
   return true;
  });
- const preferred=rows.filter(m=>(m.home===team)===venue);
+ const preferred=rows.filter(m=>sameTeamName(m.home,team)===venue);
  const source=preferred.length>=3?preferred:rows;
  const out=[];
  source.forEach((m,i)=>{
-  const isHome=m.home===team;
+  const isHome=sameTeamName(m.home,team);
   let h=Number(isHome?m.ft_home:m.ft_away),a=Number(isHome?m.ft_away:m.ft_home);
   if(period==="first"){h=Number(isHome?m.ht_home:m.ht_away);a=Number(isHome?m.ht_away:m.ht_home)}
   if(period==="second"){h-=Number(isHome?m.ht_home:m.ht_away);a-=Number(isHome?m.ht_away:m.ht_home)}

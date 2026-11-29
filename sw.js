@@ -1,4 +1,4 @@
-const CACHE_NAME = "yapaycin-mac-analiz-v307";
+const CACHE_NAME = "yapaycin-mac-analiz-v308";
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
@@ -14,18 +14,20 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === "navigate") {
-    // Sayfa acilisinda arka planda ikinci bir ag istegi baslatma.
-    // Once onbellekteki surumu kullan; onbellek bos ise agdan tek kez getir.
+    // Ana sayfada once agdan guncel surumu al; ag yoksa son onbellegi kullan.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(event.request) || await cache.match("./");
-      if (cached) return cached;
       try {
         const response = await fetch(event.request, { cache: "no-store" });
-        if (response.ok) await cache.put(event.request, response.clone());
+        if (response.ok) {
+          await cache.put(event.request, response.clone());
+          await cache.put("./", response.clone());
+          await cache.put("./index.html", response.clone());
+        }
         return response;
       } catch (e) {
-        return Response.error();
+        const cached = await cache.match(event.request) || await cache.match("./") || await cache.match("./index.html");
+        return cached || Response.error();
       }
     })());
     return;

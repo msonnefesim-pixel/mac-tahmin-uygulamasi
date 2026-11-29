@@ -756,7 +756,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 "use strict";
 
 /* GENEL VERİLER */
-let FIXTURES=[], HISTORY=[];
+let FIXTURES=[], HISTORY=[], H2H_HISTORY={};
 let fixtureResultIndex=new Set();
 let footballRefreshBusy=false, predictionCache=new Map();
 let successFullResultsSource=null, successFullResultsCache=null;
@@ -2012,7 +2012,7 @@ async function baslat(force=false){
    finally{clearTimeout(timeout)}
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
-  FIXTURES=data.fixtures;HISTORY=data.history;couponResultIndex=null;couponHistoryByHome=null;
+  FIXTURES=data.fixtures;HISTORY=data.history;H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;
   $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
   await buildFixtureResultIndexAsync();predictionCache.clear();
   $("durum").textContent="Maç takvimi hazırlanıyor...";await footballYield();
@@ -3688,17 +3688,22 @@ function footballPossibilityMarketTitle(market){
 function footballHeadToHeadHtml(home,away,date){
  const h=iddaaNorm(home),a=iddaaNorm(away);
  if(!h||!a)return "";
+ const key=[h,a].sort().join("|");
  const cutoff=String(date||"9999-99-99");
- const rows=(Array.isArray(HISTORY)?HISTORY:[]).filter(m=>{
-  if(!m||!m.home||!m.away||String(m.date||"")>=cutoff)return false;
-  const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
-  return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
- }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,5);
+ let rows=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key].filter(m=>m&&String(m.date||"")<cutoff):[];
+ if(!rows.length){
+  rows=(Array.isArray(HISTORY)?HISTORY:[]).filter(m=>{
+   if(!m||!m.home||!m.away||String(m.date||"")>=cutoff)return false;
+   const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
+   return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
+  }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,5);
+ }
  const content=rows.length?rows.map(m=>{
   const score=Number(m.ft_home)+"-"+Number(m.ft_away);
   return "<div class='football-h2h-row'><span>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</span><b>"+liveEsc(m.home)+" "+score+" "+liveEsc(m.away)+"</b></div>";
- }).join(""):"<div class='football-possibility-empty'>Bu iki takım arasında veri kaynağında doğrulanmış karşılıklı maç kaydı bulunamadı. Başka maçlarla tamamlanmadı.</div>";
- return "<details class='football-h2h'><summary>🤝 SON "+rows.length+" KARŞILIKLI MAÇI GÖSTER</summary><div class='football-h2h-body'>"+content+(rows.length?"<small>Yalnızca kayıtlı ve tamamlanmış karşılaşmalar gösterilir.</small>":"")+"</div></details>";
+ }).join(""):"<div class='football-possibility-empty'>Bu iki takım için tarihsel arşivde doğrulanmış eşleşme bulunamadı. Kaynak kapsamı dışında olabilir; başka maçlarla tamamlanmadı.</div>";
+ const source=rows.length?(rows[0].source||"Mevcut sezon veri kaynağı"):"";
+ return "<details class='football-h2h'><summary>🤝 SON "+rows.length+" KARŞILIKLI MAÇI GÖSTER</summary><div class='football-h2h-body'>"+content+(rows.length?"<small>Kaynak: "+liveEsc(source)+". Tarihsel arşiv kapsamı liglere göre değişir; eski kayıtlarda kaynak hataları bulunabilir.</small>":"")+"</div></details>";
 }
 function footballIsExactScoreMarket(market){
  const info=footballPossibilityMarketInfo(market);

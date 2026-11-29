@@ -1103,9 +1103,8 @@ function scoreMarketAlgorithm(match,t){
  if(!hasTheory&&!useEmpirical){
   // Devre verisi yetersizse maç sonu skoru ana modelin beklenen gollerinden üret.
   // İlk yarı ve İY/MS eşleşmesi için yeterli veri yoksa tahmin uydurma.
-  const eh=Number(t.expectedHome),ea=Number(t.expectedAway);
-  const full=Number.isFinite(eh)&&Number.isFinite(ea)&&eh>=0&&ea>=0
-   ?scoreCandidateList(scorePoissonCandidates(Math.min(5,Math.max(.05,eh)),Math.min(5,Math.max(.05,ea)))):[];
+  const eh=t.expectedHome,ea=t.expectedAway,hasExpected=eh!==null&&eh!==undefined&&ea!==null&&ea!==undefined&&Number.isFinite(Number(eh))&&Number.isFinite(Number(ea))&&Number(eh)>=0&&Number(ea)>=0;
+  const full=hasExpected?scoreCandidateList(scorePoissonCandidates(Math.min(5,Math.max(.05,Number(eh))),Math.min(5,Math.max(.05,Number(ea))))):[];
   return {full,first:[],pair:[],samples:{full:Math.min(home.length,away.length),first:empiricalSamples,pair:empiricalSamples},source:{full:"Maç gol beklentisi modeli",first:false,pair:false}};
  }
  const theoryWeight=hasTheory?(useEmpirical?.65:1):0,empiricalWeight=useEmpirical?(hasTheory?.35:1):0;

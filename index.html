@@ -3705,7 +3705,7 @@ function footballIsExactScoreMarket(market){
  const name=iddaaNorm([info&&info.title,iddaaMarketRawName(market),footballPossibilityCondition(market)].filter(Boolean).join(" "));
  return /dogru skor|mac skoru|ilk yari skoru|ilk yari dogru skor|tam zamanli skor|exact score|correct score|iy\s*\/\s*ms\s*skor|iy ms skor/.test(name);
 }
-function footballOpenPossibilities(button){
+async function footballOpenPossibilities(button){
  const modal=$("footballPossibilityModal"),body=$("footballPossibilityBody"),subtitle=$("footballPossibilitySubtitle"),title=$("footballPossibilityTitle");
  if(!modal||!body||!button)return;
  const home=decodeURIComponent(button.dataset.matchHome||""),away=decodeURIComponent(button.dataset.matchAway||"");

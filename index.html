@@ -2761,7 +2761,12 @@ async function testleriHesapla(){
 async function iymsBaslat(){
  if(iymsLoading||iymsYuklendi)return;iymsLoading=true;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
- status.textContent="İY/MS verileri ve MBS bilgileri yükleniyor...";summary.innerHTML="";area.innerHTML="";
+ status.textContent="İY/MS tarihleri hazırlanıyor...";summary.innerHTML="";
+ // Tarih alanını ağır geçmiş veri hesabından ÖNCE çiz: hesaplama uzasa/hata verse de
+ // kullanıcı boş bir yükleniyor ekranında kalmasın.
+ const iymsEarlyDays=[...new Set((Array.isArray(FIXTURES)?FIXTURES:[]).map(m=>String(m.date||"").slice(0,10)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>=today()))].sort();
+ area.innerHTML="<div class='panel'><b>📅 İY/MS tarih filtresi</b><br><input id='iymsEarlyDate' type='date' style='width:100%;margin:8px 0'><small id='iymsEarlyStatus'>Maç ve tahmin verileri hazırlanıyor...</small></div>"+(iymsEarlyDays.length?"<div class='panel'><b>Yaklaşan maç tarihleri</b><br>"+iymsEarlyDays.map(d=>"<span style='display:inline-block;background:#292929;padding:7px 9px;margin:3px;border-radius:7px'>"+d+"</span>").join("")+"</div>":"");
+ status.textContent="İY/MS verileri ve MBS bilgileri yükleniyor...";
  // İY/MS analizi Piyasa oranlarını beklemez; MBS eşleşmeleri varsa mevcut veriyi kullanır.
  const options=["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
  const inverse={"1":"2","2":"1","X":"X"};

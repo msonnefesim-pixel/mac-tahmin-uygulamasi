@@ -3685,7 +3685,7 @@ function footballPossibilityMarketInfo(market){
 function footballPossibilityMarketTitle(market){
  return footballPossibilityMarketInfo(market).title;
 }
-async function footballHeadToHeadHtml(home,away,date){
+function footballHeadToHeadHtml(home,away,date){
  const h=iddaaNorm(home),a=iddaaNorm(away);
  if(!h||!a)return "";
  const cutoff=String(date||"9999-99-99");

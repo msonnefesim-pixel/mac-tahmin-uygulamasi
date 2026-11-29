@@ -525,7 +525,6 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('success')"><b>📊 Başarı Karnesi</b><small>Tahmin sonuçları, gerçekleşme durumu ve başarı oranları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
  </aside>
 </div>
@@ -701,24 +700,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 
 
-<section id="successBolumu" class="hidden">
- <h2>📊 YAPAYCİN · BAŞARI KARNESİ</h2>
- <div class="panel">
-  <div class="small">Tahminler bu cihazda, üretildikleri andaki olasılıklarıyla saklanır. Telefon değiştirirken aşağıdan yedek alıp yeni telefonda geri yükleyebilirsin.</div>
-  <div class="controls" style="margin-top:8px">
-   <button type="button" onclick="successBackupExport()">⬇️ Yedeği İndir</button>
-   <button type="button" class="secondary" onclick="document.getElementById('successBackupFile').click()">⬆️ Yedeği Geri Yükle</button>
-  </div>
-  <input id="successBackupFile" type="file" accept=".json,application/json" style="display:none" onchange="successBackupImport(this)">
-  <div id="successBackupStatus" class="small" aria-live="polite"></div>
-  <div id="successRangeControls" class="predictions" style="margin-top:10px">
-   <button type="button" class="secondary" data-days="7" aria-pressed="false" onclick="successSetRange(7)">Son 7 gün</button>
-   <button type="button" class="secondary active" data-days="30" aria-pressed="true" onclick="successSetRange(30)">Son 30 gün</button>
-   <button type="button" class="secondary" data-days="0" aria-pressed="false" onclick="successSetRange(0)">Tüm kayıtlar</button>
-  </div>
- </div>
- <div id="successContent"><div class="panel">Başarı karnesi hazırlanıyor...</div></div>
-</section>
+
 
 <section id="surpriseBolumu" class="hidden">
  <h2>🎯 SÜRPRİZ AVCISI</h2>
@@ -2365,7 +2347,7 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",success:"successBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",surprise:"surpriseBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",surprise:"surpriseBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
@@ -2379,7 +2361,6 @@ function sekmeAc(name){
   if(activeTabName!==name)return;
   if(name==="halfBoth")halfBothRender();
   if(name==="iyms"){if(successIYMSIndex)iymsHistoryRender();else successLoadIYMS().then(()=>{if(activeTabName==="iyms")iymsHistoryRender()}).catch(()=>iymsHistoryRender())}
-  if(name==="success")successRender();
   if(name==="scoreCenter")scoreCenterRender();
   if(name==="surprise")surprizAvcisiRender();
   if(name==="coupons"){

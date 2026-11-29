@@ -3766,6 +3766,12 @@ function footballPossibilityMarketInfo(market){
 function footballPossibilityMarketTitle(market){
  return footballPossibilityMarketInfo(market).title;
 }
+function validHeadToHeadDate(value,referenceDate){
+ const d=String(value||"").slice(0,10),ref=String(referenceDate||"9999-99-99").slice(0,10);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(d)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(ref)||d>=ref)return false;
+ const parsed=new Date(d+"T12:00:00Z");
+ return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d;
+}
 function footballHeadToHeadHtml(home,away,date){
  const h=iddaaNorm(home),a=iddaaNorm(away);
  if(!h||!a)return "";
@@ -3774,7 +3780,7 @@ function footballHeadToHeadHtml(home,away,date){
  const indexed=h2hHistoryIndex.get(key)||[];
  const unique=new Map();
  for(const m of [...supplied,...indexed]){
-  if(!m||!validRecentHistoryDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;
+  if(!m||!validHeadToHeadDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;
   const rowKey=String(m.date).slice(0,10)+"|"+iddaaNorm(m.home)+"|"+iddaaNorm(m.away);
   if(!unique.has(rowKey))unique.set(rowKey,m);
  }

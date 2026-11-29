@@ -38,6 +38,7 @@ jobs:
           python3 - <<'PY'
           import csv
           import json
+          import gzip
           from pathlib import Path
           from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
@@ -278,6 +279,9 @@ jobs:
           with open("data.json", "w", encoding="utf-8") as f:
               json.dump(data, f, ensure_ascii=False)
 
+          # Telefonlarda ilk açılışı hızlandırmak için aynı verinin gzip kopyasını üret.
+          Path("data.json.gz").write_bytes(gzip.compress(Path("data.json").read_bytes(), compresslevel=6, mtime=0))
+
           print("Lig sayisi:", len(set(x["league_id"] for x in fixtures)))
           print("Gelecek mac sayisi:", len(fixtures))
           print("Gecmis mac sayisi:", len(history))
@@ -290,7 +294,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data.json
+          git add data.json data.json.gz
           if git diff --cached --quiet; then
             echo "Mac verisinde degisiklik yok."
             exit 0

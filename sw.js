@@ -1,4 +1,4 @@
-const CACHE_NAME = "yapaycin-mac-analiz-v304";
+const CACHE_NAME = "yapaycin-mac-analiz-v305";
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
@@ -14,20 +14,20 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === "navigate") {
-    const cachePromise = caches.open(CACHE_NAME);
-    const refreshPromise = cachePromise.then(cache =>
-      fetch(event.request, { cache: "no-store" }).then(response => {
-        if (response.ok) return cache.put(event.request, response.clone()).then(() => response);
+    // Sayfa acilisinda arka planda ikinci bir ag istegi baslatma.
+    // Once onbellekteki surumu kullan; onbellek bos ise agdan tek kez getir.
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(event.request) || await cache.match("./");
+      if (cached) return cached;
+      try {
+        const response = await fetch(event.request, { cache: "no-store" });
+        if (response.ok) await cache.put(event.request, response.clone());
         return response;
-      }).catch(() => null)
-    );
-    // Ekrani once onbellekten ac; agdaki yeni surum arka planda guncellensin.
-    event.waitUntil(refreshPromise.then(() => {}));
-    event.respondWith(cachePromise.then(cache =>
-      cache.match(event.request).then(cached =>
-        cached || refreshPromise.then(fresh => fresh || cache.match("./").then(root => root || Response.error()))
-      )
-    ));
+      } catch (e) {
+        return Response.error();
+      }
+    })());
     return;
   }
 
@@ -62,6 +62,7 @@ self.addEventListener("fetch", event => {
   if (url.pathname.endsWith("/data.json")) {
     const cachePromise = caches.open(CACHE_NAME);
     const baseRequest = new Request(url.origin + url.pathname);
+    // Elle guncelleme (?v=...) daima agdan tek istek yapar.
     if (url.searchParams.has("v")) {
       event.respondWith((async () => {
         const cache = await cachePromise;
@@ -75,16 +76,19 @@ self.addEventListener("fetch", event => {
       })());
       return;
     }
-    const refreshPromise = cachePromise.then(cache =>
-      fetch(baseRequest).then(response => {
-        if (response.ok) return cache.put(baseRequest, response.clone()).then(() => response);
-        return response;
-      }).catch(() => null)
-    );
-    event.waitUntil(refreshPromise);
-    event.respondWith(cachePromise.then(cache => cache.match(baseRequest)).then(cached =>
-      cached || refreshPromise.then(fresh => fresh || Response.error())
-    ));
+    // Normal acilista arka planda ikinci bir yenileme yapma.
+    event.respondWith((async () => {
+      const cache = await cachePromise;
+      const cached = await cache.match(baseRequest);
+      if (cached) return cached;
+      try {
+        const fresh = await fetch(baseRequest, { cache: "no-store" });
+        if (fresh.ok) await cache.put(baseRequest, fresh.clone());
+        return fresh;
+      } catch (e) {
+        return (await cache.match(baseRequest)) || Response.error();
+      }
+    })());
     return;
   }
 

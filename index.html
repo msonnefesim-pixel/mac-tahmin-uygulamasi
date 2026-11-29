@@ -763,7 +763,7 @@ let successFullResultsSource=null, successFullResultsCache=null;
 let fixtureDateIndex=new Map(), historyDateIndex=new Map(), listRenderToken=0, matchRenderState=null;
 let matchRenderObserver=null;
 function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m)}return map;}
-let teamIndex=new Map(), teamAllIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]};
+let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]};
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false;
@@ -813,7 +813,7 @@ function dateText(s){return new Date(s+"T12:00:00").toLocaleDateString("tr-TR",{
 
 /* FUTBOL TAHMİN MOTORU */
 function buildIndexes(){
- teamIndex.clear();teamAllIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();
+ teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();
  // Geçmişi bir kez sırala; takım ve lig indekslerini aynı sırayla hazırla.
  HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  overallHistoryPrefix={count:[0],goals:[0]};
@@ -827,11 +827,12 @@ function buildIndexes(){
   if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);
   leagueIndex.get(lid).push(m);
   for(const team of [m.home,m.away]){
-   const key=lid+"|"+team;
+   const key=lid+"|"+team,normalized=teamNameKey(team),normalizedKey=lid+"|"+normalized;
    if(!teamIndex.has(key))teamIndex.set(key,[]);
    teamIndex.get(key).push(m);
    if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);
    teamAllIndex.get(team).push(m);
+   if(normalized){if(!teamNormalizedIndex.has(normalizedKey))teamNormalizedIndex.set(normalizedKey,[]);teamNormalizedIndex.get(normalizedKey).push(m);if(!teamAllNormalizedIndex.has(normalized))teamAllNormalizedIndex.set(normalized,[]);teamAllNormalizedIndex.get(normalized).push(m)}
   }
  }
  for(const [lid,arr] of leagueIndex){
@@ -848,6 +849,7 @@ function buildIndexes(){
   leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});
  }
 }
+function teamNameKey(value){return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"")}
 function lowerDate(arr,date){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(String(arr[mid].date)<String(date))lo=mid+1;else hi=mid;}return lo;}
 function isChampionsLeague(league){
  const rows=leagueIndex.get(String(league))||[];
@@ -857,12 +859,12 @@ function isChampionsLeague(league){
 function previousMatches(team,league,date,limit=10){
  const cacheKey=String(league)+"|"+team+"|"+date+"|"+limit;
  if(previousMatchCache.has(cacheKey))return previousMatchCache.get(cacheKey);
- const arr=teamIndex.get(String(league)+"|"+team)||[],end=lowerDate(arr,date),out=[];
+ const normalized=teamNameKey(team),arr=teamIndex.get(String(league)+"|"+team)||teamNormalizedIndex.get(String(league)+"|"+normalized)||[],end=lowerDate(arr,date),out=[];
  for(let i=end-1;i>=0&&out.length<limit;i--){const m=arr[i];if(num(m.ft_home)&&num(m.ft_away))out.push(m)}
  // Aynı takımın bu ligde geçmişi azsa, diğer organizasyonlardaki kendi maçlarıyla
  // örneklemi tamamla. Böylece eksik lig verisi herkese aynı 1-1 skorunu dayatmaz.
  if(out.length<limit){
-  const all=teamAllIndex.get(team)||[],allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
+  const all=teamAllIndex.get(team)||teamAllNormalizedIndex.get(normalized)||[],allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
   const extra=[];
   for(let i=allEnd-1;i>=0&&out.length+extra.length<limit;i--){
    const m=all[i],key=String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away;
@@ -1183,7 +1185,7 @@ function recentTeamPanel(team,league,date){
   const rows=previousMatches(team,league,date,5);
   if(!rows.length)return "<div class='pro-team-form'><span class='form-empty'>Form verisi yok</span></div>";
   const items=rows.map(m=>{
-   const home=m.home===team,own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home);
+   const home=teamNameKey(m.home)===teamNameKey(team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home);
    const result=own>opp?"G":own===opp?"B":"M";
    return "<span class='form-result "+(result==="G"?"win":result==="B"?"draw":"loss")+"' title='"+String(m.date||"")+" "+own+"-"+opp+"'>"+result+"</span>";
   });
@@ -1984,11 +1986,11 @@ async function buildFixtureResultIndexAsync(){
  fixtureResultIndex=next;
 }
 async function buildIndexesAsync(){
- teamIndex.clear();teamAllIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();
+ teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();
  HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  overallHistoryPrefix={count:[0],goals:[0]};
  for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],v=num(m.ft_home)&&num(m.ft_away);overallHistoryPrefix.count.push(overallHistoryPrefix.count.at(-1)+(v?1:0));overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));if(i&&i%400===0)await footballYield()}
- for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],lid=String(m.league_id||"");if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);leagueIndex.get(lid).push(m);for(const team of [m.home,m.away]){const k=lid+"|"+team;if(!teamIndex.has(k))teamIndex.set(k,[]);teamIndex.get(k).push(m);if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);teamAllIndex.get(team).push(m)}if(i&&i%400===0)await footballYield()}
+ for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],lid=String(m.league_id||"");if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);leagueIndex.get(lid).push(m);for(const team of [m.home,m.away]){const k=lid+"|"+team,norm=teamNameKey(team),nk=lid+"|"+norm;if(!teamIndex.has(k))teamIndex.set(k,[]);teamIndex.get(k).push(m);if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);teamAllIndex.get(team).push(m);if(norm){if(!teamNormalizedIndex.has(nk))teamNormalizedIndex.set(nk,[]);teamNormalizedIndex.get(nk).push(m);if(!teamAllNormalizedIndex.has(norm))teamAllNormalizedIndex.set(norm,[]);teamAllNormalizedIndex.get(norm).push(m)}}if(i&&i%400===0)await footballYield()}
  let n=0;
  for(const [lid,arr] of leagueIndex){const count=[0],goals=[0],halfCount=[0],firstGoals=[0],secondGoals=[0];for(let i=0;i<arr.length;i++){const m=arr[i],v=num(m.ft_home)&&num(m.ft_away);count.push(count.at(-1)+(v?1:0));goals.push(goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));const h=v&&num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);halfCount.push(halfCount.at(-1)+(h?1:0));firstGoals.push(firstGoals.at(-1)+(h?Number(m.ht_home)+Number(m.ht_away):0));secondGoals.push(secondGoals.at(-1)+(h?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));if(i&&i%600===0)await footballYield()}leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});if(++n%4===0)await footballYield()}
 }

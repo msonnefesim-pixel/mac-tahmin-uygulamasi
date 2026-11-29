@@ -2771,7 +2771,7 @@ async function iymsBaslat(){
    for(const m of dayMatches){
     const h=homeData[m.home]||[],a=awayData[m.away]||[];
     if(h.length>=3&&a.length>=3){
-     const probs=iymsJointDistribution(h,a,globalHome,globalAway,options);
+     const probs=iymsJointDistribution(h,a,[],[],options); // Kronolojik testte yalnızca o ana kadarki takım geçmişini kullan.
      const pick=options.slice().sort((x,y)=>probs[y]-probs[x])[0];
      test.total++;test.by[pick].n++;if(pick===m.code){test.correct++;test.by[pick].ok++}
     }

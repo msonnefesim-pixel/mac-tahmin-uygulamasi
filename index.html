@@ -849,7 +849,7 @@ function buildIndexes(){
   leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});
  }
 }
-function teamNameKey(value){return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"").replace(/^club/,"")}
+function teamNameKey(value){let key=String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"").replace(/^club/,"");if(key==="fcutrecht")key="utrecht";if(key==="adodenhaag")key="denhaag";return key}
 function lowerDate(arr,date){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(String(arr[mid].date)<String(date))lo=mid+1;else hi=mid;}return lo;}
 function validRecentHistoryDate(value,referenceDate){const d=String(value||"").slice(0,10),ref=String(referenceDate||"").slice(0,10);if(!(/^\d{4}-\d{2}-\d{2}$/.test(d))||!(/^\d{4}-\d{2}-\d{2}$/.test(ref)))return false;const y=Number(d.slice(0,4)),ry=Number(ref.slice(0,4));if(y<2020||y>ry||d>=ref)return false;const parsed=new Date(d+"T12:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d}
 function isChampionsLeague(league){

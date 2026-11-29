@@ -3731,7 +3731,7 @@ function footballOpenPossibilities(button){
    return {market:m,valid:valid.map(x=>({...x,marketProb:sum?(1/x.odd)/sum:null})),sum};
   }).filter(Boolean);
   if(!markets.length){
-   body.innerHTML="<div class='football-possibility-empty'>Bu maçın bülteninde şu anda oranı açık seçenek bulunamadı. Kapalı veya oranı geçersiz marketler gösterilmez.</div>";
+   body.innerHTML=footballHeadToHeadHtml(home,away,fixture.date)+"<div class='football-possibility-empty'>Bu maçın bülteninde skor bahisleri dışında şu anda oranı açık seçenek bulunamadı. Kapalı veya oranı geçersiz marketler gösterilmez.</div>";
    subtitle.textContent="Açık oranlı market bulunamadı";
    return;
   }

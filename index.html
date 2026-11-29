@@ -659,7 +659,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <div id="iymsMaclar"></div>
   <p>İlk yarı ve maç sonu skorları bulunan geçmiş kayıtlar kullanılır. Veri kapsamı sınırlı olabilir.</p>
  </div>
- <div id="iymsHistory" style="margin-top:14px"></div>
+ 
  </div>
 </section>
 
@@ -2466,7 +2466,7 @@ function sekmeAc(name){
  setTimeout(()=>{
   if(activeTabName!==name)return;
   if(name==="halfBoth")halfBothRender();
-  if(name==="iyms"){if(successIYMSIndex)iymsHistoryRender();else successLoadIYMS().then(()=>{if(activeTabName==="iyms")iymsHistoryRender()}).catch(()=>iymsHistoryRender())}
+  // İY/MS tahmin geçmişi bölümü kaldırıldı; maç listesi bağımsız yüklenir.
   if(name==="scoreCenter")scoreCenterRender();
   if(name==="surprise")surprizAvcisiRender();
   if(name==="coupons"){
@@ -2849,7 +2849,7 @@ async function iymsBaslat(){
   else futureHtml+="Yeterli geçmiş veriye sahip gelecek maç bulunamadı.";
   futureHtml+='<button id="iymsClear" class="secondary">↻ Filtreleri temizle</button></div><div id="iymsFutureList"></div>';
   // Tarih- ja liigifiltrid kuvatakse enne arhiivikirjoitusta ja listin renderöintiä.
-  area.innerHTML=futureHtml+"<div class='panel'><b>Yalnızca model olasılığı %60 ve üzeri olan maçlar gösterilir.</b></div>";
+  area.innerHTML=futureHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve model olasılığı %60 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda uygun İY/MS maçı bulunamadı.</b><p>MBS 1-2 şartını sağlayan maçlar arasında model olasılığı %60 veya üzerine ulaşan maç yok. Yeni maç/veri geldiğinde liste yeniden kontrol edilecek. Eşiği düşürerek tahmin eklenmedi.</p></div>");
   await yieldUI();
   try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
   function render(selected=[],selectedLeague="all"){

@@ -1514,6 +1514,31 @@ function successRecordIYMS(m,probs){
  successStore({type:"iyms",date:String(m.date).slice(0,10),league:String(m.league||""),league_id:String(m.league_id||""),home:String(m.home||""),away:String(m.away||""),markets:[{key:"iyms",label:"İY/MS",pick:ranked[0][0],prob:Number(ranked[0][1])/100}]});
 }
 
+// İY/MS gelecek maçlarını tek seferde arşivle: her maçta localStorage'ı
+// baştan okuyup yazmak büyük arşivlerde mobil tarayıcıyı kilitliyordu.
+function successRecordIYMSBatch(items){
+ const rows=successRead(),index=new Map();
+ rows.forEach((r,i)=>{if(r&&r.id)index.set(r.id,i)});
+ let changed=false;
+ for(const x of items){
+  const m=x&&x.match,probs=x&&x.probs;
+  if(!m||!probs||!m.date||String(m.date).slice(0,10)<today())continue;
+  const ranked=Object.entries(probs).filter(v=>Number.isFinite(Number(v[1]))).sort((a,b)=>Number(b[1])-Number(a[1]));
+  if(!ranked.length)continue;
+  const record={type:"iyms",date:String(m.date).slice(0,10),league:String(m.league||""),league_id:String(m.league_id||""),home:String(m.home||""),away:String(m.away||""),markets:[{key:"iyms",label:"İY/MS",pick:ranked[0][0],prob:Number(ranked[0][1])/100}]};
+  const id=record.type+"|"+successFixtureId(record),at=index.get(id);
+  if(at!==undefined){
+   const old=rows[at],markets=Array.isArray(old.markets)?old.markets:[];
+   if(!markets.some(v=>v&&v.key==="iyms")){markets.push(record.markets[0]);old.markets=markets;changed=true}
+   if(!old.league&&record.league){old.league=record.league;changed=true}
+   if(!old.league_id&&record.league_id){old.league_id=record.league_id;changed=true}
+  }else{
+   record.id=id;record.recordedAt=Date.now();index.set(id,rows.length);rows.push(record);changed=true;
+  }
+ }
+ if(changed)successWrite(rows);
+}
+
 let iymsRawMatches=null,iymsRawLoading=null,iymsRawCoverage=0;
 async function iymsLoadRawMatches(){
  if(iymsRawMatches)return iymsRawMatches;
@@ -2807,7 +2832,7 @@ async function iymsBaslat(){
    const probs=iymsJointDistribution(homeDirect,awayDirect,homePrior,awayPrior,options);
    return {match:m,probs,h:homeDirect.length,a:awayDirect.length,fallback:h===homeDirect&&a===awayDirect?"Takım verisi":h===leagueHome[lid]&&a===leagueAway[lid]?"Lig verisi":"Genel veri"};
   }).filter(Boolean);
-  upcoming.forEach(x=>successRecordIYMS(x.match,x.probs));
+  successRecordIYMSBatch(upcoming);
   const days=[...new Set(upcoming.map(x=>x.match.date))];
   let futureHtml="<h3>🎯 Gelecek maçlar - İY/MS</h3><div class='panel'><b>Lig seç</b><br><select id='iymsLeague' style='width:100%;margin:8px 0'><option value='all'>🌍 Bütün ligler</option>";
   [...new Set(upcoming.map(x=>x.match.league||"Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")).forEach(l=>{const match=upcoming.find(x=>(x.match.league||"Diğer")===l)?.match||{};const country=countryInfo(match);futureHtml+=`<option value="${encodeURIComponent(l)}">${country.flag} ${country.name} · ${leagueTR(l)}</option>`});

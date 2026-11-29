@@ -2628,7 +2628,7 @@ function sporTotoLigTabloTakimi(leagueId,team,date){
  return stats;
 }
 function sporTotoPuanDurumuDestegi(fixture,p){
- if(!fixture||!p||!p.one===undefined)return p;
+ if(!fixture||!p||!Number.isFinite(p.one)||!Number.isFinite(p.draw)||!Number.isFinite(p.two))return p;
  const ranked=[p.one,p.draw,p.two].sort((a,b)=>b-a);
  // Puan tablosu yalnızca ilk iki sonuç birbirine yakınsa devreye girer.
  if(ranked[0]-ranked[1]>.14)return p;

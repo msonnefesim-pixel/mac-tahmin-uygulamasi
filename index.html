@@ -1116,7 +1116,7 @@ function scoreMarketAlgorithm(match,t){
   full:scoreCandidateList(full),first:scoreCandidateList(first),
   pair:scoreCandidateList(pairCombined),
   samples:{full:Math.min(pairHome.count,pairAway.count),first:Math.min(pairHome.count,pairAway.count),pair:Math.min(pairHome.count,pairAway.count)},
-  source:{first:hasTheory||hasEmpirical,pair:hasTheory||hasEmpirical,method:hasTheory&&useEmpirical?"Model + geçmiş İY/MS verisi":hasTheory?"Model gol dağılımı":"Geçmiş İY/MS verisi"}
+  source:{first:hasTheory||useEmpirical,pair:hasTheory||useEmpirical,method:hasTheory&&useEmpirical?"Model + geçmiş İY/MS verisi":hasTheory?"Model gol dağılımı":"Geçmiş İY/MS verisi"}
  };
 }
 function scoreCandidatesHtml(title,list,samples,detail){
@@ -3751,7 +3751,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=314",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=315",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

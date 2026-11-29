@@ -2594,13 +2594,41 @@ function sporTotoTeamAliases(name){
  };
  return (aliases[n]||[n]).map(fixtureTeamNorm);
 }
+let sporTotoHistorySource=null;
+let sporTotoTeamHistoryIndex=new Map(),sporTotoLeagueHistoryIndex=new Map();
+const sporTotoTeamHistoryCache=new Map(),sporTotoLeagueTableCache=new Map(),sporTotoValidHistoryCache=new Map();
+function sporTotoBuildHistoryIndex(){
+ if(sporTotoHistorySource===HISTORY)return;
+ sporTotoHistorySource=HISTORY;
+ sporTotoTeamHistoryIndex=new Map();sporTotoLeagueHistoryIndex=new Map();
+ sporTotoTeamHistoryCache.clear();sporTotoLeagueTableCache.clear();sporTotoValidHistoryCache.clear();
+ for(const row of HISTORY){
+  if(!row||!num(row.ft_home)||!num(row.ft_away))continue;
+  const home=fixtureTeamNorm(row.home),away=fixtureTeamNorm(row.away),league=String(row.league_id||"");
+  if(home){if(!sporTotoTeamHistoryIndex.has(home))sporTotoTeamHistoryIndex.set(home,[]);sporTotoTeamHistoryIndex.get(home).push(row)}
+  if(away){if(!sporTotoTeamHistoryIndex.has(away))sporTotoTeamHistoryIndex.set(away,[]);sporTotoTeamHistoryIndex.get(away).push(row)}
+  if(league){if(!sporTotoLeagueHistoryIndex.has(league))sporTotoLeagueHistoryIndex.set(league,[]);sporTotoLeagueHistoryIndex.get(league).push(row)}
+ }
+}
+function sporTotoValidHistory(cutoff){
+ sporTotoBuildHistoryIndex();
+ const key=String(cutoff||"9999-12-31").slice(0,10);
+ if(!sporTotoValidHistoryCache.has(key))sporTotoValidHistoryCache.set(key,HISTORY.filter(x=>String(x.date||"").slice(0,10)<key&&num(x.ft_home)&&num(x.ft_away)));
+ return sporTotoValidHistoryCache.get(key);
+}
 function sporTotoTeamHistory(team,date){
- const aliases=sporTotoTeamAliases(team),cutoff=String(date||"9999-12-31").slice(0,10);
- return HISTORY.filter(m=>{
-  const d=String(m.date||"").slice(0,10);
-  if(!d||d>=cutoff||!num(m.ft_home)||!num(m.ft_away))return false;
-  return aliases.includes(fixtureTeamNorm(m.home))||aliases.includes(fixtureTeamNorm(m.away));
- }).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-10);
+ sporTotoBuildHistoryIndex();
+ const aliases=sporTotoTeamAliases(team),cutoff=String(date||"9999-12-31").slice(0,10),key=aliases.join("|")+"|"+cutoff;
+ if(sporTotoTeamHistoryCache.has(key))return sporTotoTeamHistoryCache.get(key);
+ const found=new Set(),matches=[];
+ for(const alias of aliases)for(const row of (sporTotoTeamHistoryIndex.get(alias)||[])){
+  if(found.has(row))continue;found.add(row);
+  const d=String(row.date||"").slice(0,10);
+  if(d&&d<cutoff)matches.push(row);
+ }
+ matches.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+ const result=matches.slice(0,10).reverse();
+ sporTotoTeamHistoryCache.set(key,result);return result;
 }
 function sporTotoTeamRates(matches,team){
  let scored=0,conceded=0,weight=0,plainScored=0,plainConceded=0;const aliases=sporTotoTeamAliases(team);
@@ -2611,10 +2639,12 @@ function sporTotoTeamRates(matches,team){
  return {scored:weight?scored/weight:0,conceded:weight?conceded/weight:0,plainScored:matches.length?plainScored/matches.length:0,plainConceded:matches.length?plainConceded/matches.length:0};
 }
 function sporTotoLigTabloTakimi(leagueId,team,date){
- const aliases=sporTotoTeamAliases(team),cutoff=String(date||"9999-12-31").slice(0,10);
+ sporTotoBuildHistoryIndex();
+ const aliases=sporTotoTeamAliases(team),cutoff=String(date||"9999-12-31").slice(0,10),key=String(leagueId||"")+"|"+aliases.join("|")+"|"+cutoff;
+ if(sporTotoLeagueTableCache.has(key))return sporTotoLeagueTableCache.get(key);
  const stats={played:0,goalsFor:0,goalsAgainst:0,points:0};
- for(const row of HISTORY){
-  if(String(row.league_id||"")!==String(leagueId||"")||String(row.date||"").slice(0,10)>=cutoff||!num(row.ft_home)||!num(row.ft_away))continue;
+ for(const row of (sporTotoLeagueHistoryIndex.get(String(leagueId||""))||[])){
+  if(String(row.date||"").slice(0,10)>=cutoff)continue;
   const home=aliases.includes(fixtureTeamNorm(row.home)),away=aliases.includes(fixtureTeamNorm(row.away));
   if(!home&&!away)continue;
   const scored=Number(home?row.ft_home:row.ft_away),conceded=Number(home?row.ft_away:row.ft_home);
@@ -2622,7 +2652,7 @@ function sporTotoLigTabloTakimi(leagueId,team,date){
   stats.points+=scored>conceded?3:scored===conceded?1:0;
  }
  if(stats.played){stats.goalsForPerGame=stats.goalsFor/stats.played;stats.goalsAgainstPerGame=stats.goalsAgainst/stats.played;}
- return stats;
+ sporTotoLeagueTableCache.set(key,stats);return stats;
 }
 function sporTotoPuanDurumuDestegi(fixture,p){
  if(!fixture||!p||!Number.isFinite(p.one)||!Number.isFinite(p.draw)||!Number.isFinite(p.two))return p;
@@ -2645,7 +2675,7 @@ function sporTotoPuanDurumuDestegi(fixture,p){
 function sporTotoTahmin(m){
  if(!Array.isArray(HISTORY)||HISTORY.length<20)return null;
  const cutoff=String(m.date||"9999-12-31").slice(0,10);
- const valid=HISTORY.filter(x=>String(x.date||"").slice(0,10)<cutoff&&num(x.ft_home)&&num(x.ft_away));
+ const valid=sporTotoValidHistory(cutoff);
  if(valid.length<20)return null;
  const sameFixture=FIXTURES.find(f=>fixtureTeamNorm(f.home)===fixtureTeamNorm(m.home)&&fixtureTeamNorm(f.away)===fixtureTeamNorm(m.away)&&String(f.date||"").slice(0,10)===cutoff);
  if(sameFixture){const p=predictFootball(sameFixture);if(p)return sporTotoPuanDurumuDestegi(sameFixture,p)}

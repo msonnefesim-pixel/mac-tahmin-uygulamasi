@@ -1599,10 +1599,18 @@ function iymsHistoryRender(){
  html+="<div class='small' style='padding-top:8px'>Sonuçlanan: "+done+" · Tutan: "+won+" · Yatan: "+lost+" · Bekleyen: "+(rows.length-done)+"</div></div>";
  el.innerHTML=html;
 }
-let successRenderTimer=null;
+let successRenderTimer=null,successRenderToken=0;
+const successYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 function successRender(){
  if(successRenderTimer)return;
- successRenderTimer=setTimeout(()=>{successRenderTimer=null;successRenderNow()},60);
+ successRenderTimer=setTimeout(()=>{
+  successRenderTimer=null;
+  successRenderNow().catch(error=>{
+   console.error("Başarı Karnesi oluşturma hatası:",error);
+   const area=$("successContent");
+   if(area&&activeTabName==="success")area.innerHTML="<div class='panel'>Başarı Karnesi şu anda hazırlanamadı. Tekrar sekmeye dokunarak deneyebilirsin.</div>";
+  });
+ },60);
 }
 function successSetRange(days){
  successRangeDays=Number(days)||0;
@@ -1637,7 +1645,10 @@ function successLeagueLabel(name,leagueId){
  const info=countryInfo(source);
  return info.flag+" "+info.name+" · "+leagueTR(name);
 }
-function successRenderNow(){
+async function successRenderNow(){
+ const renderToken=++successRenderToken;
+ const stillCurrent=()=>renderToken===successRenderToken&&activeTabName==="success";
+ await successYield();if(!stillCurrent())return;
  const area=$("successContent");if(!area)return;
  area.innerHTML="<div class='panel'>Başarı karnesi hazırlanıyor...</div>";
  let iymsResults=successIYMSIndex||new Map();
@@ -1647,7 +1658,9 @@ function successRenderNow(){
  }
  if(successFullResultsSource!==HISTORY||!successFullResultsCache){
   const index=new Map();
+  let successWork=0;
   for(const m of HISTORY){
+   if(++successWork%500===0){await successYield();if(!stillCurrent())return;}
    const h=m.ft_home,a=m.ft_away;if(h===null||h===undefined||h===""||a===null||a===undefined||a===""||!Number.isFinite(Number(h))||!Number.isFinite(Number(a)))continue;
    const date=String(m.date||"").slice(0,10),home=successNorm(m.home),away=successNorm(m.away);
    if(date&&home&&away)index.set([date,home,away].join("|"),{h:Number(h),a:Number(a)});
@@ -1674,7 +1687,9 @@ function successRenderNow(){
  if(successSelectedLeague!=="__ALL__"&&!leagueOptions.includes(successSelectedLeague))successSelectedLeague="__ALL__";
  const rows=all.filter(x=>(!successRangeDays||x.date>=cutoff)&&(successSelectedLeague==="__ALL__"||String(x.league||"")===successSelectedLeague));
  const stats=new Map(),types={football:[],iyms:[]};let pendingMatches=0,graded=0,wins=0;
+ successWork=0;
  for(const rec of rows){
+  if(++successWork%50===0){await successYield();if(!stillCurrent())return;}
   let recPending=false;
   for(const market of rec.markets||[]){
    if(!stats.has(market.key))stats.set(market.key,{label:market.label,n:0,ok:0,pending:0});
@@ -1686,7 +1701,9 @@ function successRenderNow(){
   if(types[rec.type])types[rec.type].push(rec);
  }
  const leagueStats={football:new Map(),iyms:new Map()};
+ successWork=0;
  for(const rec of rows){
+  if(++successWork%50===0){await successYield();if(!stillCurrent())return;}
   const type=rec.type==="iyms"?"iyms":"football",name=String(rec.league||"Lig bilgisi yok").trim()||"Lig bilgisi yok";
   if(!leagueStats[type].has(name))leagueStats[type].set(name,{name,league_id:String(rec.league_id||""),played:0,ok:0,pending:0,fixtures:new Set()});
   const ls=leagueStats[type].get(name);ls.fixtures.add(successFixtureId(rec));
@@ -1723,7 +1740,9 @@ function successRenderNow(){
  let html="<div class='panel'><b>🔎 LİG SEÇEREK MAÇLARI İNCELE</b><p class='small'>Bir lig seç; o ligde kaydedilmiş maçların tüm model analizleri ve sonuçları aşağıda listelensin.</p><select style='width:100%;padding:12px;border-radius:10px;background:#171717;color:#fff;border:1px solid #555' onchange='successSetLeague(this.value)'><option value='__ALL__' "+(successSelectedLeague==="__ALL__"?"selected":"")+">Tüm ligler</option>"+leagueOptions.map(name=>"<option value='"+liveEsc(name)+"' "+(successSelectedLeague===name?"selected":"")+">"+liveEsc(leagueLabel(name))+"</option>").join("")+"</select></div><div class='success-grid'><div class='success-stat'><b>"+graded+"</b><span>Değerlendirilen tahmin</span></div><div class='success-stat'><b class='success-good'>"+wins+"</b><span>Doğru</span></div><div class='success-stat'><b>%"+pct+"</b><span>Başarı oranı</span></div></div>";
  html+="<div class='success-grid'><div class='success-stat'><b>"+losses+"</b><span>Yanlış</span></div><div class='success-stat'><b class='success-pending'>"+pendingMatches+"</b><span>Sonucu beklenen maç</span></div><div class='success-stat'><b>"+rows.length+"</b><span>Kaydedilen maç</span></div></div>";
  const dailyStats=new Map();
+ successWork=0;
  for(const rec of rows){
+  if(++successWork%50===0){await successYield();if(!stillCurrent())return;}
   const date=String(rec.date||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
   for(const market of rec.markets||[]){
    const outcome=evaluate(rec,market);if(outcome===null)continue;
@@ -1767,9 +1786,11 @@ function successRenderNow(){
  // Kupon geçmişi Kuponlar bölümüne taşındı.
  // Seçilen ligdeki her maçın kayıtlı analizlerini ve sonuçlarını göster.
  const detailRows=rows.filter(r=>r.type==="football").sort((a,b)=>b.date.localeCompare(a.date));
+ successWork=0;
  html+="<div class='panel'><b>⚽ SEÇİLEN LİGİN MAÇ ANALİZLERİ</b>";
  if(!detailRows.length)html+="<p class='small'>Bu lig ve tarih aralığında henüz kaydedilmiş maç yok. Tahminler üretildikçe burada birikir; eski maçlar geriye dönük oluşturulmaz.</p>";
  for(const rec of detailRows){
+  if(++successWork%30===0){await successYield();if(!stillCurrent())return;}
   const score=fullResults.get(successFixtureId(rec))||(()=>{const m=cFindNear(HISTORY,rec,"home","away");if(m&&m.ft_home!==undefined&&m.ft_home!==null&&m.ft_home!==""&&m.ft_away!==undefined&&m.ft_away!==null&&m.ft_away!=="")return {h:Number(m.ft_home),a:Number(m.ft_away)};return null})();
   const validScore=score&&Number.isFinite(score.h)&&Number.isFinite(score.a);
   html+="<div style='border:1px solid #444;border-radius:10px;padding:11px;margin:10px 0;background:#171717'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(rec.home)+" – "+liveEsc(rec.away)+"</b><span class='small'>"+liveEsc(rec.date)+"</span></div>";

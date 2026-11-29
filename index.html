@@ -3699,7 +3699,7 @@ function footballHeadToHeadHtml(home,away,date){
    if(!m||!m.home||!m.away||!validRecentHistoryDate(m.date,cutoff))return false;
    const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
    return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
-  }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,5);
+  }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,10);
  }
  const content=rows.length?rows.map(m=>{
   const score=Number(m.ft_home)+"-"+Number(m.ft_away);

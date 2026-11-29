@@ -871,25 +871,47 @@ function isChampionsLeague(league){
  const name=String(rows[0]?.league||"");
  return /champions league/i.test(name)||/uefa.*champions/i.test(String(league));
 }
+function recentRowsFromIndexes(a,b,date,limit,seenKeys){
+ a=Array.isArray(a)?a:[];b=Array.isArray(b)?b:[];
+ let i=lowerDate(a,date)-1,j=lowerDate(b,date)-1;
+ const out=[],seenRows=new Set();
+ while(out.length<limit&&(i>=0||j>=0)){
+  let m;
+  if(i<0)m=b[j--];
+  else if(j<0)m=a[i--];
+  else if(String(a[i].date)>=String(b[j].date))m=a[i--];
+  else m=b[j--];
+  if(!m||seenRows.has(m))continue;
+  seenRows.add(m);
+  const key=String(m.league_id)+"|"+String(m.date||"")+"|"+String(m.home||"")+"|"+String(m.away||"");
+  if(seenKeys&&seenKeys.has(key))continue;
+  if(!validRecentHistoryDate(m.date,date)||!num(m.ft_home)||!num(m.ft_away))continue;
+  if(seenKeys)seenKeys.add(key);
+  out.push(m);
+ }
+ return out;
+}
 function previousMatches(team,league,date,limit=10){
  const cacheKey=String(league)+"|"+team+"|"+date+"|"+limit;
  if(previousMatchCache.has(cacheKey))return previousMatchCache.get(cacheKey);
- const normalized=teamNameKey(team),arr=mergeHistoryRows(teamIndex.get(String(league)+"|"+team),teamNormalizedIndex.get(String(league)+"|"+normalized)),end=lowerDate(arr,date),out=[];
- for(let i=end-1;i>=0&&out.length<limit;i--){const m=arr[i];if(validRecentHistoryDate(m.date,date)&&num(m.ft_home)&&num(m.ft_away))out.push(m)}
- // Aynı takımın bu ligde geçmişi azsa, diğer organizasyonlardaki kendi maçlarıyla
- // örneklemi tamamla. Böylece eksik lig verisi herkese aynı 1-1 skorunu dayatmaz.
+ const normalized=teamNameKey(team),seen=new Set();
+ const out=recentRowsFromIndexes(
+  teamIndex.get(String(league)+"|"+team),
+  teamNormalizedIndex.get(String(league)+"|"+normalized),
+  date,limit,seen
+ );
+ // Lig geçmişi yetersizse aynı takımın diğer organizasyonlardaki maçlarıyla tamamla.
+ // Tam dizileri birleştirmek yerine en yeni limit kayıt geriye doğru okunur.
  if(out.length<limit){
-  const all=mergeHistoryRows(teamAllIndex.get(team),teamAllNormalizedIndex.get(normalized)),allEnd=lowerDate(all,date),seen=new Set(out.map(m=>String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away));
-  const extra=[];
-  for(let i=allEnd-1;i>=0&&out.length+extra.length<limit;i--){
-   const m=all[i],key=String(m.league_id)+"|"+m.date+"|"+m.home+"|"+m.away;
-   if(!validRecentHistoryDate(m.date,date)||!num(m.ft_home)||!num(m.ft_away)||seen.has(key))continue;
-   extra.push(m);seen.add(key);
-  }
+  const extra=recentRowsFromIndexes(
+   teamAllIndex.get(team),
+   teamAllNormalizedIndex.get(normalized),
+   date,limit-out.length,seen
+  );
   out.push(...extra);
-  out.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  }
- const result=out.slice(0,limit);previousMatchCache.set(cacheKey,result);return result;
+ previousMatchCache.set(cacheKey,out);
+ return out;
 }
 function leagueAverage(league,date){
  const x=leaguePrefix.get(String(league));

@@ -1609,7 +1609,7 @@ function successRender(){
   successRenderNow().catch(error=>{
    console.error("Başarı Karnesi oluşturma hatası:",error);
    const area=$("successContent");
-   if(area&&activeTabName==="success")area.innerHTML="<div class='panel'>Başarı Karnesi şu anda hazırlanamadı. Tekrar sekmeye dokunarak deneyebilirsin.</div>";
+   if(area&&activeTabName==="success")area.innerHTML="<div class='panel'><b>Başarı Karnesi hazırlanamadı.</b><p class='small'>Hata ayrıntısı: "+liveEsc(String(error&&error.message||error||"Bilinmeyen hata"))+"</p><button type='button' class='secondary' onclick='successRender()'>Tekrar dene</button></div>";
   });
  },60);
 }

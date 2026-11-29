@@ -27,6 +27,12 @@ jobs:
           set -e
           git clone --depth 1 https://github.com/oladeeayo/open-matchday.git upstream
 
+      - name: Genis tarihsel mac arsivini indir
+        run: |
+          set -e
+          python3 -m pip install --quiet pandas pyarrow
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet" -o /tmp/football-games.parquet
+
       - name: Mac ve gecmis verilerini hazirla
         run: |
           python3 - <<'PY'
@@ -35,6 +41,9 @@ jobs:
           from pathlib import Path
           from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
+          import pandas as pd
+          import re
+          import unicodedata
 
           root = Path("upstream/data")
           league_names = {}
@@ -140,6 +149,87 @@ jobs:
           fixtures.sort(key=lambda x: (x["date"], x["time"]))
           history.sort(key=lambda x: x["date"])
 
+          # Tarihsel arsiv (ODC-BY): 207 yerel lig + 20 uluslararasi turnuva,
+          # 1888-2023. Yalnizca fixture takim adlariyla birebir normalize eslesen
+          # takim ciftleri kullanilir; tahmini/uydurma eslestirme yapilmaz.
+          def norm_team(value):
+              value = str(value or "").strip().lower().replace("ı", "i").replace("ø", "o").replace("æ", "ae").replace("ß", "ss")
+              value = unicodedata.normalize("NFKD", value)
+              value = "".join(ch for ch in value if not unicodedata.combining(ch))
+              return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+          fixture_pairs = {}
+          team_names = set()
+          for fixture in fixtures:
+              hn, an = norm_team(fixture["home"]), norm_team(fixture["away"])
+              if hn and an:
+                  key = "|".join(sorted((hn, an)))
+                  fixture_pairs.setdefault(key, []).append(fixture)
+                  team_names.update((hn, an))
+
+          h2h_by_pair = {}
+          archive = pd.read_parquet("/tmp/football-games.parquet")
+          required = {"home", "away", "date", "gh", "ga", "competition"}
+          if not required.issubset(set(archive.columns)):
+              raise SystemExit("HATA: Tarihsel arsiv sutunlari beklenen bicimde degil.")
+          archive["home_norm"] = archive["home"].map(norm_team)
+          archive["away_norm"] = archive["away"].map(norm_team)
+          archive = archive[
+              archive["home_norm"].isin(team_names) &
+              archive["away_norm"].isin(team_names)
+          ]
+          if "full_time" in archive.columns:
+              archive = archive[archive["full_time"].fillna("") == "F"]
+
+          for row in archive.itertuples(index=False):
+              hn, an = row.home_norm, row.away_norm
+              key = "|".join(sorted((hn, an)))
+              if key not in fixture_pairs:
+                  continue
+              try:
+                  match_date = str(row.date)[:10]
+                  datetime.strptime(match_date, "%Y-%m-%d")
+                  gh, ga = int(row.gh), int(row.ga)
+              except (ValueError, TypeError):
+                  continue
+              for fixture in fixture_pairs[key]:
+                  if match_date >= fixture["date"]:
+                      continue
+                  h2h_by_pair.setdefault(key, []).append({
+                      "date": match_date,
+                      "home": str(row.home),
+                      "away": str(row.away),
+                      "ft_home": gh,
+                      "ft_away": ga,
+                      "league": str(row.competition or "Lig bilgisi yok"),
+                      "source": "schochastics/football-data · ODC-BY"
+                  })
+
+          # Mevcut sezonun resmi veri akisini da arşive ekle; tekrar eden
+          # maclari tarih/takim/skor bazinda tekilleştir.
+          for fixture in fixtures:
+              hn, an = norm_team(fixture["home"]), norm_team(fixture["away"])
+              key = "|".join(sorted((hn, an)))
+              for match in history:
+                  if match["date"] >= fixture["date"]:
+                      continue
+                  mh, ma = norm_team(match["home"]), norm_team(match["away"])
+                  if "|".join(sorted((mh, ma))) == key:
+                      h2h_by_pair.setdefault(key, []).append({
+                          "date": match["date"], "home": match["home"], "away": match["away"],
+                          "ft_home": match["ft_home"], "ft_away": match["ft_away"],
+                          "league": match.get("league", "Lig bilgisi yok"),
+                          "source": "open-matchday · mevcut sezon"
+                      })
+
+          for key, rows in list(h2h_by_pair.items()):
+              unique = {}
+              for match in rows:
+                  ident = (match["date"], norm_team(match["home"]), norm_team(match["away"]),
+                           match["ft_home"], match["ft_away"])
+                  unique[ident] = match
+              h2h_by_pair[key] = sorted(unique.values(), key=lambda x: x["date"], reverse=True)[:5]
+
           if not history:
               raise SystemExit("HATA: Gecmis mac verisi bulunamadi.")
 
@@ -147,7 +237,9 @@ jobs:
               "source": "open-matchday",
               "updated": now.isoformat(),
               "fixtures": fixtures,
-              "history": history
+              "history": history,
+              "head_to_head": h2h_by_pair,
+              "head_to_head_source": "schochastics/football-data (ODC-BY) + open-matchday"
           }
 
           with open("data.json", "w", encoding="utf-8") as f:
@@ -156,6 +248,7 @@ jobs:
           print("Lig sayisi:", len(set(x["league_id"] for x in fixtures)))
           print("Gelecek mac sayisi:", len(fixtures))
           print("Gecmis mac sayisi:", len(history))
+          print("Karsilikli mac eslesme sayisi:", len(h2h_by_pair))
           print("Veri dosyasi hazirlandi.")
           PY
 

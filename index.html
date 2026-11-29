@@ -1420,7 +1420,7 @@ function buildFixtureResultIndex(){
 /* BAŞARI KARNESİ — tahminler üretildikleri andaki değerleriyle cihazda saklanır. */
 const SUCCESS_ARCHIVE_KEY="yapaycinPredictionArchiveV1";
 let successRangeDays=30,successIYMSIndex=null,successIYMSLoading=null,successSelectedLeague='__ALL__';
-function successSetLeague(value){successSelectedLeague=String(value||'__ALL__');successRender()}
+function successSetLeague(value){successSelectedLeague=String(value||'__ALL__');successDetailLimit=25;successRender()}
 function successNorm(v){return fixtureTeamNorm(v)}
 function successFixtureId(m){return [String(m.date||"").slice(0,10),successNorm(m.home),successNorm(m.away)].join("|")}
 function successRead(){try{const x=JSON.parse(localStorage.getItem(SUCCESS_ARCHIVE_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
@@ -1599,7 +1599,8 @@ function iymsHistoryRender(){
  html+="<div class='small' style='padding-top:8px'>Sonuçlanan: "+done+" · Tutan: "+won+" · Yatan: "+lost+" · Bekleyen: "+(rows.length-done)+"</div></div>";
  el.innerHTML=html;
 }
-let successRenderTimer=null,successRenderToken=0;
+let successRenderTimer=null,successRenderToken=0,successDetailLimit=25;
+function successShowMore(){successDetailLimit=Math.min(2000,successDetailLimit+25);successRender()}
 const successYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 function successRender(){
  if(successRenderTimer)return;
@@ -1613,7 +1614,7 @@ function successRender(){
  },60);
 }
 function successSetRange(days){
- successRangeDays=Number(days)||0;
+ successRangeDays=Number(days)||0;successDetailLimit=25;
  document.querySelectorAll("#successRangeControls button").forEach(b=>{
   const active=Number(b.dataset.days)===successRangeDays;
   b.setAttribute("aria-pressed",String(active));b.classList.toggle("active",active);
@@ -1789,8 +1790,8 @@ async function successRenderNow(){
  successWork=0;
  html+="<div class='panel'><b>⚽ SEÇİLEN LİGİN MAÇ ANALİZLERİ</b>";
  if(!detailRows.length)html+="<p class='small'>Bu lig ve tarih aralığında henüz kaydedilmiş maç yok. Tahminler üretildikçe burada birikir; eski maçlar geriye dönük oluşturulmaz.</p>";
- for(const rec of detailRows){
-  if(++successWork%30===0){await successYield();if(!stillCurrent())return;}
+ for(const rec of detailRows.slice(0,successDetailLimit)){
+  if(++successWork%10===0){await successYield();if(!stillCurrent())return;}
   const score=fullResults.get(successFixtureId(rec))||(()=>{const m=cFindNear(HISTORY,rec,"home","away");if(m&&m.ft_home!==undefined&&m.ft_home!==null&&m.ft_home!==""&&m.ft_away!==undefined&&m.ft_away!==null&&m.ft_away!=="")return {h:Number(m.ft_home),a:Number(m.ft_away)};return null})();
   const validScore=score&&Number.isFinite(score.h)&&Number.isFinite(score.a);
   html+="<div style='border:1px solid #444;border-radius:10px;padding:11px;margin:10px 0;background:#171717'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(rec.home)+" – "+liveEsc(rec.away)+"</b><span class='small'>"+liveEsc(rec.date)+"</span></div>";
@@ -1802,6 +1803,8 @@ async function successRenderNow(){
   }
   html+="</div></div>";
  }
+ if(detailRows.length>successDetailLimit)html+="<button type='button' class='secondary' style='margin:8px 0' onclick='successShowMore()'>Daha fazla maç göster ("+Math.min(25,detailRows.length-successDetailLimit)+" / "+detailRows.length+")</button>";
+ else if(detailRows.length)html+="<div class='small' style='padding:6px'>Tüm "+detailRows.length+" maç gösteriliyor.</div>";
  html+="</div>";
  html+="<div class='small' style='padding:8px'>Kayıtlar yalnızca bu telefondaki tarayıcıda saklanır. Sonuç verisi henüz gelmeyen maçlar başarı yüzdesine dahil edilmez. Eski tahminler geriye dönük uydurulmaz.</div>";
  area.innerHTML=html;

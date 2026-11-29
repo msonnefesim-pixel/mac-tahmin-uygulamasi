@@ -556,7 +556,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    <div id="durum">Veriler yükleniyor...</div>
    <div id="sayilar" class="small"></div>
   </div>
-  <button class="status-refresh" onclick="baslat(true)">↻ Yenile</button>
+  <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
  </div>
  <div class="home-section-heading">
@@ -849,7 +849,7 @@ function buildIndexes(){
   leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});
  }
 }
-function teamNameKey(value){return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"")}
+function teamNameKey(value){return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"").replace(/^club/,"")}
 function lowerDate(arr,date){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(String(arr[mid].date)<String(date))lo=mid+1;else hi=mid;}return lo;}
 function validRecentHistoryDate(value,referenceDate){const d=String(value||"").slice(0,10),ref=String(referenceDate||"").slice(0,10);if(!(/^\d{4}-\d{2}-\d{2}$/.test(d))||!(/^\d{4}-\d{2}-\d{2}$/.test(ref)))return false;const y=Number(d.slice(0,4)),ry=Number(ref.slice(0,4));if(y<2020||y>ry||d>=ref)return false;const parsed=new Date(d+"T12:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d}
 function isChampionsLeague(league){
@@ -1999,19 +1999,21 @@ async function buildIndexesAsync(){
 async function baslat(force=false){
  if(footballRefreshBusy)return;
  footballRefreshBusy=true;
- $("durum").textContent=force?"Veriler yenileniyor... Mevcut maç listesi korunuyor.":"Futbol verileri yükleniyor...";
+ $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
  try{
   // İlk açılışta da güncel veriyi iste; geçici ağ hatalarında otomatik tekrar dene.
   let data=null,lastError=null;
-  for(let attempt=0;attempt<3;attempt++){
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000);
+  for(let attempt=0;attempt<2;attempt++){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
    try{
-    const r=await fetch("./data.json?v="+Date.now(),{cache:"no-store",signal:controller.signal});
+    // Normal açılışta Service Worker önbelleğini kullan; elle yenilemede güncel dosyayı ağdan al.
+    const dataUrl=force?"./data.json?v="+Date.now():"./data.json";
+    const r=await fetch(dataUrl,{cache:force?"no-store":"default",signal:controller.signal});
     if(!r.ok)throw new Error("data.json yüklenemedi ("+r.status+")");
     const parsed=await r.json();
     if(!parsed||!Array.isArray(parsed.fixtures)||!Array.isArray(parsed.history))throw new Error("Futbol veri dosyasının biçimi geçersiz");
     data=parsed;break;
-   }catch(err){lastError=err.name==="AbortError"?new Error("Veri sunucusu 18 saniyede yanıt vermedi"):err;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}
+   }catch(err){lastError=err.name==="AbortError"?new Error("Veri sunucusu 18 saniyede yanıt vermedi"):err;if(attempt<1)await new Promise(resolve=>setTimeout(resolve,500))}
    finally{clearTimeout(timeout)}
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
@@ -2710,7 +2712,7 @@ async function iymsBaslat(){
 function iddaaEsc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function iddaaNorm(v){
  return String(v||"").toLocaleLowerCase("tr").replace(/ø/g,"o").replace(/æ/g,"ae").replace(/ß/g,"ss").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
-  .replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
+  .replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ").replace(/^club\\s+/,"");
 }
 const IDDAA_MARKET_LIST_CACHE=new WeakMap();
 function iddaaMarkets(e){if(!e||typeof e!=="object")return [];if(IDDAA_MARKET_LIST_CACHE.has(e))return IDDAA_MARKET_LIST_CACHE.get(e);const list=Array.isArray(e.m)?e.m.filter(x=>x&&Array.isArray(x.o)&&x.o.length):[];IDDAA_MARKET_LIST_CACHE.set(e,list);return list;}

@@ -3532,7 +3532,7 @@ function couponTarihKaydir(n){const el=$("couponTarih");if(!el)return;el.value=d
 function couponToggleCard(id){const date=$("couponTarih")?.value||today(),key=date+"|"+id;if(couponOpenCards.has(key))couponOpenCards.delete(key);else couponOpenCards.add(key);kuponlariGoster()}
 function couponTarihiDegisti(){kuponlariGoster();const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{},count=COUPON_TYPES.reduce((n,type)=>n+((day[type[0]]||[]).length),0);if((day.version!==4||count===0)&&!couponBuildBusy)kuponlariYenile()}
 
-function halfBothJointPrediction(home,away,match){
+function halfBothJointPrediction(home,away,match,firstModelProbability,secondModelProbability){
  const valid=m=>m&&m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
  const homeRows=previousMatches(home,match.league_id,match.date,10).filter(valid).slice(-10);
  const awayRows=previousMatches(away,match.league_id,match.date,10).filter(valid).slice(-10);
@@ -3549,8 +3549,8 @@ function halfBothJointPrediction(home,away,match){
  };
  const h=distribution(homeRows),a=distribution(awayRows);
  const empirical=h.map((v,i)=>(v+a[i])/2);
- const firstModel=Math.max(0,Math.min(1,Number(match&&match.__halfFirstModel)||0));
- const secondModel=Math.max(0,Math.min(1,Number(match&&match.__halfSecondModel)||0));
+ const firstModel=Math.max(0,Math.min(1,Number(firstModelProbability)||0));
+ const secondModel=Math.max(0,Math.min(1,Number(secondModelProbability)||0));
  const independent=[(1-firstModel)*(1-secondModel),(1-firstModel)*secondModel,firstModel*(1-secondModel),firstModel*secondModel];
  const blended=empirical.map((v,i)=>v*.65+independent[i]*.35),sum=blended.reduce((n,v)=>n+v,0);
  if(!sum)return null;
@@ -3575,7 +3575,7 @@ function halfBothRender(){
   items.forEach((x,i)=>{
    const result=cResult(x);let status="<span class='coupon-status pending'>◷ BEKLİYOR</span>";
    if(result===true)status="<span class='coupon-status hit'>✓ TUTTU</span>";else if(result===false)status="<span class='coupon-status miss'>✕ YATTI</span>";
-   html+="<div class='coupon-match'><div class='match-top'><b>"+(i+1)+". "+liveEsc(x.home)+" - "+liveEsc(x.away)+"</b>"+status+"</div><div class='coupon-pick'><span class='coupon-pick-label'>🎯 TAHMİN</span><b class='coupon-pick-value'>"+name+"</b></div><div class='coupon-meta'>"+liveEsc(x.date)+" · "+liveEsc(x.time)+" · "+liveEsc(x.league)+"<br>Ortak olasılık: <b>%"+(x.prob*100).toFixed(1)+"</b> · İlk yarı KG: %"+(x.firstProb*100).toFixed(1)+" · İkinci yarı KG: %"+(x.secondProb*100).toFixed(1)+"<br>Piyasa oranları: İlk yarı "+liveEsc(x.firstPick)+" <b>"+Number(x.firstOdd).toFixed(2)+"</b> · İkinci yarı "+liveEsc(x.secondPick)+" <b>"+Number(x.secondOdd).toFixed(2)+"</b><br>Veri: "+liveEsc(x.quality)+"</div></div>";
+   html+="<div class='coupon-match'><div class='match-top'><b>"+(i+1)+". "+liveEsc(x.home)+" - "+liveEsc(x.away)+"</b>"+status+"</div><div class='coupon-pick'><span class='coupon-pick-label'>🎯 TAHMİN</span><b class='coupon-pick-value'>"+name+"</b></div><div class='coupon-meta'>"+liveEsc(x.date)+" · "+liveEsc(x.time)+" · "+liveEsc(x.league)+"<br>Ortak olasılık: <b>%"+(x.prob*100).toFixed(1)+"</b> · İlk yarı KG: %"+(x.firstProb*100).toFixed(1)+" · İkinci yarı KG: %"+(x.secondProb*100).toFixed(1)+"<br>Piyasa oranları: İlk yarı "+liveEsc(x.firstPick)+" <b>"+Number(x.firstOdd).toFixed(2)+"</b> · İkinci yarı "+liveEsc(x.secondPick)+" <b>"+Number(x.secondOdd).toFixed(2)+"</b><br>Geçmiş örnek: "+Number(x.historySamples||0)+" maç · Veri: "+liveEsc(x.quality)+"</div></div>";
   });
   if(items.length===5)html+="<div class='coupon-total'>5 maçın tahmini ortak tutma olasılığı: %"+(items.reduce((v,x)=>v*x.prob,1)*100).toFixed(2)+" <div class='coupon-no-odds'>Maçlar arası ortak kupon olasılığı, maçların birbirinden bağımsız olduğu varsayımıyla yaklaşık hesaplanır; garanti değildir.</div></div>";
   html+="</div></div>";
@@ -3628,9 +3628,7 @@ async function halfBothBuild(force){
     const event=couponIddaaEventForFixture(m);
     if(event&&halfBothMbs(event)!==3){
      bulletinMatches++;
-     m.__halfFirstModel=t.first;m.__halfSecondModel=t.second;
-     const joint=halfBothJointPrediction(m.home,m.away,m);
-     delete m.__halfFirstModel;delete m.__halfSecondModel;
+     const joint=halfBothJointPrediction(m.home,m.away,m,t.first,t.second);
      if(joint){
       const first=joint.first,second=joint.second;
       const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};

@@ -174,23 +174,49 @@ jobs:
               raise SystemExit("HATA: Tarihsel arsiv sutunlari beklenen bicimde degil.")
           archive["home_norm"] = archive["home"].map(norm_team)
           archive["away_norm"] = archive["away"].map(norm_team)
+          # 2020 öncesi kayıtlar hatalı/eski tarih etkisi yaratmasın.
+          # Takım formu için eşleşen takımlardan herhangi birinin arşiv maçını al.
+          archive["date_iso"] = archive["date"].astype(str).str[:10]
           archive = archive[
-              archive["home_norm"].isin(team_names) &
-              archive["away_norm"].isin(team_names)
+              (archive["date_iso"] >= "2020-01-01") &
+              (archive["home_norm"].isin(team_names) | archive["away_norm"].isin(team_names))
           ]
           if "full_time" in archive.columns:
               archive = archive[archive["full_time"].fillna("") == "F"]
 
+          archive_history_seen = set()
           for row in archive.itertuples(index=False):
               hn, an = row.home_norm, row.away_norm
               key = "|".join(sorted((hn, an)))
-              if key not in fixture_pairs:
-                  continue
               try:
                   match_date = str(row.date)[:10]
                   datetime.strptime(match_date, "%Y-%m-%d")
+                  if match_date < "2020-01-01":
+                      continue
                   gh, ga = int(row.gh), int(row.ga)
               except (ValueError, TypeError):
+                  continue
+
+              # Takımın yalnızca rakibi de fikstürde varsa değil, tüm doğrulanmış
+              # 2020+ arşiv maçlarını takım geçmişine ekle.
+              if hn in team_names or an in team_names:
+                  archive_id = "ARCHIVE_" + re.sub(r"[^A-Z0-9]+", "_", str(row.competition).upper()).strip("_")
+                  history_key = (match_date, hn, an, gh, ga)
+                  if history_key not in archive_history_seen:
+                      history.append({
+                          "league_id": archive_id,
+                          "league": str(row.competition or "Tarihsel arşiv"),
+                          "date": match_date,
+                          "home": str(row.home),
+                          "away": str(row.away),
+                          "ft_home": gh,
+                          "ft_away": ga,
+                          "ht_home": None,
+                          "ht_away": None
+                      })
+                      archive_history_seen.add(history_key)
+
+              if key not in fixture_pairs:
                   continue
               for fixture in fixture_pairs[key]:
                   if match_date >= fixture["date"]:
@@ -228,7 +254,9 @@ jobs:
                   ident = (match["date"], norm_team(match["home"]), norm_team(match["away"]),
                            match["ft_home"], match["ft_away"])
                   unique[ident] = match
-              h2h_by_pair[key] = sorted(unique.values(), key=lambda x: x["date"], reverse=True)[:5]
+              h2h_by_pair[key] = sorted(unique.values(), key=lambda x: x["date"], reverse=True)[:10]
+
+          history.sort(key=lambda x: x["date"])
 
           if not history:
               raise SystemExit("HATA: Gecmis mac verisi bulunamadi.")

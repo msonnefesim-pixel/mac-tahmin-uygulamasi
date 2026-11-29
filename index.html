@@ -2027,7 +2027,7 @@ async function buildIndexesAsync(){
  teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();h2hHistoryIndex.clear();
  HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  overallHistoryPrefix={count:[0],goals:[0]};
- for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],v=num(m.ft_home)&&num(m.ft_away);overallHistoryPrefix.count.push(overallHistoryPrefix.at(-1)+(v?1:0));overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));if(i&&i%400===0)await footballYield()}
+ for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],v=num(m.ft_home)&&num(m.ft_away);overallHistoryPrefix.count.push(overallHistoryPrefix.count.at(-1)+(v?1:0));overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));if(i&&i%400===0)await footballYield()}
  for(let i=0;i<HISTORY.length;i++){
   const m=HISTORY[i],lid=String(m.league_id||"");
   if(m&&m.home&&m.away&&num(m.ft_home)&&num(m.ft_away)){

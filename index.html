@@ -1915,7 +1915,7 @@ function listele(){
  const list=[];
  let i=0;
  // Geçmiş günlerde tahmin hesaplanmadığı için kayıtları daha büyük gruplarla hazırla.
- const prepareSize=past?100:4;
+ const prepareSize=past?100:8;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
@@ -2087,10 +2087,21 @@ async function baslat(force=false){
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
    try{
     // Normal açılışta Service Worker önbelleğini kullan; elle yenilemede güncel dosyayı ağdan al.
-    const dataUrl=force?"./data.json?v="+Date.now():"./data.json";
-    const r=await fetch(dataUrl,{cache:force?"no-store":"default",signal:controller.signal});
-    if(!r.ok)throw new Error("data.json yüklenemedi ("+r.status+")");
-    const parsed=await r.json();
+    const dataUrl=force?"./data.json.gz?v="+Date.now():"./data.json.gz";
+    let parsed=null,gzipError=null;
+    try{
+     const packed=await fetch(dataUrl,{cache:force?"no-store":"default",signal:controller.signal});
+     if(!packed.ok)throw new Error("Sıkıştırılmış futbol verisi yüklenemedi ("+packed.status+")");
+     if(typeof DecompressionStream==="undefined")throw new Error("Tarayıcı sıkıştırılmış veri desteği sunmuyor");
+     const stream=packed.body.pipeThrough(new DecompressionStream("gzip"));
+     parsed=await new Response(stream).json();
+    }catch(err){
+     gzipError=err;
+     const fallbackUrl=force?"./data.json?v="+Date.now():"./data.json";
+     const fallback=await fetch(fallbackUrl,{cache:force?"no-store":"default",signal:controller.signal});
+     if(!fallback.ok)throw new Error("Futbol veri dosyası yüklenemedi ("+fallback.status+"); "+String(gzipError.message||gzipError));
+     parsed=await fallback.json();
+    }
     if(!parsed||!Array.isArray(parsed.fixtures)||!Array.isArray(parsed.history))throw new Error("Futbol veri dosyasının biçimi geçersiz");
     data=parsed;break;
    }catch(err){lastError=err.name==="AbortError"?new Error("Veri sunucusu 18 saniyede yanıt vermedi"):err;if(attempt<1)await new Promise(resolve=>setTimeout(resolve,500))}
@@ -3666,7 +3677,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=311",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=312",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

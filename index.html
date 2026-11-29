@@ -954,11 +954,16 @@ function blendProbabilities(a,b,c){
 function halfGoalLambdas(home,away,match,period){
  const valid=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
  const e=previousMatches(home,match.league_id,match.date,10).filter(valid),d=previousMatches(away,match.league_id,match.date,10).filter(valid);
- if(e.length<5||d.length<5)return null;
- const get=(m,t,scored)=>{const isHome=sameTeamName(m.home,t);let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);if(period==="first"){own=Number(isHome?m.ht_home:m.ht_away);opp=Number(isHome?m.ht_away:m.ht_home)}if(period==="second"){own-=Number(isHome?m.ht_home:m.ht_away);opp-=Number(isHome?m.ht_away:m.ht_home)}return scored?own:opp};
  const league=leaguePrefix.get(String(match.league_id)),leagueEnd=league?lowerDate(league.arr,match.date):0,leagueCount=league?league.halfCount[leagueEnd]:0,goalPrefix=period==="first"?league?.firstGoals:league?.secondGoals;
- const avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0;if(!avgLeague)return null;
- return {home:Math.max(.03,avg(e.map(m=>get(m,home,true)))*avg(d.map(m=>get(m,away,false)))/avgLeague),away:Math.max(.03,avg(d.map(m=>get(m,away,true)))*avg(e.map(m=>get(m,home,false)))/avgLeague),samples:Math.min(e.length,d.length)};
+ const avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0;
+ // Ligde doğrulanmış devre verisi yoksa tahmin üretme; takım örneklemi az diye de tahmini tamamen kapatma.
+ if(!avgLeague||!Number.isFinite(avgLeague))return null;
+ const get=(m,t,scored)=>{const isHome=sameTeamName(m.home,t);let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);if(period==="first"){own=Number(isHome?m.ht_home:m.ht_away);opp=Number(isHome?m.ht_away:m.ht_home)}if(period==="second"){own-=Number(isHome?m.ht_home:m.ht_away);opp-=Number(isHome?m.ht_away:m.ht_home)}return scored?own:opp};
+ // Az sayıdaki takım verisini lig ortalamasına doğru yumuşat; veri yoksa lig ortalaması kullanılır.
+ const smooth=values=>(values.reduce((sum,x)=>sum+x,0)+avgLeague*4)/(values.length+4);
+ const homeAttack=smooth(e.map(m=>get(m,home,true))),homeDefence=smooth(e.map(m=>get(m,home,false)));
+ const awayAttack=smooth(d.map(m=>get(m,away,true))),awayDefence=smooth(d.map(m=>get(m,away,false)));
+ return {home:Math.max(.03,homeAttack*awayDefence/avgLeague),away:Math.max(.03,awayAttack*homeDefence/avgLeague),samples:Math.min(e.length,d.length),leagueSamples:leagueCount};
 }
 function halfPrediction(home,away,match,period){
  const e=previousMatches(home,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
@@ -1130,9 +1135,9 @@ function scoreMarketAlgorithm(match,t){
   source:{first:hasTheory||useEmpirical,pair:hasTheory||useEmpirical,method:hasTheory&&useEmpirical?"Model + geçmiş İY/MS verisi":hasTheory?"Model gol dağılımı":"Geçmiş İY/MS verisi"}
  };
 }
-function scoreCandidatesHtml(title,list,samples,detail){
+function scoreCandidatesHtml(title,list,samples,detail,source){
  const body=list&&list.length?list.map((x,i)=>"<div class='pred'><span class='pred-name'>"+(i+1)+". "+x.score+"</span><span class='pred-value'>%"+(x.prob*100).toFixed(1)+"</span></div>").join(""):"<div class='probability-note'>Yeterli ve doğrulanmış skor geçmişi bulunamadı; tahmin gösterilmiyor.</div>";
- return "<div class='analysis-box'><b>"+title+"</b><div class='predictions'>"+body+"</div><small>"+samples+" takım geçmişi örneklemi · "+detail+"</small></div>";
+ return "<div class='analysis-box'><b>"+title+"</b><div class='predictions'>"+body+"</div><small>"+samples+" takım geçmişi örneklemi · "+detail+(source?" · "+source:"")+"</small></div>";
 }
 function predictionVisual(t,match){
  if(!t)return "";
@@ -1166,9 +1171,9 @@ function scoreCenterRender(){
    if(!t){t=predictFootball(m);predictionCache.set(key,t)}
    const scores=scoreMarketAlgorithm(m,t);
    const panels=scores
-    ?scoreCandidatesHtml("⚽ MAÇ SONU SKORU",scores.full,scores.samples.full,"Ortak İY/MS senaryosundan türetilen maç sonu skoru")
-     +scoreCandidatesHtml("⏱️ İLK YARI SKORU",scores.first,scores.samples.first,"Aynı senaryodaki devre skoru")
-     +scoreCandidatesHtml("🔁 İLK YARI / MAÇ SKOR EŞLEŞMESİ",scores.pair,scores.samples.pair,"İlk yarı ve maç sonu birlikte gerçekleşebilecek eşleşme")
+    ?scoreCandidatesHtml("⚽ MAÇ SONU SKORU",scores.full,scores.samples.full,"Ortak İY/MS senaryosundan türetilen maç sonu skoru",scores.source?.full||scores.source?.method)
+     +scoreCandidatesHtml("⏱️ İLK YARI SKORU",scores.first,scores.samples.first,"Aynı senaryodaki devre skoru",scores.source?.method)
+     +scoreCandidatesHtml("🔁 İLK YARI / MAÇ SKOR EŞLEŞMESİ",scores.pair,scores.samples.pair,"İlk yarı ve maç sonu birlikte gerçekleşebilecek eşleşme",scores.source?.method)
     :"<div class='analysis-box'>Bu maç için yeterli doğrulanmış skor verisi bulunamadı; tahmin üretilmedi.</div>";
    html.push("<article class='match pro-match score-center-card'><div class='pro-match-head'><div class='pro-league'>"+liveEsc(leagueView(m))+"</div><span class='rank'>MODEL TAHMİNİ · RESMÎ ORAN DEĞİL</span></div><div class='pro-teams'><div class='pro-team pro-home'><span class='pro-team-name'>"+liveEsc(m.home||"Ev sahibi")+"</span><span class='pro-team-side'>EV SAHİBİ</span></div><div class='pro-vs'>VS</div><div class='pro-team pro-away'><span class='pro-team-name'>"+liveEsc(m.away||"Deplasman")+"</span><span class='pro-team-side'>DEPLASMAN</span></div></div><div class='pro-match-foot'><span class='pro-kickoff'>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.time||"Saat açıklanmadı")+"</span></div>"+panels+"</article>");
   }catch(error){

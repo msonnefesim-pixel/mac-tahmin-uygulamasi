@@ -757,6 +757,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 /* GENEL VERİLER */
 let FIXTURES=[], HISTORY=[], H2H_HISTORY={};
+let h2hHistoryIndex=new Map();
 let fixtureResultIndex=new Set();
 let footballRefreshBusy=false, predictionCache=new Map();
 let successFullResultsSource=null, successFullResultsCache=null;
@@ -2023,13 +2024,50 @@ async function buildFixtureResultIndexAsync(){
  fixtureResultIndex=next;
 }
 async function buildIndexesAsync(){
- teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();
+ teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();h2hHistoryIndex.clear();
  HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  overallHistoryPrefix={count:[0],goals:[0]};
- for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],v=num(m.ft_home)&&num(m.ft_away);overallHistoryPrefix.count.push(overallHistoryPrefix.count.at(-1)+(v?1:0));overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));if(i&&i%400===0)await footballYield()}
- for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],lid=String(m.league_id||"");if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);leagueIndex.get(lid).push(m);for(const team of [m.home,m.away]){const k=lid+"|"+team,norm=teamNameKey(team),nk=lid+"|"+norm;if(!teamIndex.has(k))teamIndex.set(k,[]);teamIndex.get(k).push(m);if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);teamAllIndex.get(team).push(m);if(norm){if(!teamNormalizedIndex.has(nk))teamNormalizedIndex.set(nk,[]);teamNormalizedIndex.get(nk).push(m);if(!teamAllNormalizedIndex.has(norm))teamAllNormalizedIndex.set(norm,[]);teamAllNormalizedIndex.get(norm).push(m)}}if(i&&i%400===0)await footballYield()}
+ for(let i=0;i<HISTORY.length;i++){const m=HISTORY[i],v=num(m.ft_home)&&num(m.ft_away);overallHistoryPrefix.count.push(overallHistoryPrefix.at(-1)+(v?1:0));overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));if(i&&i%400===0)await footballYield()}
+ for(let i=0;i<HISTORY.length;i++){
+  const m=HISTORY[i],lid=String(m.league_id||"");
+  if(m&&m.home&&m.away&&num(m.ft_home)&&num(m.ft_away)){
+   const h=iddaaNorm(m.home),a=iddaaNorm(m.away),key=[h,a].sort().join("|");
+   if(h&&a){if(!h2hHistoryIndex.has(key))h2hHistoryIndex.set(key,[]);h2hHistoryIndex.get(key).push(m)}
+  }
+  if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);
+  leagueIndex.get(lid).push(m);
+  for(const team of [m.home,m.away]){
+   if(!team)continue;
+   const k=lid+"|"+team,norm=teamNameKey(team),nk=lid+"|"+norm;
+   if(!teamIndex.has(k))teamIndex.set(k,[]);
+   teamIndex.get(k).push(m);
+   if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);
+   teamAllIndex.get(team).push(m);
+   if(norm){
+    if(!teamNormalizedIndex.has(nk))teamNormalizedIndex.set(nk,[]);
+    teamNormalizedIndex.get(nk).push(m);
+    if(!teamAllNormalizedIndex.has(norm))teamAllNormalizedIndex.set(norm,[]);
+    teamAllNormalizedIndex.get(norm).push(m);
+   }
+  }
+  if(i&&i%400===0)await footballYield();
+ }
  let n=0;
- for(const [lid,arr] of leagueIndex){const count=[0],goals=[0],halfCount=[0],firstGoals=[0],secondGoals=[0];for(let i=0;i<arr.length;i++){const m=arr[i],v=num(m.ft_home)&&num(m.ft_away);count.push(count.at(-1)+(v?1:0));goals.push(goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));const h=v&&num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);halfCount.push(halfCount.at(-1)+(h?1:0));firstGoals.push(firstGoals.at(-1)+(h?Number(m.ht_home)+Number(m.ht_away):0));secondGoals.push(secondGoals.at(-1)+(h?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));if(i&&i%600===0)await footballYield()}leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});if(++n%4===0)await footballYield()}
+ for(const [lid,arr] of leagueIndex){
+  const count=[0],goals=[0],halfCount=[0],firstGoals=[0],secondGoals=[0];
+  for(let i=0;i<arr.length;i++){
+   const m=arr[i],v=num(m.ft_home)&&num(m.ft_away);
+   count.push(count.at(-1)+(v?1:0));
+   goals.push(goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));
+   const h=v&&num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+   halfCount.push(halfCount.at(-1)+(h?1:0));
+   firstGoals.push(firstGoals.at(-1)+(h?Number(m.ht_home)+Number(m.ht_away):0));
+   secondGoals.push(secondGoals.at(-1)+(h?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
+   if(i&&i%600===0)await footballYield();
+  }
+  leaguePrefix.set(lid,{arr,count,goals,halfCount,firstGoals,secondGoals});
+  if(++n%4===0)await footballYield();
+ }
 }
 
 async function baslat(force=false){
@@ -3731,22 +3769,22 @@ function footballPossibilityMarketTitle(market){
 function footballHeadToHeadHtml(home,away,date){
  const h=iddaaNorm(home),a=iddaaNorm(away);
  if(!h||!a)return "";
- const key=[h,a].sort().join("|");
- const cutoff=String(date||"9999-99-99");
- let rows=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key].filter(m=>m&&validRecentHistoryDate(m.date,cutoff)):[];
- if(!rows.length){
-  rows=(Array.isArray(HISTORY)?HISTORY:[]).filter(m=>{
-   if(!m||!m.home||!m.away||!validRecentHistoryDate(m.date,cutoff))return false;
-   const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
-   return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
-  }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,10);
+ const key=[h,a].sort().join("|"),cutoff=String(date||"9999-99-99");
+ const supplied=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key]:[];
+ const indexed=h2hHistoryIndex.get(key)||[];
+ const unique=new Map();
+ for(const m of [...supplied,...indexed]){
+  if(!m||!validRecentHistoryDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;
+  const rowKey=String(m.date).slice(0,10)+"|"+iddaaNorm(m.home)+"|"+iddaaNorm(m.away);
+  if(!unique.has(rowKey))unique.set(rowKey,m);
  }
+ const rows=[...unique.values()].sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,10);
  const content=rows.length?rows.map(m=>{
   const score=Number(m.ft_home)+"-"+Number(m.ft_away);
   return "<div class='football-h2h-row'><span>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</span><b>"+liveEsc(m.home)+" "+score+" "+liveEsc(m.away)+"</b></div>";
  }).join(""):"<div class='football-possibility-empty'>Bu iki takım için tarihsel arşivde doğrulanmış eşleşme bulunamadı. Kaynak kapsamı dışında olabilir; başka maçlarla tamamlanmadı.</div>";
- const source=rows.length?(rows[0].source||"Mevcut sezon veri kaynağı"):"";
- return "<details class='football-h2h'><summary>🤝 SON "+rows.length+" KARŞILIKLI MAÇI GÖSTER</summary><div class='football-h2h-body'>"+content+(rows.length?"<small>Kaynak: "+liveEsc(source)+". Tarihsel arşiv kapsamı liglere göre değişir; eski kayıtlarda kaynak hataları bulunabilir.</small>":"")+"</div></details>";
+ const source=rows.length?(rows[0].source||"Tarihsel maç arşivi"):"";
+ return "<details class='football-h2h'><summary>🤝 SON "+rows.length+" KARŞILIKLI MAÇI GÖSTER</summary><div class='football-h2h-body'>"+content+(rows.length?"<small>Kaynak: "+liveEsc(source)+". Tarihsel arşiv kapsamı liglere göre değişir.</small>":"")+"</div></details>";
 }
 function footballIsExactScoreMarket(market){
  const info=footballPossibilityMarketInfo(market);

@@ -114,6 +114,11 @@ jobs:
               with open(file, encoding="utf-8-sig", newline="") as f:
                   for row in csv.DictReader(f):
                       try:
+                          # Sonuç dosyalarında henüz oynanmamış fikstürler 0-0
+                          # olarak bulunabiliyor. Yalnızca bugünden önceki maçları geçmişe al.
+                          match_date = datetime.strptime(row["date"], "%Y-%m-%d").date()
+                          if match_date >= today:
+                              continue
                           if not row.get("ft_home") or not row.get("ft_away"):
                               continue
 

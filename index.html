@@ -630,7 +630,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <div class="panel">
   <div id="halfBothStatus">Önümüzdeki 7 günün maçları taranacak.</div>
   <button type="button" onclick="halfBothBuild(true)">↻ Kuponları Yeniden Oluştur</button>
-  <p>Maçlar farklı günlerden seçilebilir. Evet/Evet için iki yarının da KG Var olasılığı en az %58, ortak olasılık en az %34 ve veri kalitesi Orta/İyi olmalıdır. Eşik altında kalan maçlarla 5'li kupon tamamlanmaz. Yalnızca ilgili piyasa verilerinde iki marketi de açık ve oranı 1.00 üzerinde olan maçlar kullanılır.</p>
+  <p>Maçlar farklı günlerden seçilebilir. Evet/Evet seçiminde iki yarının KG olasılığı ayrı ayrı en az %58, geçmiş maçlardan hesaplanan ortak olasılık en az %34 olmalı; her takım için en az 6 geçerli yarı skorlu maç ve Orta/İyi veri kalitesi aranır. Ortak olasılık, iki yarının geçmişte birlikte gerçekleşme sıklığı ile model tahminini birleştirir; yalnızca iki yüzdeyi çarpmaya dayanmaz. Eşik altındaki maçlarla kupon tamamlanmaz. İki yarının da açık piyasa oranı bulunmalıdır.</p>
  </div>
  <div id="halfBothCards"></div>
  <div id="halfBothHistory" style="margin-top:14px"></div>
@@ -3532,6 +3532,31 @@ function couponTarihKaydir(n){const el=$("couponTarih");if(!el)return;el.value=d
 function couponToggleCard(id){const date=$("couponTarih")?.value||today(),key=date+"|"+id;if(couponOpenCards.has(key))couponOpenCards.delete(key);else couponOpenCards.add(key);kuponlariGoster()}
 function couponTarihiDegisti(){kuponlariGoster();const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{},count=COUPON_TYPES.reduce((n,type)=>n+((day[type[0]]||[]).length),0);if((day.version!==4||count===0)&&!couponBuildBusy)kuponlariYenile()}
 
+function halfBothJointPrediction(home,away,match){
+ const valid=m=>m&&m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+ const homeRows=previousMatches(home,match.league_id,match.date,10).filter(valid).slice(-10);
+ const awayRows=previousMatches(away,match.league_id,match.date,10).filter(valid).slice(-10);
+ if(homeRows.length<6||awayRows.length<6)return null;
+ const distribution=rows=>{
+  const counts=[.75,.75,.75,.75];let total=3;
+  rows.forEach((m,i)=>{
+   const first=Number(m.ht_home)>0&&Number(m.ht_away)>0;
+   const second=Number(m.ft_home)-Number(m.ht_home)>0&&Number(m.ft_away)-Number(m.ht_away)>0;
+   const index=(first?2:0)+(second?1:0),weight=Math.pow(.90,rows.length-1-i);
+   counts[index]+=weight;total+=weight;
+  });
+  return counts.map(x=>x/total);
+ };
+ const h=distribution(homeRows),a=distribution(awayRows);
+ const empirical=h.map((v,i)=>(v+a[i])/2);
+ const firstModel=Math.max(0,Math.min(1,Number(match&&match.__halfFirstModel)||0));
+ const secondModel=Math.max(0,Math.min(1,Number(match&&match.__halfSecondModel)||0));
+ const independent=[(1-firstModel)*(1-secondModel),(1-firstModel)*secondModel,firstModel*(1-secondModel),firstModel*secondModel];
+ const blended=empirical.map((v,i)=>v*.65+independent[i]*.35),sum=blended.reduce((n,v)=>n+v,0);
+ if(!sum)return null;
+ const p=blended.map(v=>v/sum);
+ return {no_no:p[0],no_yes:p[1],yes_no:p[2],yes_yes:p[3],first:p[2]+p[3],second:p[1]+p[3],samples:Math.min(homeRows.length,awayRows.length),empiricalYesYes:empirical[3]};
+}
 /* HER İKİ YARI KG ÖZEL KUPONLARI */
 function halfBothArchive(){try{return JSON.parse(localStorage.getItem("yapaycinHalfBothCouponsV1")||"null")}catch(e){return null}}
 function halfBothSave(value){try{localStorage.setItem("yapaycinHalfBothCouponsV1",JSON.stringify(value))}catch(e){}}
@@ -3552,7 +3577,7 @@ function halfBothRender(){
    if(result===true)status="<span class='coupon-status hit'>✓ TUTTU</span>";else if(result===false)status="<span class='coupon-status miss'>✕ YATTI</span>";
    html+="<div class='coupon-match'><div class='match-top'><b>"+(i+1)+". "+liveEsc(x.home)+" - "+liveEsc(x.away)+"</b>"+status+"</div><div class='coupon-pick'><span class='coupon-pick-label'>🎯 TAHMİN</span><b class='coupon-pick-value'>"+name+"</b></div><div class='coupon-meta'>"+liveEsc(x.date)+" · "+liveEsc(x.time)+" · "+liveEsc(x.league)+"<br>Ortak olasılık: <b>%"+(x.prob*100).toFixed(1)+"</b> · İlk yarı KG: %"+(x.firstProb*100).toFixed(1)+" · İkinci yarı KG: %"+(x.secondProb*100).toFixed(1)+"<br>Piyasa oranları: İlk yarı "+liveEsc(x.firstPick)+" <b>"+Number(x.firstOdd).toFixed(2)+"</b> · İkinci yarı "+liveEsc(x.secondPick)+" <b>"+Number(x.secondOdd).toFixed(2)+"</b><br>Veri: "+liveEsc(x.quality)+"</div></div>";
   });
-  if(items.length===5)html+="<div class='coupon-total'>5 maçın tahmini ortak tutma olasılığı: %"+(items.reduce((v,x)=>v*x.prob,1)*100).toFixed(2)+" <div class='coupon-no-odds'>Bağımsızlık varsayımıyla yaklaşık hesaplanır; garanti değildir.</div></div>";
+  if(items.length===5)html+="<div class='coupon-total'>5 maçın tahmini ortak tutma olasılığı: %"+(items.reduce((v,x)=>v*x.prob,1)*100).toFixed(2)+" <div class='coupon-no-odds'>Maçlar arası ortak kupon olasılığı, maçların birbirinden bağımsız olduğu varsayımıyla yaklaşık hesaplanır; garanti değildir.</div></div>";
   html+="</div></div>";
  }
  el.innerHTML=html;
@@ -3586,7 +3611,7 @@ async function halfBothBuild(force){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
   }
-  if(!force&&saved&&saved.exclusiveVersion===4&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
+  if(!force&&saved&&saved.exclusiveVersion===5&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
    halfBothRender();$("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+(saved.scanned||0)+" maç tarandı · Her maç tek kategoride · Piyasa verileri güncel.";
    return;
   }
@@ -3603,22 +3628,26 @@ async function halfBothBuild(force){
     const event=couponIddaaEventForFixture(m);
     if(event&&halfBothMbs(event)!==3){
      bulletinMatches++;
-     const first=Math.max(0,Math.min(1,t.first)),second=Math.max(0,Math.min(1,t.second));
-     const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",type:"halfCombo"};
-     const firstMarket=iddaaMarket(event,2,69),secondMarket=iddaaMarket(event,2,72);
-     const options=[
-      {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:first*second},
-      {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:(1-first)*second},
-      {id:"yes_no",firstPick:"Evet",secondPick:"Hayır",prob:first*(1-second)}
-     ].map(o=>({...o,firstOdd:couponOddsOutcome(firstMarket,o.firstPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"]),secondOdd:couponOddsOutcome(secondMarket,o.secondPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"])})).filter(o=>o.firstOdd&&o.secondOdd);
-     options.sort((a,b)=>b.prob-a.prob);
-     const best=options[0];
-     if(best){
-      // Evet/Evet havuzuna yalnızca iki yarısı da güçlü, ortak olasılığı yeterli ve veri kalitesi sınırlı olmayan maçlar girer.
-      const strongYesYes=best.id!=="yes_yes"||(first>=.58&&second>=.58&&best.prob>=.34&&t.quality!=="Sınırlı");
-      if(strongYesYes){
-       pools[best.id].push({...base,combo:best.id,pick:best.firstPick+"/"+best.secondPick,firstPick:best.firstPick,secondPick:best.secondPick,firstOdd:best.firstOdd,secondOdd:best.secondOdd,prob:best.prob});
-       qualifiedSelections++;
+     m.__halfFirstModel=t.first;m.__halfSecondModel=t.second;
+     const joint=halfBothJointPrediction(m.home,m.away,m);
+     delete m.__halfFirstModel;delete m.__halfSecondModel;
+     if(joint){
+      const first=joint.first,second=joint.second;
+      const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};
+      const firstMarket=iddaaMarket(event,2,69),secondMarket=iddaaMarket(event,2,72);
+      const options=[
+       {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:joint.yes_yes},
+       {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:joint.no_yes},
+       {id:"yes_no",firstPick:"Evet",secondPick:"Hayır",prob:joint.yes_no}
+      ].map(o=>({...o,firstOdd:couponOddsOutcome(firstMarket,o.firstPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"]),secondOdd:couponOddsOutcome(secondMarket,o.secondPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"])})).filter(o=>o.firstOdd&&o.secondOdd);
+      options.sort((a,b)=>b.prob-a.prob);
+      const best=options[0];
+      if(best&&joint.samples>=6&&t.quality!=="Sınırlı"){
+       const strongYesYes=best.id!=="yes_yes"||(first>=.58&&second>=.58&&best.prob>=.34);
+       if(strongYesYes){
+        pools[best.id].push({...base,combo:best.id,pick:best.firstPick+"/"+best.secondPick,firstPick:best.firstPick,secondPick:best.secondPick,firstOdd:best.firstOdd,secondOdd:best.secondOdd,prob:best.prob,empiricalJoint:joint.empiricalYesYes});
+        qualifiedSelections++;
+       }
       }
      }
     }
@@ -3627,7 +3656,7 @@ async function halfBothBuild(force){
   }
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
-  const archive={exclusiveVersion:4,start,end,scanned,bulletinMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
+  const archive={exclusiveVersion:5,start,end,scanned,bulletinMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
   $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" maç bültende bulundu · "+qualifiedSelections+" oynanabilir seçim bulundu.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}

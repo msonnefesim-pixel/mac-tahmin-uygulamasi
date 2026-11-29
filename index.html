@@ -2823,7 +2823,10 @@ async function iymsBaslat(){
    if(i%500===499)await yieldUI();
   }
   const todayDate=today();
-  const upcoming=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m)}).filter(m=>{const event=iddaaFindEventForFixture(m);return !event||halfBothMbs(event)!==3}).slice().sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time)).map(m=>{
+  // Önce tarihli fikstürleri ayır. MBS/oran eşleşmesindeki tek bir hatanın
+  // tarih filtresinin tamamını ve ekranın çizilmesini durdurmasına izin verme.
+  const fixtureCandidates=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m)});
+  const upcoming=fixtureCandidates.filter(m=>{try{const event=iddaaFindEventForFixture(m);return !event||halfBothMbs(event)!==3}catch(filterError){return true}}).slice().sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time)).map(m=>{
    const homeDirect=allHome[clean(m.home)]||[],awayDirect=allAway[clean(m.away)]||[],lid=String(m.league_id||"");
    const h=homeDirect.length>=3?homeDirect:(leagueHome[lid]?.length?leagueHome[lid]:globalHome);
    const a=awayDirect.length>=3?awayDirect:(leagueAway[lid]?.length?leagueAway[lid]:globalAway);
@@ -2832,15 +2835,17 @@ async function iymsBaslat(){
    const probs=iymsJointDistribution(homeDirect,awayDirect,homePrior,awayPrior,options);
    return {match:m,probs,h:homeDirect.length,a:awayDirect.length,fallback:h===homeDirect&&a===awayDirect?"Takım verisi":h===leagueHome[lid]&&a===leagueAway[lid]?"Lig verisi":"Genel veri"};
   }).filter(Boolean);
-  successRecordIYMSBatch(upcoming);
-  const days=[...new Set(upcoming.map(x=>x.match.date))];
+  const days=[...new Set(fixtureCandidates.map(m=>String(m.date||"").slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let futureHtml="<h3>🎯 Gelecek maçlar - İY/MS</h3><div class='panel'><b>Lig seç</b><br><select id='iymsLeague' style='width:100%;margin:8px 0'><option value='all'>🌍 Bütün ligler</option>";
   [...new Set(upcoming.map(x=>x.match.league||"Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")).forEach(l=>{const match=upcoming.find(x=>(x.match.league||"Diğer")===l)?.match||{};const country=countryInfo(match);futureHtml+=`<option value="${encodeURIComponent(l)}">${country.flag} ${country.name} · ${leagueTR(l)}</option>`});
   futureHtml+="</select><b>Birden fazla tarih seç</b><p>Hiçbir tarih işaretlenmezse tüm maçlar görünür.</p>";
   if(days.length)days.forEach(d=>futureHtml+=`<label style="display:inline-flex;width:auto;align-items:center;gap:5px;background:#292929;padding:8px;margin:3px;border-radius:7px"><input type="checkbox" class="iyms-date" value="${d}" style="width:auto;margin:0">${d}</label>`);
   else futureHtml+="Yeterli geçmiş veriye sahip gelecek maç bulunamadı.";
   futureHtml+='<button id="iymsClear" class="secondary">↻ Filtreleri temizle</button></div><div id="iymsFutureList"></div>';
+  // Tarih- ja liigifiltrid kuvatakse enne arhiivikirjoitusta ja listin renderöintiä.
   area.innerHTML=futureHtml+historyHtml+testHtml;
+  await yieldUI();
+  try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
   function render(selected=[],selectedLeague="all"){
    const dateFiltered=selected.length?upcoming.filter(x=>selected.includes(x.match.date)):upcoming;
    const list=selectedLeague==="all"?dateFiltered:dateFiltered.filter(x=>encodeURIComponent(x.match.league||"Diğer")===selectedLeague);

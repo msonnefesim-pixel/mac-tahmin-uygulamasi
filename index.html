@@ -851,7 +851,7 @@ function buildIndexes(){
 }
 function teamNameKey(value){return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^\p{L}\p{N}]/gu,"")}
 function lowerDate(arr,date){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;if(String(arr[mid].date)<String(date))lo=mid+1;else hi=mid;}return lo;}
-function validRecentHistoryDate(value,referenceDate){const d=String(value||"").slice(0,10),ref=String(referenceDate||"").slice(0,10);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(d)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(ref))return false;const y=Number(d.slice(0,4)),ry=Number(ref.slice(0,4));if(y<2000||y>ry||d>=ref)return false;const parsed=new Date(d+"T12:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d}
+function validRecentHistoryDate(value,referenceDate){const d=String(value||"").slice(0,10),ref=String(referenceDate||"").slice(0,10);if(!(/^\d{4}-\d{2}-\d{2}$/.test(d))||!(/^\d{4}-\d{2}-\d{2}$/.test(ref)))return false;const y=Number(d.slice(0,4)),ry=Number(ref.slice(0,4));if(y<2020||y>ry||d>=ref)return false;const parsed=new Date(d+"T12:00:00Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d}
 function isChampionsLeague(league){
  const rows=leagueIndex.get(String(league))||[];
  const name=String(rows[0]?.league||"");
@@ -3693,10 +3693,10 @@ function footballHeadToHeadHtml(home,away,date){
  if(!h||!a)return "";
  const key=[h,a].sort().join("|");
  const cutoff=String(date||"9999-99-99");
- let rows=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key].filter(m=>m&&String(m.date||"")<cutoff):[];
+ let rows=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key].filter(m=>m&&validRecentHistoryDate(m.date,cutoff)):[];
  if(!rows.length){
   rows=(Array.isArray(HISTORY)?HISTORY:[]).filter(m=>{
-   if(!m||!m.home||!m.away||String(m.date||"")>=cutoff)return false;
+   if(!m||!m.home||!m.away||!validRecentHistoryDate(m.date,cutoff))return false;
    const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
    return ((mh===h&&ma===a)||(mh===a&&ma===h))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away));
   }).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,5);

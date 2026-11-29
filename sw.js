@@ -1,4 +1,4 @@
-const CACHE_NAME = "yapaycin-mac-analiz-v311";
+const CACHE_NAME = "yapaycin-mac-analiz-v312";
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
@@ -61,7 +61,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.pathname.endsWith("/data.json")) {
+  if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("/data.json.gz")) {
     const cachePromise = caches.open(CACHE_NAME);
     const baseRequest = new Request(url.origin + url.pathname);
     // Elle guncelleme (?v=...) daima agdan tek istek yapar.

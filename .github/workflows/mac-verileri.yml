@@ -30,7 +30,7 @@ jobs:
       - name: Genis tarihsel mac arsivini indir
         run: |
           set -e
-          python3 -m pip install --quiet pandas pyarrow
+          python3 -m pip install --quiet --break-system-packages pandas pyarrow
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet" -o /tmp/football-games.parquet
 
       - name: Mac ve gecmis verilerini hazirla

@@ -747,6 +747,7 @@ let fixtureDateIndex=new Map(), historyDateIndex=new Map(), listRenderToken=0, m
 let matchRenderObserver=null;
 function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m)}return map;}
 let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]};
+let footballIndexesReady=false;
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false;
@@ -1142,6 +1143,7 @@ function scoreCenterRender(){
  const area=$("scoreCenterMatches"),status=$("scoreCenterStatus");
  if(!area)return;
  if(!FIXTURES.length){area.innerHTML="<div class='panel'>Fikstür verileri henüz yüklenmedi. Biraz sonra yenilemeyi dene.</div>";if(status)status.textContent="Fikstür bekleniyor.";return}
+ if(!footballIndexesReady){area.innerHTML="<div class='panel'>Geçmiş maç kayıtları hazırlanıyor. Takım geçmişleri tamamlanınca skor tahminleri otomatik yüklenecek.</div>";if(status)status.textContent="Geçmiş maç verileri hazırlanıyor...";return}
  const dates=[...selectedFootballDates].filter(Boolean);
  const chosenDates=dates.length?dates:[today()];
  let rows=chosenDates.flatMap(d=>fixtureDateIndex.get(d)||[]);
@@ -2158,6 +2160,7 @@ async function buildIndexesAsync(){
 
 async function baslat(force=false){
  if(footballRefreshBusy)return;
+ footballIndexesReady=false;
  footballRefreshBusy=true;
  $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
  try{
@@ -2195,6 +2198,9 @@ async function baslat(force=false){
   fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
   $("durum").textContent="Takım, lig ve geçmiş maç indeksleri hazırlanıyor...";await footballYield();
   await buildIndexesAsync();
+  footballIndexesReady=true;
+  // Skor sekmesi geçmiş indeksler kurulurken açılmış olabilir; hazır olunca yenile.
+  if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set()}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();

@@ -1079,6 +1079,27 @@ function combineScoreDistributions(base,homeDist,awayDist,weights=[.5,.25,.25]){
  keys.forEach(k=>out.set(k,(base.get(k)||0)*weights[0]+(homeDist.map.get(k)||0)*weights[1]+(awayDist.map.get(k)||0)*weights[2]));
  return out;
 }
+function calibratePairScenario(pairMap,firstL,fullHome,fullAway){
+ if(!pairMap?.size||!firstL||!Number.isFinite(firstL.home)||!Number.isFinite(firstL.away)||!Number.isFinite(fullHome)||!Number.isFinite(fullAway))return pairMap;
+ const firstTarget=scorePoissonCandidates(Math.max(.03,Math.min(5,firstL.home)),Math.max(.03,Math.min(5,firstL.away)),6);
+ const fullTarget=scorePoissonCandidates(Math.max(.05,Math.min(5,fullHome)),Math.max(.05,Math.min(5,fullAway)),8);
+ const fit=(index,target)=>{
+  const current=new Map();
+  pairMap.forEach((p,key)=>{const score=key.split(" / ")[index];current.set(score,(current.get(score)||0)+p)});
+  let targetTotal=0;current.forEach((_,score)=>targetTotal+=target.get(score)||0);
+  if(!targetTotal)return;
+  const currentTotal=[...current.values()].reduce((a,b)=>a+b,0);
+  pairMap.forEach((p,key)=>{
+   const score=key.split(" / ")[index],now=current.get(score)||0,want=(target.get(score)||0)/targetTotal;
+   pairMap.set(key,now>0?p*(want/(now/currentTotal)):0);
+  });
+  const total=[...pairMap.values()].reduce((a,b)=>a+b,0);
+  if(total)pairMap.forEach((p,key)=>pairMap.set(key,p/total));
+ };
+ // Aynı ortak senaryoda hem devre hem maç sonu gol dağılımını modelin güç farkına uydur.
+ for(let i=0;i<7;i++){fit(0,firstTarget);fit(1,fullTarget)}
+ return pairMap;
+}
 function scoreMarketAlgorithm(match,t){
  if(!match||!t)return null;
  const home=previousMatches(match.home,match.league_id,match.date,10),away=previousMatches(match.away,match.league_id,match.date,10);
@@ -1125,6 +1146,8 @@ function scoreMarketAlgorithm(match,t){
  pairKeys.forEach(k=>pairCombined.set(k,(pairTheory.get(k)||0)*theoryWeight+(useEmpirical?(pairEmpirical.get(k)||0)*empiricalWeight:0)));
  const combinedTotal=[...pairCombined.values()].reduce((n,v)=>n+v,0);
  if(combinedTotal)pairCombined.forEach((v,k)=>pairCombined.set(k,v/combinedTotal));
+ // Takım güç farkını ana maç gol beklentisi ve devre gol beklentisiyle ortak senaryoya yansıt.
+ if(t.expectedHome!==null&&t.expectedHome!==undefined&&t.expectedAway!==null&&t.expectedAway!==undefined)calibratePairScenario(pairCombined,firstL,Number(t.expectedHome),Number(t.expectedAway));
  // İY, MS ve İY/MS aynı ortak skor senaryosundan türetilir; ayrı algoritmaların çelişmesi engellenir.
  const first=new Map(),full=new Map();
  pairCombined.forEach((p,key)=>{

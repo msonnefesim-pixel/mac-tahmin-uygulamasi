@@ -2268,10 +2268,11 @@ async function baslat(force=false){
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- const day=start.getDay(),offset=day===5?0:day===6?-1:day===0?-2:day===1?-3:day===2?3:day===3?2:1;
+ // Haftalık sabit bülten salı günü başlar; salı-pazar maçlarını kapsar.
+ const day=start.getDay(),offset=day===2?0:day===3?-1:day===4?-2:day===5?-3:day===6?-4:day===0?-5:-6;
  start.setDate(start.getDate()+offset);
- const end=new Date(start);end.setDate(end.getDate()+2);
- const expire=new Date(start);expire.setDate(expire.getDate()+3);
+ const end=new Date(start);end.setDate(end.getDate()+5);
+ const expire=new Date(start);expire.setDate(expire.getDate()+6);
  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  return {start:fmt(start),end:fmt(end),expire:fmt(expire)};
 }
@@ -2360,8 +2361,8 @@ function surprizAvcisiRender(force=false){
  const rangeEl=$("surpriseRange"),status=$("surpriseStatus"),cards=$("surpriseCards");
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Sabit liste, pazartesi gecesine kadar";
- const weeklyKey="yapaycinSurpriseWeeklyV1";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
+ const weeklyKey="yapaycinSurpriseWeeklyV2";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
  if(saved&&saved.weekStart===range.start&&Array.isArray(saved.items)){
@@ -2383,9 +2384,9 @@ function surprizAvcisiRender(force=false){
   return;
  }
  const todayDay=new Date().getDay();
- if(![5,6,0].includes(todayDay)){
-  status.textContent="Bu haftanın sabit bülteni henüz oluşturulmadı. Yeni tarama cuma günü yapılacak.";
-  cards.innerHTML="<div class='surprise-empty'>Bülten cuma günü, oran ve geçmiş veriler hazır olduğunda tek seferde hazırlanır. Hazırlanınca pazartesi gecesine kadar değişmeden kalır.</div>"+surprizArsivHtml();
+ if(![2,3,4,5,6,0].includes(todayDay)){
+  status.textContent="Bu haftanın sabit bülteni henüz oluşturulmadı. Yeni tarama salı günü yapılacak.";
+  cards.innerHTML="<div class='surprise-empty'>Bülten salı günü, oran ve geçmiş veriler hazır olduğunda tek seferde hazırlanır. Salı-pazar maçlarını kapsar ve pazartesi gecesine kadar değişmeden kalır.</div>"+surprizArsivHtml();
   return;
  }
  const fixtures=FIXTURES.filter(m=>{
@@ -2452,7 +2453,7 @@ function surprizAvcisiRender(force=false){
 }
 function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
  const selected=Array.isArray(snapshot.items)?snapshot.items:[];
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Sabit liste, pazartesi gecesine kadar";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
  status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+selected.length+" güçlü aday · Bülten sabitlendi";
  const currentHtml=!selected.length?"<div class='surprise-empty'>Bu hafta sonu yüksek oran ve model değer avantajı kriterlerini birlikte karşılayan maç bulunamadı. Zayıf tahmin eklenmedi.</div>":selected.map((x,i)=>{
   const m=x.m;
@@ -3888,7 +3889,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=335",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=336",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

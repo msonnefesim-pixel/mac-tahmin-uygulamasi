@@ -1245,7 +1245,7 @@ function scoreCenterRender(){
  const fixtureCount=rows.length;
  rows=rows.filter(m=>iddaaFixtureHasScoreOdds(m));
  const total=rows.length,shown=rows.slice(0,50);
- if(status)status.textContent=total+" maç · Türkiye resmî skor oranı açık · "+chosenDates.length+" · "+dateText(chosenDate)+" · "+(selectedLeague==="all"?"Bütün ligler":selectedLeague);
+ if(status)status.textContent=total+" maç · Türkiye resmî skor oranı açık · "+dateText(chosenDate)+" · "+(selectedLeague==="all"?"Bütün ligler":selectedLeague);
  if(!shown.length){area.innerHTML="<div class='panel'>"+(fixtureCount?"Seçili maçlar arasında Türkiye resmî bülteninde kesin skor oranı doğrulanmış karşılaşma yok. Oranı bulunmayan maçlar gösterilmedi.":"Seçili tarih ve liglerde yaklaşan maç bulunamadı.")+"</div>";return}
  const html=[];
  for(const m of shown){

@@ -667,6 +667,11 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <h2>⚽ ÖZEL SKOR MERKEZİ</h2>
  <div class="panel">
   <div class="score-center-intro">İlk yarı, maç sonu ve İY/MS skorları aynı ortak senaryodan türetilir; böylece skorların birbiriyle çelişmesi önlenir. Buradaki skorlar YaPaYCiN model tahminidir, İddaa'nın açtığı resmî skor oranı değildir.</div>
+  <div class="score-inner-tabs" role="tablist" aria-label="Skor merkezi bölümleri" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
+   <button id="scorePredictionsTab" type="button" class="secondary" aria-selected="true" onclick="scoreCenterSubTab('predictions')" style="flex:1;min-width:130px;border:1px solid #d4af37">⚽ Skor Tahminleri</button>
+   <button id="dailyResultsTab" type="button" class="secondary" aria-selected="false" onclick="scoreCenterSubTab('daily')" style="flex:1;min-width:130px;border:1px solid #777">📅 Günlük Biten Maçlar</button>
+  </div>
+  <div id="scorePredictionsPanel">
   <div class="analysis-box" style="margin:10px 0">
    <b>🔎 MAÇLARI FİLTRELE</b>
    <label for="scoreCenterDateFilter" class="small" style="display:block;margin-top:8px">📅 Maç tarihi</label>
@@ -677,16 +682,19 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   </div>
   <div class="score-center-toolbar"><span id="scoreCenterStatus" class="small">Seçili maçlar hazırlanıyor...</span><button type="button" class="secondary" onclick="scoreCenterRefresh()">↻ Skorları Yenile</button></div>
   <div id="scoreCenterMatches"></div>
-  <div class="analysis-box" style="margin:12px 0;border:1px solid #8a6b00">
-   <b>📅 GÜNLÜK BİTEN MAÇLAR</b>
-   <p class="small">Yalnızca seçtiğin tarihin maçları yüklenir. Maç öncesinde kaydedilmiş skor tahminleri gerçek sonuçlarla karşılaştırılır.</p>
-   <label for="dailyScoreDate" class="small" style="display:block">Tarih seç</label>
-   <input id="dailyScoreDate" type="date" value="" style="margin:5px 0 8px;width:100%">
-   <button type="button" class="secondary" onclick="dailyScoreLoad()">📊 Seçili Günün Biten Maçlarını Göster</button>
-   <div id="dailyScoreStatus" class="small" style="margin-top:8px">Bir tarih seçip butona dokun.</div>
-   <div id="dailyScoreResults"></div>
-  </div>
   <p class="small">Gösterilen skorlar YaPaYCiN model tahminidir; İddaa'nın açtığı resmî skor bahsi veya oranı değildir. İlk yarı, maç sonu ve İY/MS aynı senaryoya dayanır. Örneklem sayısı, kullanılan geçmiş kayıtları belirtir. Yeterli ve doğrulanmış veri yoksa skor tahmini üretilmez; hiçbir sonuç garanti değildir.</p>
+  </div>
+  <div id="dailyResultsPanel" class="hidden">
+   <div class="analysis-box" style="margin:10px 0;border:1px solid #8a6b00">
+    <b>📅 GÜNLÜK BİTEN MAÇLAR</b>
+    <p class="small">Yalnızca seçtiğin tarihin maçları yüklenir. Maç öncesinde kaydedilmiş skor tahminleri gerçek sonuçlarla karşılaştırılır.</p>
+    <label for="dailyScoreDate" class="small" style="display:block">Tarih seç</label>
+    <input id="dailyScoreDate" type="date" value="" style="margin:5px 0 8px;width:100%">
+    <button type="button" class="secondary" onclick="dailyScoreLoad()">📊 Seçili Günün Biten Maçlarını Göster</button>
+    <div id="dailyScoreStatus" class="small" style="margin-top:8px">Bir tarih seçip butona dokun.</div>
+    <div id="dailyScoreResults"></div>
+   </div>
+  </div>
  </div>
 </section>
 
@@ -1210,6 +1218,22 @@ function dailyScoreStore(match,scores){
  if(rows.some(x=>x.id===id))return;
  rows.push({id,date:String(match.date).slice(0,10),league:String(match.league||""),league_id:String(match.league_id||""),home:String(match.home||""),away:String(match.away||""),picks,recordedAt:Date.now()});
  try{localStorage.setItem(DAILY_SCORE_ARCHIVE_KEY,JSON.stringify(rows.slice(-3000)))}catch(e){}
+}
+function scoreCenterSubTab(tab){
+ const predictions=document.getElementById('scorePredictionsPanel');
+ const daily=document.getElementById('dailyResultsPanel');
+ const predBtn=document.getElementById('scorePredictionsTab');
+ const dailyBtn=document.getElementById('dailyResultsTab');
+ if(!predictions||!daily||!predBtn||!dailyBtn)return;
+ const showDaily=tab==='daily';
+ predictions.classList.toggle('hidden',showDaily);
+ daily.classList.toggle('hidden',!showDaily);
+ predBtn.setAttribute('aria-selected',String(!showDaily));
+ dailyBtn.setAttribute('aria-selected',String(showDaily));
+ predBtn.style.background=showDaily?'':'rgba(212,175,55,.18)';
+ dailyBtn.style.background=showDaily?'rgba(212,175,55,.18)':'';
+ predBtn.style.borderColor=showDaily?'#777':'#d4af37';
+ dailyBtn.style.borderColor=showDaily?'#d4af37':'#777';
 }
 function dailyScoreLoad(){
  const input=$("dailyScoreDate"),status=$("dailyScoreStatus"),area=$("dailyScoreResults");

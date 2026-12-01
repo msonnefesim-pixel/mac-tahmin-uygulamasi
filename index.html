@@ -675,7 +675,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    <select id="scoreCenterLeagueFilter" onchange="scoreCenterRender()"><option value="all">Bütün ligler</option></select>
    <button type="button" class="secondary" onclick="scoreCenterClearFilters()">↻ Filtreleri temizle</button>
   </div>
-  <div class="score-center-toolbar"><span id="scoreCenterStatus" class="small">Seçili maçlar hazırlanıyor...</span><button type="button" class="secondary" onclick="scoreCenterRender()">↻ Skorları Yenile</button></div>
+  <div class="score-center-toolbar"><span id="scoreCenterStatus" class="small">Seçili maçlar hazırlanıyor...</span><button type="button" class="secondary" onclick="scoreCenterRefresh()">↻ Skorları Yenile</button></div>
   <div id="scoreCenterMatches"></div>
   <p class="small">Gösterilen skorlar YaPaYCiN model tahminidir; İddaa'nın açtığı resmî skor bahsi veya oranı değildir. İlk yarı, maç sonu ve İY/MS aynı senaryoya dayanır. Örneklem sayısı, kullanılan geçmiş kayıtları belirtir. Yeterli ve doğrulanmış veri yoksa skor tahmini üretilmez; hiçbir sonuç garanti değildir.</p>
  </div>
@@ -1193,6 +1193,21 @@ function scoreCenterClearFilters(){
  const date=$("scoreCenterDateFilter"),league=$("scoreCenterLeagueFilter");
  if(date)date.value=today();
  if(league)league.value="all";
+ scoreCenterRender();
+}
+function scoreCenterRefresh(){
+ if(!footballIndexesReady){
+  if(footballRefreshBusy){
+   const status=$("scoreCenterStatus");
+   if(status)status.textContent="Geçmiş maç verileri hâlâ hazırlanıyor; işlem bitince maçlar otomatik yüklenecek.";
+   return;
+  }
+  const status=$("scoreCenterStatus"),area=$("scoreCenterMatches");
+  if(status)status.textContent="Geçmiş maç verileri yeniden alınıyor...";
+  if(area)area.innerHTML="<div class='panel'>Geçmiş maç verileri yeniden yükleniyor. Lütfen bekle...</div>";
+  baslat(true);
+  return;
+ }
  scoreCenterRender();
 }
 function scoreCenterRender(){
@@ -2328,7 +2343,14 @@ async function baslat(force=false){
   // Mobil cihazlarda ana ekranı rahat tut: ağır sekmeleri kullanıcı açınca yükle.
   // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);
- }catch(e){$("durum").textContent="Futbol veri hatası: "+e.message}
+ }catch(e){
+  $("durum").textContent="Futbol veri hatası: "+e.message;
+  if(activeTabName==="scoreCenter"){
+   const status=$("scoreCenterStatus"),area=$("scoreCenterMatches");
+   if(status)status.textContent="Geçmiş maç verileri yüklenemedi.";
+   if(area)area.innerHTML="<div class='panel'>Geçmiş maç kayıtları yüklenemedi: "+liveEsc(e.message||"Bilinmeyen hata")+". <button type='button' class='secondary' onclick='scoreCenterRefresh()'>↻ Yeniden dene</button></div>";
+  }
+ }
  finally{footballRefreshBusy=false}
 }
 function surprizHaftaSonuAraligi(){

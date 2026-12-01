@@ -1118,7 +1118,7 @@ function scoreMarketAlgorithm(match,t){
   // İlk yarı ve İY/MS eşleşmesi için yeterli veri yoksa tahmin uydurma.
   const eh=t.expectedHome,ea=t.expectedAway,hasExpected=eh!==null&&eh!==undefined&&ea!==null&&ea!==undefined&&Number.isFinite(Number(eh))&&Number.isFinite(Number(ea))&&Number(eh)>=0&&Number(ea)>=0;
   const full=hasExpected?scoreCandidateList(scorePoissonCandidates(Math.min(5,Math.max(.05,Number(eh))),Math.min(5,Math.max(.05,Number(ea))))):[];
-  return {full,first:[],pair:[],samples:{full:Math.min(home.length,away.length),first:empiricalSamples,pair:empiricalSamples},source:{full:"Maç gol beklentisi modeli",first:false,pair:false}};
+  return {full,first:[],pair:[],fullDistribution:full.map(x=>({score:x.score,prob:x.prob})),firstDistribution:[],pairDistribution:[],samples:{full:Math.min(home.length,away.length),first:empiricalSamples,pair:empiricalSamples,home:home.length,away:away.length},source:{full:"Maç gol beklentisi modeli",first:false,pair:false}};
  }
  const theoryWeight=hasTheory?(useEmpirical?.65:1):0,empiricalWeight=useEmpirical?(hasTheory?.35:1):0;
  const pairCombined=new Map(),pairKeys=new Set([...pairTheory.keys(),...(useEmpirical?[...pairEmpirical.keys()]:[])]);
@@ -1137,7 +1137,10 @@ function scoreMarketAlgorithm(match,t){
  return {
   full:scoreCandidateList(full),first:scoreCandidateList(first),
   pair:scoreCandidateList(pairCombined),
-  samples:{full:Math.min(pairHome.count,pairAway.count),first:Math.min(pairHome.count,pairAway.count),pair:Math.min(pairHome.count,pairAway.count)},
+  fullDistribution:[...full.entries()].map(([score,prob])=>({score,prob})),
+  firstDistribution:[...first.entries()].map(([score,prob])=>({score,prob})),
+  pairDistribution:[...pairCombined.entries()].map(([score,prob])=>({score,prob})),
+  samples:{full:Math.min(pairHome.count,pairAway.count),first:Math.min(pairHome.count,pairAway.count),pair:Math.min(pairHome.count,pairAway.count),home:pairHome.count,away:pairAway.count},
   source:{first:hasTheory||useEmpirical,pair:hasTheory||useEmpirical,method:hasTheory&&useEmpirical?"Model + geçmiş İY/MS verisi":hasTheory?"Model gol dağılımı":"Geçmiş İY/MS verisi"}
  };
 }
@@ -1153,6 +1156,12 @@ function predictionVisual(t,match){
 function scoreCenterRender(){
  const area=$("scoreCenterMatches"),status=$("scoreCenterStatus");
  if(!area)return;
+ if(!iddaaYuklendi){
+  if(status)status.textContent="Türkiye resmî skor oranları kontrol ediliyor...";
+  area.innerHTML="<div class='panel'>Yalnızca Türkiye resmî bülteninde kesin skor oranı bulunan maçlar gösterilecek. Oran bülteni yükleniyor...</div>";
+  if(!iddaaLoading)iddaaBaslat(false);
+  return;
+ }
  if(!FIXTURES.length){area.innerHTML="<div class='panel'>Fikstür verileri henüz yüklenmedi. Biraz sonra yenilemeyi dene.</div>";if(status)status.textContent="Fikstür bekleniyor.";return}
  if(!footballIndexesReady){area.innerHTML="<div class='panel'>Geçmiş maç kayıtları hazırlanıyor. Takım geçmişleri tamamlanınca skor tahminleri otomatik yüklenecek.</div>";if(status)status.textContent="Geçmiş maç verileri hazırlanıyor...";return}
  const dates=[...selectedFootballDates].filter(Boolean);
@@ -1166,9 +1175,11 @@ function scoreCenterRender(){
   return !macBasladiMi(m);
  });
  rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||"")));
+ const fixtureCount=rows.length;
+ rows=rows.filter(m=>iddaaFixtureHasScoreOdds(m));
  const total=rows.length,shown=rows.slice(0,50);
- if(status)status.textContent=total+" maç · "+chosenDates.length+" seçili tarih · "+(selectedLeague==="all"?"Tüm görünür ligler":"Seçili lig");
- if(!shown.length){area.innerHTML="<div class='panel'>Seçili tarih ve liglerde skor analizi yapılabilecek yaklaşan maç bulunamadı. Ana Futbol bölümünden tarih veya lig seçimini değiştirebilirsin.</div>";return}
+ if(status)status.textContent=total+" maç · Türkiye resmî skor oranı açık · "+chosenDates.length+" seçili tarih · "+(selectedLeague==="all"?"Tüm görünür ligler":"Seçili lig");
+ if(!shown.length){area.innerHTML="<div class='panel'>"+(fixtureCount?"Seçili maçlar arasında Türkiye resmî bülteninde kesin skor oranı doğrulanmış karşılaşma yok. Oranı bulunmayan maçlar gösterilmedi.":"Seçili tarih ve liglerde yaklaşan maç bulunamadı.")+"</div>";return}
  const html=[];
  for(const m of shown){
   try{
@@ -1176,12 +1187,14 @@ function scoreCenterRender(){
    let t=predictionCache.get(key);
    if(!t){t=predictFootball(m);predictionCache.set(key,t)}
    const scores=scoreMarketAlgorithm(m,t);
+   const officialScoreMarket=iddaaScoreMarketForEvent(iddaaFindEventForFixture(m));
+   const officialScoreNote=officialScoreMarket?"<div class='small' style='color:#7ee081;margin:6px 10px'>🇹🇷 Türkiye resmî skor bahsi açık · "+liveEsc(iddaaMarketTitle(officialScoreMarket))+"</div>":"";
    const panels=scores
     ?scoreCandidatesHtml("⚽ MAÇ SONU SKORU",scores.full,scores.samples.full,"Ortak İY/MS senaryosundan türetilen maç sonu skoru",scores.source?.full||scores.source?.method)
      +scoreCandidatesHtml("⏱️ İLK YARI SKORU",scores.first,scores.samples.first,"Aynı senaryodaki devre skoru",scores.source?.method)
      +scoreCandidatesHtml("🔁 İLK YARI / MAÇ SKOR EŞLEŞMESİ",scores.pair,scores.samples.pair,"İlk yarı ve maç sonu birlikte gerçekleşebilecek eşleşme",scores.source?.method)
     :"<div class='analysis-box'>Bu maç için yeterli doğrulanmış skor verisi bulunamadı; tahmin üretilmedi.</div>";
-   html.push("<article class='match pro-match score-center-card'><div class='pro-match-head'><div class='pro-league'>"+liveEsc(leagueView(m))+"</div><span class='rank'>MODEL TAHMİNİ · RESMÎ ORAN DEĞİL</span></div><div class='pro-teams'><div class='pro-team pro-home'><span class='pro-team-name'>"+liveEsc(m.home||"Ev sahibi")+"</span><span class='pro-team-side'>EV SAHİBİ</span></div><div class='pro-vs'>VS</div><div class='pro-team pro-away'><span class='pro-team-name'>"+liveEsc(m.away||"Deplasman")+"</span><span class='pro-team-side'>DEPLASMAN</span></div></div><div class='pro-match-foot'><span class='pro-kickoff'>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.time||"Saat açıklanmadı")+"</span></div>"+panels+"</article>");
+   html.push("<article class='match pro-match score-center-card'><div class='pro-match-head'><div class='pro-league'>"+liveEsc(leagueView(m))+"</div><span class='rank'>TÜRKİYE SKOR BAHİSİ AÇIK · MODEL</span></div><div class='pro-teams'><div class='pro-team pro-home'><span class='pro-team-name'>"+liveEsc(m.home||"Ev sahibi")+"</span><span class='pro-team-side'>EV SAHİBİ</span></div><div class='pro-vs'>VS</div><div class='pro-team pro-away'><span class='pro-team-name'>"+liveEsc(m.away||"Deplasman")+"</span><span class='pro-team-side'>DEPLASMAN</span></div></div><div class='pro-match-foot'><span class='pro-kickoff'>"+liveEsc(dateText(m.date))+" · "+liveEsc(m.time||"Saat açıklanmadı")+"</span></div>"+officialScoreNote+panels+"</article>");
   }catch(error){
    console.warn("Özel skor analizi:",m.home,m.away,error);
    html.push("<article class='match pro-match score-center-card'><b>"+liveEsc(m.home||"Ev sahibi")+" - "+liveEsc(m.away||"Deplasman")+"</b><div class='analysis-box'>Bu maçın skor hesabında teknik hata oluştu. Diğer maçların analizi devam ediyor.</div></article>");
@@ -2893,70 +2906,70 @@ async function testleriHesapla(){
 
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
- if(iymsLoading||iymsYuklendi)return;iymsLoading=true;
+ if(iymsYuklendi||iymsLoading)return;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
- status.textContent="İY/MS tarihleri hazırlanıyor...";summary.innerHTML="";
- // Tarih alanını ağır geçmiş veri hesabından ÖNCE çiz: hesaplama uzasa/hata verse de
- // kullanıcı boş bir yükleniyor ekranında kalmasın.
- const iymsEarlyDays=[...new Set((Array.isArray(FIXTURES)?FIXTURES:[]).map(m=>String(m.date||"").slice(0,10)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>=today()))].sort();
- area.innerHTML="<div class='panel'><b>📅 İY/MS tarih filtresi</b><br><input id='iymsEarlyDate' type='date' style='width:100%;margin:8px 0'><small id='iymsEarlyStatus'>Maç ve tahmin verileri hazırlanıyor...</small></div>"+(iymsEarlyDays.length?"<div class='panel'><b>Yaklaşan maç tarihleri</b><br>"+iymsEarlyDays.map(d=>"<span style='display:inline-block;background:#292929;padding:7px 9px;margin:3px;border-radius:7px'>"+d+"</span>").join("")+"</div>":"");
- status.textContent="MBS 1-2 olan maçlar ve İY/MS verileri hazırlanıyor...";
- // İY/MS analizi Piyasa oranlarını beklemez; MBS eşleşmeleri varsa mevcut veriyi kullanır.
+ summary.innerHTML="";
+ if(!iddaaYuklendi){
+  status.textContent="Türkiye resmî bülteni ve MBS bilgileri kontrol ediliyor...";
+  area.innerHTML="<div class='panel'>İY/MS tahminleri için resmî maç bülteni yükleniyor. Yükleme bitince analiz otomatik başlayacak.</div>";
+  if(!iddaaLoading)iddaaBaslat(false);
+  return;
+ }
+ iymsLoading=true;
+ status.textContent="Ortak ilk yarı / maç sonu skor senaryoları hazırlanıyor...";
+ area.innerHTML="<div class='panel'>İY, MS ve İY/MS tahminleri aynı skor dağılımından hesaplanıyor...</div>";
  const options=["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
- const inverse={"1":"2","2":"1","X":"X"};
- const clean=s=>String(s??"").trim().toLocaleLowerCase("tr");
- const getTeam=(m,home)=>String(home?(m.home||m.home_team||m.home_name||""):(m.away||m.away_team||m.away_name||"")).trim();
- const getScore=(m,keys)=>{for(const k of keys)if(m[k]!==undefined&&m[k]!==null&&m[k]!==""){const n=Number(m[k]);if(Number.isFinite(n))return n}return null};
- const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
  const outcome=(a,b)=>a>b?"1":a<b?"2":"X";
- const reverse=code=>inverse[code[0]]+"/"+inverse[code[2]];
+ const parseScore=value=>{
+  const parts=String(value||"").split("-");
+  if(parts.length!==2)return null;
+  const h=Number(parts[0]),a=Number(parts[1]);
+  return Number.isFinite(h)&&Number.isFinite(a)?[h,a]:null;
+ };
+ const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
  try{
-  const response=await fetch("./iyms-veri.json",{cache:"default"});if(!response.ok)throw new Error("iyms-veri.json bulunamadı");
-  const data=await response.json(),raw=Array.isArray(data.matches)?data.matches:[];
-  const records=[];
-  for(let i=0;i<raw.length;i++){
-   const m=raw[i],home=getTeam(m,true),away=getTeam(m,false);
-   const htH=getScore(m,["ht_home","home_ht","halftime_home"]),htA=getScore(m,["ht_away","away_ht","halftime_away"]);
-   const ftH=getScore(m,["ft_home","home_ft","home_score"]),ftA=getScore(m,["ft_away","away_ft","away_score"]);
-   if(home&&away&&![htH,htA,ftH,ftA].some(v=>v===null))records.push({home:clean(home),away:clean(away),league:String(m.league_id||m.league||""),date:String(m.date||m.match_date||m.fixture_date||"").slice(0,10),code:outcome(htH,htA)+"/"+outcome(ftH,ftA)});
-   if(i%300===299)await yieldUI();
-  }
-  status.innerHTML="Doğrulanmış İY/MS geçmiş verisi hazır: <b>"+records.length+"</b> maç · Gelecek maçlar hesaplanıyor...";
-  area.innerHTML="<div class='panel'>%60 ve üzeri olasılığa sahip MBS 1-2 maçları aranıyor...</div>";
-  await yieldUI();
-  const allHome={},allAway={},leagueHome={},leagueAway={},globalHome=[],globalAway=[];
-  for(let i=0;i<records.length;i++){
-   const m=records[i],awayCode=reverse(m.code),lid=m.league||"";
-   (allHome[m.home]||(allHome[m.home]=[])).push(m.code);(allAway[m.away]||(allAway[m.away]=[])).push(awayCode);
-   globalHome.push(m.code);globalAway.push(awayCode);
-   if(lid){(leagueHome[lid]||(leagueHome[lid]=[])).push(m.code);(leagueAway[lid]||(leagueAway[lid]=[])).push(awayCode)}
-   if(i%500===499)await yieldUI();
-  }
   const todayDate=today();
-  // Önce tarihli fikstürleri ayır. MBS/oran eşleşmesindeki tek bir hatanın
-  // tarih filtresinin tamamını ve ekranın çizilmesini durdurmasına izin verme.
-  const fixtureCandidates=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m)});
-  const iymsCandidates=fixtureCandidates.filter(m=>{try{const event=iddaaFindEventForFixture(m);if(!event)return false;const mbs=halfBothMbs(event);return mbs===1||mbs===2}catch(filterError){return false}}).slice().sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time)).map(m=>{
-   const homeDirect=allHome[clean(m.home)]||[],awayDirect=allAway[clean(m.away)]||[],lid=String(m.league_id||"");
-   const h=homeDirect.length>=3?homeDirect:(leagueHome[lid]?.length?leagueHome[lid]:globalHome);
-   const a=awayDirect.length>=3?awayDirect:(leagueAway[lid]?.length?leagueAway[lid]:globalAway);
-   if(!h.length||!a.length)return null;
-   const homePrior=leagueHome[lid]?.length?leagueHome[lid]:globalHome,awayPrior=leagueAway[lid]?.length?leagueAway[lid]:globalAway;
-   const probs=iymsJointDistribution(homeDirect,awayDirect,homePrior,awayPrior,options);
-   const best=Math.max(...options.map(k=>Number(probs[k])||0));
-   return {match:m,probs,best,h:homeDirect.length,a:awayDirect.length,fallback:h===homeDirect&&a===awayDirect?"Takım verisi":h===leagueHome[lid]&&a===leagueAway[lid]?"Lig verisi":"Genel veri"};
-  }).filter(Boolean);
+  const fixtureCandidates=FIXTURES.filter(m=>{
+   const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<todayDate||!/^\d{1,2}:\d{2}$/.test(time)||macBasladiMi(m))return false;
+   try{const event=iddaaFindEventForFixture(m);if(!event)return false;const mbs=halfBothMbs(event);return mbs===1||mbs===2}catch(_){return false}
+  }).slice().sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
+  const iymsCandidates=[];
+  for(let i=0;i<fixtureCandidates.length;i++){
+   const m=fixtureCandidates[i];
+   try{
+    const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
+    let t=predictionCache.get(key);
+    if(!t){t=predictFootball(m);predictionCache.set(key,t)}
+    const scores=scoreMarketAlgorithm(m,t);
+    if(!scores||!Array.isArray(scores.pairDistribution)||!scores.pairDistribution.length)continue;
+    const probs=Object.fromEntries(options.map(code=>[code,0]));
+    for(const scenario of scores.pairDistribution){
+     const parts=String(scenario.score||"").split(" / ");
+     if(parts.length!==2)continue;
+     const ht=parseScore(parts[0]),ft=parseScore(parts[1]);
+     if(!ht||!ft)continue;
+     const code=outcome(ht[0],ht[1])+"/"+outcome(ft[0],ft[1]);
+     if(Object.prototype.hasOwnProperty.call(probs,code))probs[code]+=Number(scenario.prob||0)*100;
+    }
+    const total=Object.values(probs).reduce((sum,value)=>sum+value,0);
+    if(!total)continue;
+    options.forEach(code=>probs[code]=probs[code]/total*100);
+    const best=Math.max(...options.map(code=>probs[code]));
+    iymsCandidates.push({match:m,probs,best,h:scores.samples?.home||0,a:scores.samples?.away||0,fallback:scores.source?.method||"Ortak skor modeli"});
+   }catch(matchError){console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
+   if(i%8===7)await yieldUI();
+  }
   const upcoming=iymsCandidates.filter(x=>x.best>=60);
   const days=[...new Set(upcoming.map(x=>String(x.match.date||"").slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let futureHtml="<h3>🎯 Gelecek maçlar - İY/MS</h3><div class='panel'><b>Lig seç</b><br><select id='iymsLeague' style='width:100%;margin:8px 0'><option value='all'>🌍 Bütün ligler</option>";
   [...new Set(upcoming.map(x=>x.match.league||"Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")).forEach(l=>{const match=upcoming.find(x=>(x.match.league||"Diğer")===l)?.match||{};const country=countryInfo(match);futureHtml+=`<option value="${encodeURIComponent(l)}">${country.flag} ${country.name} · ${leagueTR(l)}</option>`});
   futureHtml+="</select><b>Birden fazla tarih seç</b><p>Hiçbir tarih işaretlenmezse tüm maçlar görünür.</p>";
   if(days.length)days.forEach(d=>futureHtml+=`<label style="display:inline-flex;width:auto;align-items:center;gap:5px;background:#292929;padding:8px;margin:3px;border-radius:7px"><input type="checkbox" class="iyms-date" value="${d}" style="width:auto;margin:0">${d}</label>`);
-  else futureHtml+=iymsCandidates.length?"MBS 1-2 şartını sağlayan maçlar var; ancak hiçbiri %60 olasılık eşiğine ulaşmadı.":"MBS 1-2 şartını sağlayan ve geçmiş verisi hesaplanabilen maç bulunamadı.";
+  else futureHtml+=iymsCandidates.length?"MBS 1-2 maçları bulundu; ancak hiçbirinin ortak İY/MS senaryosu %60 eşiğine ulaşmadı.":"MBS 1-2 şartını sağlayan ve ortak skor modeliyle hesaplanabilen maç bulunamadı.";
   futureHtml+='<button id="iymsClear" class="secondary">↻ Filtreleri temizle</button></div><div id="iymsFutureList"></div>';
-  // Tarih- ja liigifiltrid kuvatakse enne arhiivikirjoitusta ja listin renderöintiä.
   const bestCandidate=iymsCandidates.length?Math.max(...iymsCandidates.map(x=>x.best)):null;
-  area.innerHTML=futureHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve model olasılığı %60 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %60 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, geçmiş verisi hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Bu maçlar için hesaplanabilir model verisi bulunamadı.":"En yüksek senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %60 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
+  area.innerHTML=futureHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve ortak skor modelinde İY/MS olasılığı %60 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %60 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, ortak skor modeliyle hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Hesaplanabilir ortak skor senaryosu bulunamadı.":"En yüksek İY/MS senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %60 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
   await yieldUI();
   try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
   function render(selected=[],selectedLeague="all"){
@@ -2975,7 +2988,7 @@ async function iymsBaslat(){
   area.querySelectorAll(".iyms-date").forEach(c=>c.addEventListener("change",updateList));
   leagueEl.addEventListener("change",updateList);
   $("iymsClear").addEventListener("click",()=>{area.querySelectorAll(".iyms-date").forEach(c=>c.checked=false);leagueEl.value="all";updateList()});
-  iymsYuklendi=true;status.innerHTML+="<br><span class='good'>İY/MS analizi tamamlandı.</span>";
+  iymsYuklendi=true;status.innerHTML+="<br><span class='good'>Ortak İY/MS analizi tamamlandı.</span>";
  }catch(e){status.textContent="İY/MS veri hatası: "+e.message}
  finally{iymsLoading=false}
 }
@@ -3155,6 +3168,21 @@ function iddaaFindEventForFixture(f){
  const ts=iddaaFixtureTimestamp(f),near=[-1,0,1].flatMap(n=>IDDAA_BY_DATE.get(iddaaShiftDate(date,n))||[]);
  const event=iddaaBestMatch("fixture",date,home,away,ts,near,iddaaDateKey,e=>e.hn,e=>e.an,iddaaEventTimestamp);
  IDDAA_MATCH_CACHE.set(cacheKey,event||null);return event||null;
+}
+function iddaaScoreMarketForEvent(event){
+ if(!event)return null;
+ const scorePattern=/^\d+\s*[-:]\s*\d+$/;
+ const markets=iddaaMarkets(event).filter(m=>{
+  const code=String(m.t??"")+"/"+String(m.st??"");
+  const exactScore=code==="2/717"||code==="2/718"||iddaaMarketOutcomeNames(m).some(name=>scorePattern.test(String(name).trim()));
+  const validOdds=(m.o||[]).filter(o=>iddaaOdds(o)).length;
+  return exactScore&&validOdds>=2;
+ });
+ markets.sort((a,b)=>(b.o||[]).filter(o=>iddaaOdds(o)).length-(a.o||[]).filter(o=>iddaaOdds(o)).length);
+ return markets[0]||null;
+}
+function iddaaFixtureHasScoreOdds(fixture){
+ return !!iddaaScoreMarketForEvent(iddaaFindEventForFixture(fixture));
 }
 function iddaaFixture(e){
  const date=iddaaDateKey(e),near=FIXTURES.filter(m=>iddaaDateDistance(date,iddaaFixtureDateKey(m))<=1);
@@ -3522,10 +3550,14 @@ async function iddaaBaslat(force=false){
   if($("couponsBolumu")&&!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
   // Oran bülteni futbol listesini yeniden başlatmaz; maç kartlarının yüklenmesi kesilmez.
   if(activeTabName==="surprise")surprizAvcisiRender();
+  if(activeTabName==="scoreCenter")scoreCenterRender();
+  if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
  }catch(e){
   status.innerHTML="Sunucu oran dosyası okunamadı: "+String(e.message||e)+
    "<br><span class='small'>Sunucu bülteni 15 dakikada bir yenilenir. Önceki oran verileri varsa korunur.</span>";
   const couponStatus=$("iddaaCouponStatus");if(couponStatus)couponStatus.textContent="Piyasa oranları şu an alınamadı. Daha sonra yeniden deneyebilirsin."; 
+  if(activeTabName==="scoreCenter"){const area=$("scoreCenterMatches"),scoreStatus=$("scoreCenterStatus");if(scoreStatus)scoreStatus.textContent="Türkiye resmî skor oranları doğrulanamadı.";if(area)area.innerHTML="<div class='panel'>Resmî skor oranları şu anda doğrulanamadığı için maç listesi gizlendi. Oran bulunmayan karşılaşmalar tahmin listesine alınmıyor. Daha sonra yenilemeyi dene.</div>";}
+  if(activeTabName==="iyms"){const area=$("iymsMaclar");if(area)area.innerHTML="<div class='panel'>Resmî maç bülteni yüklenemediği için MBS ve ortak İY/MS senaryosu doğrulanamadı. Daha sonra yeniden dene.</div>";}
  }finally{
   iddaaLoading=false;
   const footballOddsButton=$("footballOddsRefresh");

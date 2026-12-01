@@ -1224,11 +1224,34 @@ function scoreCenterRender(){
  const dateFilter=$("scoreCenterDateFilter"),leagueFilter=$("scoreCenterLeagueFilter");
  if(dateFilter&&!dateFilter.value)dateFilter.value=today();
  if(leagueFilter){
-  const leagues=[...new Set(FIXTURES.map(m=>m.league||"Diğer").filter(x=>!hiddenLeagues.has(x)))].sort((a,b)=>a.localeCompare(b,"tr"));
+  // V344: Skor Merkezi ligleri ülke bayrağı ve ülke adıyla açıkça ayır.
+  const leagueGroups=new Map();
+  for(const m of FIXTURES){
+   const league=m.league||"Diğer";
+   if(hiddenLeagues.has(league))continue;
+   const c=countryInfo(m),code=String(m.league_id||"").split("_")[0].toUpperCase();
+   const key=code+"::"+league;
+   if(!leagueGroups.has(key))leagueGroups.set(key,{key,league,c});
+  }
+  const grouped=new Map();
+  for(const item of leagueGroups.values()){
+   const groupKey=item.c.name+"|"+item.c.flag;
+   if(!grouped.has(groupKey))grouped.set(groupKey,{name:item.c.name,flag:item.c.flag,items:[]});
+   grouped.get(groupKey).items.push(item);
+  }
   const current=leagueFilter.value||"all";
-  const options="<option value='all'>Bütün ligler</option>"+leagues.map(l=>"<option value='"+liveEsc(l)+"'>"+liveEsc(l)+"</option>").join("");
-  if(leagueFilter.dataset.ready!=="1"||leagueFilter.dataset.count!==String(leagues.length)){
-   leagueFilter.innerHTML=options;leagueFilter.dataset.ready="1";leagueFilter.dataset.count=String(leagues.length);
+  const signature=[...leagueGroups.keys()].sort().join("||");
+  if(leagueFilter.dataset.signature!==signature){
+   leagueFilter.innerHTML="";
+   const allOption=document.createElement("option");allOption.value="all";allOption.textContent="🌍 Bütün ligler";leagueFilter.appendChild(allOption);
+   for(const group of [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"tr"))){
+    const optgroup=document.createElement("optgroup");optgroup.label=group.flag+" "+group.name;
+    group.items.sort((a,b)=>leagueTR(a.league).localeCompare(leagueTR(b.league),"tr")).forEach(item=>{
+     const option=document.createElement("option");option.value=item.key;option.textContent=leagueTR(item.league);optgroup.appendChild(option);
+    });
+    leagueFilter.appendChild(optgroup);
+   }
+   leagueFilter.dataset.signature=signature;
   }
   if([...leagueFilter.options].some(o=>o.value===current))leagueFilter.value=current;
  }
@@ -1238,7 +1261,8 @@ function scoreCenterRender(){
  rows=rows.filter(m=>{
   const league=m.league||"Diğer";
   if(hiddenLeagues.has(league))return false;
-  if(selectedLeague!=="all"&&league!==selectedLeague)return false;
+  const countryCode=String(m.league_id||"").split("_")[0].toUpperCase();
+  if(selectedLeague!=="all"&&(countryCode+"::"+league)!==selectedLeague)return false;
   return !macBasladiMi(m);
  });
  rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||"")));

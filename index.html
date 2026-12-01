@@ -1220,7 +1220,7 @@ function scoreCenterRender(){
   return;
  }
  if(!FIXTURES.length){area.innerHTML="<div class='panel'>Fikstür verileri henüz yüklenmedi. Biraz sonra yenilemeyi dene.</div>";if(status)status.textContent="Fikstür bekleniyor.";return}
- if(!footballIndexesReady){area.innerHTML="<div class='panel'>Geçmiş maç kayıtları hazırlanıyor. Takım geçmişleri tamamlanınca skor tahminleri otomatik yüklenecek.</div>";if(status)status.textContent="Geçmiş maç verileri hazırlanıyor...";return}
+ if(!footballIndexesReady){const msg=footballRefreshBusy?"Geçmiş maç verileri hazırlanıyor; tamamlanınca maçlar otomatik yüklenecek.":"Geçmiş maç verileri henüz hazır değil. Yeniden yükleme başlatılıyor...";area.innerHTML="<div class='panel'>"+msg+"</div>";if(status)status.textContent=msg;if(!footballRefreshBusy)baslat(false);return}
  const dateFilter=$("scoreCenterDateFilter"),leagueFilter=$("scoreCenterLeagueFilter");
  if(dateFilter&&!dateFilter.value)dateFilter.value=today();
  if(leagueFilter){
@@ -2246,22 +2246,17 @@ async function buildFixtureResultIndexAsync(){
 async function buildIndexesAsync(){
  teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();h2hHistoryIndex.clear();
  fixtureResultIndex=new Set();historyDateIndex=new Map();
+ const progress=(i,total)=>{const msg="Geçmiş maç verileri hazırlanıyor: "+i.toLocaleString("tr-TR")+" / "+total.toLocaleString("tr-TR");const s=$("scoreCenterStatus"),a=$("scoreCenterMatches");if(activeTabName==="scoreCenter"){if(s)s.textContent=msg;if(a)a.innerHTML="<div class='panel'>"+msg+"<br><small>Takım geçmişleri hazırlanıyor; bu işlem tamamlanınca maçlar otomatik yüklenecek.</small></div>"}};
  let ordered=true;
- for(let i=1;i<HISTORY.length;i++){if(String(HISTORY[i-1].date)>String(HISTORY[i].date)){ordered=false;break}}
- if(!ordered)HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ for(let i=1;i<HISTORY.length;i++){if(String(HISTORY[i-1].date)>String(HISTORY[i].date)){ordered=false;break}if(i%5000===0)await footballYield()}
+ if(!ordered){progress(0,HISTORY.length);HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
  overallHistoryPrefix={count:[0],goals:[0]};
  for(let i=0;i<HISTORY.length;i++){
   const m=HISTORY[i],lid=String(m.league_id||""),v=num(m.ft_home)&&num(m.ft_away),date=String(m.date||"");
   overallHistoryPrefix.count.push(overallHistoryPrefix.count.at(-1)+(v?1:0));
   overallHistoryPrefix.goals.push(overallHistoryPrefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));
   if(date){if(!historyDateIndex.has(date))historyDateIndex.set(date,[]);historyDateIndex.get(date).push(m)}
-  if(v){
-   const day=date.slice(0,10);
-   if(day)fixtureResultIndex.add(fixtureHistoryKey(m,day));
-   if(m.home&&m.away){
-    const h=iddaaNorm(m.home),a=iddaaNorm(m.away),key=[h,a].sort().join("|");
-   }
-  }
+  if(v){const day=date.slice(0,10);if(day)fixtureResultIndex.add(fixtureHistoryKey(m,day))}
   if(!leagueIndex.has(lid))leagueIndex.set(lid,[]);
   const leagueRows=leagueIndex.get(lid);leagueRows.push(m);
   let prefix=leaguePrefix.get(lid);
@@ -2286,8 +2281,9 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%400===0)await footballYield();
+  if(i&&i%400===0){progress(i,HISTORY.length);await footballYield()}
  }
+ progress(HISTORY.length,HISTORY.length);
 }
 
 async function baslat(force=false){

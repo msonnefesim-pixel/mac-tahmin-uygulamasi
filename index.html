@@ -1207,7 +1207,7 @@ function predictionVisual(t,match){
  return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div><div class='probability-note'>Maç sonucu ve gol olasılıkları takım geçmişi, saha avantajı ve mevcut performans verileriyle hesaplanır. Yeterli veri yoksa ilgili olasılık gösterilmez. Kesin sonuç veya garanti değildir.</div></div>";
 }
 
-/* V345: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
+/* V348: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
 const DAILY_SCORE_ARCHIVE_KEY="yapaycinDailyScorePredictionsV1";
 function dailyScoreRead(){try{const v=JSON.parse(localStorage.getItem(DAILY_SCORE_ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
 function dailyScoreStore(match,scores){
@@ -1241,43 +1241,43 @@ function dailyScoreLoad(){
  if(!input.value)input.value=today();
  const date=input.value;
  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){if(status)status.textContent="Lütfen önce bir tarih seç.";return}
- if(status)status.textContent=dateText(date)+" biten maçlar aranıyor...";
- area.innerHTML="<div class='small'>Seçilen günün biten maçları yükleniyor...</div>";
- const records=dailyScoreRead().filter(x=>x.date===date);
- const recordById=new Map(records.map(r=>[r.id,r]));
- const results=new Map();
+ if(status)status.textContent=dateText(date)+" biten maçları aranıyor...";
+ area.innerHTML="<div class='small'>Seçilen tarihin tamamlanmış maçları listeleniyor...</div>";
+ // Sonuç listesinin kaynağı doğrudan HISTORY'dir. Tahmin arşivi yalnızca
+ // önceden kaydedilmiş tahminleri eşleştirmek için kullanılır; maç listesine şart değildir.
+ const archived=new Map();
+ for(const r of dailyScoreRead().filter(x=>x.date===date))archived.set(r.id,r);
+ const completed=[];
  for(const m of HISTORY){
   if(String(m.date||"").slice(0,10)!==date)continue;
-  const h=m.ft_home,a=m.ft_away;
-  if(h===null||h===undefined||h===""||a===null||a===undefined||a===""||!Number.isFinite(Number(h))||!Number.isFinite(Number(a)))continue;
+  if(!num(m.ft_home)||!num(m.ft_away))continue;
   const id=successFixtureId(m);
-  results.set(id,{match:m,home:Number(h),away:Number(a),htHome:m.ht_home===null||m.ht_home===undefined||m.ht_home===""?NaN:Number(m.ht_home),htAway:m.ht_away===null||m.ht_away===undefined||m.ht_away===""?NaN:Number(m.ht_away)});
+  if(completed.some(x=>x.id===id))continue;
+  completed.push({id,match:m,record:archived.get(id)||null});
  }
- const completed=[...results.entries()].map(([id,actual])=>({id,actual,prediction:recordById.get(id)||null})).sort((a,b)=>String(a.actual.match.league||"").localeCompare(String(b.actual.match.league||""),"tr")||String(a.actual.match.home||"").localeCompare(String(b.actual.match.home||""),"tr"));
+ completed.sort((x,y)=>String(x.match.league||"").localeCompare(String(y.match.league||""),"tr")||String(x.match.home||"").localeCompare(String(y.match.home||""),"tr"));
  if(!completed.length){
-  if(status)status.textContent=dateText(date)+" için tamamlanmış maç sonucu bulunamadı.";
-  area.innerHTML="<div class='small'>Seçilen tarihe ait bitmiş maç sonucu henüz veri kaynağında bulunmuyor. Biraz sonra yeniden deneyebilirsin.</div>";
+  if(status)status.textContent="Veri kaynağında "+dateText(date)+" için tamamlanmış maç sonucu bulunamadı.";
+  area.innerHTML="<div class='small'>Bu tarih için sonuç verisi henüz indirilmemiş olabilir. Skor Merkezi veri kaynağı güncellendiğinde burada otomatik görünür.</div>";
   return;
  }
- let fullHit=0,fullCount=0,firstHit=0,firstCount=0,pairHit=0,pairCount=0,archivedCount=0,html="";
+ let fullHit=0,fullCount=0,firstHit=0,firstCount=0,pairHit=0,pairCount=0,predictedCount=0,html="";
  for(const item of completed){
-  const m=item.actual.match,actual=item.actual,r=item.prediction;
-  const actualFull=actual.home+"-"+actual.away;
-  const full=r?.picks?.full||"",first=r?.picks?.first||"",pair=r?.picks?.pair||"";
-  if(r)archivedCount++;
-  if(full){fullCount++;if(full===actualFull)fullHit++}
-  const hasHalf=Number.isFinite(actual.htHome)&&Number.isFinite(actual.htAway);
-  const actualFirst=hasHalf?actual.htHome+"-"+actual.htAway:"";
-  if(first&&hasHalf){firstCount++;if(first===actualFirst)firstHit++}
+  const m=item.match,r=item.record,actualFull=Number(m.ft_home)+"-"+Number(m.ft_away);
+  const htHome=num(m.ht_home)?Number(m.ht_home):NaN,htAway=num(m.ht_away)?Number(m.ht_away):NaN;
+  const hasHalf=Number.isFinite(htHome)&&Number.isFinite(htAway);
+  const actualFirst=hasHalf?htHome+"-"+htAway:"";
   const actualPair=hasHalf?actualFirst+" / "+actualFull:"";
+  const full=r?.picks?.full||"",first=r?.picks?.first||"",pair=r?.picks?.pair||"";
+  if(r&&(full||first||pair))predictedCount++;
+  if(full){fullCount++;if(full===actualFull)fullHit++}
+  if(first&&hasHalf){firstCount++;if(first===actualFirst)firstHit++}
   if(pair&&hasHalf){pairCount++;if(pair===actualPair)pairHit++}
-  const predictionHtml=r
-   ?"<div>Maç sonu tahmini: <b>"+liveEsc(full||"Kayıt yok")+"</b> · Gerçek: <b>"+actualFull+"</b> "+(full?(full===actualFull?"<span class='success-good'>✓ TAM İSABET</span>":"<span class='success-bad'>✕ BİLEMEDİ</span>"):"")+"</div>"+(first?"<div>İlk yarı tahmini: <b>"+liveEsc(first)+"</b> · Gerçek: <b>"+(actualFirst||"Devre sonucu yok")+"</b> "+(hasHalf?(first===actualFirst?"<span class='success-good'>✓ TAM İSABET</span>":"<span class='success-bad'>✕ BİLEMEDİ</span>"):"")+"</div>":"")+(pair?"<div>İY / maç skor eşleşmesi: <b>"+liveEsc(pair)+"</b> · Gerçek: <b>"+(actualPair||"Devre sonucu yok")+"</b> "+(hasHalf?(pair===actualPair?"<span class='success-good'>✓ TAM İSABET</span>":"<span class='success-bad'>✕ BİLEMEDİ</span>"):"")+"</div>":"")
-   :"<div class='small' style='color:#d9b85b'>Bu maç için maç öncesi tahmin kaydı yok; başarı hesabına dahil edilmedi.</div>";
-  html+="<article class='match pro-match' style='margin:8px 0'><div class='pro-match-head'><b>"+liveEsc(m.league||"Lig bilgisi yok")+"</b><span class='small'>"+liveEsc(dateText(date))+"</span></div><div class='pro-teams'><div class='pro-team pro-home'><b>"+liveEsc(m.home||"Ev sahibi")+"</b></div><div class='pro-vs'>"+actualFull+"</div><div class='pro-team pro-away'><b>"+liveEsc(m.away||"Deplasman")+"</b></div></div><div class='analysis-box'>"+predictionHtml+"</div></article>";
+  const compare=(pick,actual)=>pick?(pick===actual?"<span class='success-good'>✓ TAM İSABET</span>":"<span class='success-bad'>✕ BİLEMEDİ</span>"):"<span class='small'>Ön tahmin kaydı yok</span>";
+  html+="<article class='match pro-match' style='margin:8px 0'><div class='pro-match-head'><b>"+liveEsc(m.league||"Lig bilgisi yok")+"</b><span class='small'>"+liveEsc(dateText(date))+"</span></div><div class='pro-teams'><div class='pro-team pro-home'><b>"+liveEsc(m.home||"Ev sahibi")+"</b></div><div class='pro-vs'>"+actualFull+"</div><div class='pro-team pro-away'><b>"+liveEsc(m.away||"Deplasman")+"</b></div></div><div class='analysis-box'><div>Maç sonu: <b>"+liveEsc(actualFull)+"</b> · Tahmin: <b>"+liveEsc(full||"—")+"</b> "+compare(full,actualFull)+"</div><div>İlk yarı: <b>"+liveEsc(actualFirst||"Veri yok")+"</b> · Tahmin: <b>"+liveEsc(first||"—")+"</b> "+(hasHalf?compare(first,actualFirst):"<span class='small'>İlk yarı sonucu yok</span>")+"</div><div>İY / maç: <b>"+liveEsc(actualPair||"Veri yok")+"</b> · Tahmin: <b>"+liveEsc(pair||"—")+"</b> "+(hasHalf?compare(pair,actualPair):"<span class='small'>İlk yarı sonucu yok</span>")+"</div></div></article>";
  }
- if(status)status.textContent=completed.length+" biten maç · "+archivedCount+" maçta önceden kayıtlı tahmin · "+dateText(date);
- area.innerHTML="<div class='success-grid'><div class='success-stat'><b class='success-good'>"+fullHit+"/"+fullCount+"</b><span>Maç sonu tam skor</span></div><div class='success-stat'><b class='success-good'>"+firstHit+"/"+firstCount+"</b><span>İlk yarı tam skor</span></div><div class='success-stat'><b class='success-good'>"+pairHit+"/"+pairCount+"</b><span>İY / maç tam skor</span></div></div>"+html;
+ if(status)status.textContent=completed.length+" biten maç · "+predictedCount+" maçta önceden kaydedilmiş tahmin · "+dateText(date);
+ area.innerHTML="<div class='success-grid'><div class='success-stat'><b>"+completed.length+"</b><span>Biten maç</span></div><div class='success-stat'><b>"+predictedCount+"</b><span>Ön tahmini kayıtlı maç</span></div><div class='success-stat'><b class='success-good'>"+fullHit+"/"+fullCount+"</b><span>Maç sonu tam skor</span></div><div class='success-stat'><b class='success-good'>"+firstHit+"/"+firstCount+"</b><span>İlk yarı tam skor</span></div><div class='success-stat'><b class='success-good'>"+pairHit+"/"+pairCount+"</b><span>İY / maç tam skor</span></div></div>"+html;
 }
 
 function scoreCenterClearFilters(){

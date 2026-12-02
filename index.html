@@ -2247,7 +2247,8 @@ function listele(){
    setTimeout(prepareBatch,16);return
   }
   if(token!==listRenderToken)return;
-  list.sort((a,b)=>String(a.m.date||"").localeCompare(String(b.m.date||""))||footballConfidence(b.displayT).score-footballConfidence(a.displayT).score||String(a.m.time||"").localeCompare(String(b.m.time||""))||String(a.m.home||"").localeCompare(String(b.m.home||""),"tr"));
+  const kickoffMinutes=value=>{const match=String(value||"").match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440};
+   list.sort((a,b)=>String(a.m.date||"").slice(0,10).localeCompare(String(b.m.date||"").slice(0,10))||kickoffMinutes(a.m.time)-kickoffMinutes(b.m.time)||footballConfidence(b.displayT).score-footballConfidence(a.displayT).score||String(a.m.home||"").localeCompare(String(b.m.home||""),"tr"));
   if(!past&&featuredArea){
    const reliable=list.filter(x=>!x.past).map(x=>{const confidence=footballConfidence(x.displayT);return {...x,confidence,featuredPick:confidence.best}}).filter(x=>x.confidence.eligible&&x.featuredPick).sort((a,b)=>b.confidence.score-a.confidence.score||b.featuredPick.prob-a.featuredPick.prob).slice(0,10);
    featuredArea.innerHTML=reliable.length?reliable.map(featuredMatchCard).join(""):"<div class='reliable-empty'>Şu an belirlenen sıkı eleme koşullarını karşılayan yeterli maç yok. Bu durumda tahmin zorla üretilmez. Tüm maçları görmek için “Tüm Maç Analizleri” sekmesine geçebilirsin.</div>";
@@ -4111,7 +4112,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=342",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=347",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

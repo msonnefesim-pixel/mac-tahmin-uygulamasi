@@ -1283,8 +1283,9 @@ async function dailyScoreLoad(){
   if(String(m.date||"").slice(0,10)!==date)continue;
   if(!num(m.ft_home)||!num(m.ft_away))continue;
   const id=successFixtureId(m);
-  if(completed.some(x=>x.id===id))continue;
-  completed.push({id,match:m,record:archived.get(id)||null});
+  if(completed.some(x=>x.id===id||(cNorm(x.match.home)===cNorm(m.home)&&cNorm(x.match.away)===cNorm(m.away))))continue;
+  const saved=archived.get(id)||[...archived.values()].find(r=>cNorm(r.home)===cNorm(m.home)&&cNorm(r.away)===cNorm(m.away))||null;
+  completed.push({id,match:m,record:saved});
  }
  completed.sort((x,y)=>String(x.match.league||"").localeCompare(String(y.match.league||""),"tr")||String(x.match.home||"").localeCompare(String(y.match.home||""),"tr"));
  if(!completed.length){
@@ -4150,7 +4151,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=347",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=350",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

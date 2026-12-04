@@ -675,9 +675,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <div class="analysis-box" style="margin:10px 0">
    <b>🔎 MAÇLARI FİLTRELE</b>
    <label for="scoreCenterDateFilter" class="small" style="display:block;margin-top:8px">📅 Maç tarihi</label>
-   <input id="scoreCenterDateFilter" type="date" onchange="scoreCenterRender()" style="margin:4px 0 8px">
+   <input id="scoreCenterDateFilter" type="date" onchange="scoreCenterFilterChanged()" style="margin:4px 0 8px">
    <label for="scoreCenterLeagueFilter" class="small" style="display:block">🏆 Lig</label>
-   <select id="scoreCenterLeagueFilter" onchange="scoreCenterRender()"><option value="all">Bütün ligler</option></select>
+   <select id="scoreCenterLeagueFilter" onchange="scoreCenterFilterChanged()"><option value="all">Bütün ligler</option></select>
    <button type="button" class="secondary" onclick="scoreCenterClearFilters()">↻ Filtreleri temizle</button>
   </div>
   <div class="score-center-toolbar"><span id="scoreCenterStatus" class="small">Seçili maçlar hazırlanıyor...</span><button type="button" class="secondary" onclick="scoreCenterRefresh()">↻ Skorları Yenile</button></div>
@@ -1325,13 +1325,18 @@ async function dailyScoreLoad(){
  area.innerHTML="<div class='success-grid'><div class='success-stat'><b>"+completed.length+"</b><span>Biten maç</span></div><div class='success-stat'><b>"+predictedCount+"</b><span>Ön tahmini kayıtlı maç</span></div><div class='success-stat'><b class='success-good'>"+fullHit+"/"+fullCount+"</b><span>Maç sonu tam skor</span></div><div class='success-stat'><b class='success-good'>"+firstHit+"/"+firstCount+"</b><span>İlk yarı tam skor</span></div><div class='success-stat'><b class='success-good'>"+pairHit+"/"+pairCount+"</b><span>İY / maç tam skor</span></div></div>"+html;
 }
 
+let scoreCenterVisibleLimit=12;
+function scoreCenterFilterChanged(){scoreCenterVisibleLimit=12;scoreCenterRender()}
+function scoreCenterLoadMore(){scoreCenterVisibleLimit+=12;scoreCenterRender()}
 function scoreCenterClearFilters(){
+ scoreCenterVisibleLimit=12;
  const date=$("scoreCenterDateFilter"),league=$("scoreCenterLeagueFilter");
  if(date)date.value=today();
  if(league)league.value="all";
  scoreCenterRender();
 }
 function scoreCenterRefresh(){
+ scoreCenterVisibleLimit=12;
  if(!footballIndexesReady){
   if(footballRefreshBusy){
    const status=$("scoreCenterStatus");
@@ -1403,7 +1408,7 @@ function scoreCenterRender(){
  rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||"")));
  const fixtureCount=rows.length;
  rows=rows.filter(m=>iddaaFixtureHasScoreOdds(m));
- const total=rows.length,shown=rows.slice(0,50);
+ const total=rows.length,shown=rows.slice(0,scoreCenterVisibleLimit);
  if(status)status.textContent=total+" maç · Türkiye resmî skor oranı açık · "+dateText(chosenDate)+" · "+(selectedLeague==="all"?"Bütün ligler":selectedLeague);
  if(!shown.length){area.innerHTML="<div class='panel'>"+(fixtureCount?"Seçili maçlar arasında Türkiye resmî bülteninde kesin skor oranı doğrulanmış karşılaşma yok. Oranı bulunmayan maçlar gösterilmedi.":"Seçili tarih ve liglerde yaklaşan maç bulunamadı.")+"</div>";return}
  const html=[];
@@ -1427,7 +1432,7 @@ function scoreCenterRender(){
    html.push("<article class='match pro-match score-center-card'><b>"+liveEsc(m.home||"Ev sahibi")+" - "+liveEsc(m.away||"Deplasman")+"</b><div class='analysis-box'>Bu maçın skor hesabında teknik hata oluştu. Diğer maçların analizi devam ediyor.</div></article>");
   }
  }
- area.innerHTML=html.join("")+(total>shown.length?"<div class='panel small'>İlk "+shown.length+" maç gösteriliyor. Daha fazla maç görmek için tarih veya lig filtresini daralt.</div>":"");
+ area.innerHTML=html.join("")+(total>shown.length?"<div class='panel small' style='text-align:center'>İlk "+shown.length+" / "+total+" maç gösteriliyor.<button type='button' class='secondary' onclick='scoreCenterLoadMore()' style='margin-top:8px'>＋ 12 Maç Daha Yükle</button></div>":"");
 }
 function predictionBox(name,value){return `<div class="pred"><span class="pred-name">${name}</span><span class="pred-value">${pct(value)}</span></div>`}
 const FOOTBALL_PICK_LIMITS={result:.56,over25:.58,over35:.60,six:.40,btts:.58,firstOver15:.55,first:.55,second:.58};

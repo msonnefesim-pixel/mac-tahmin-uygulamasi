@@ -4059,13 +4059,20 @@ async function halfBothBuild(force){
       jointDataMatches++;
       const first=joint.first,second=joint.second;
       const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};
-      const firstMarket=iddaaMarket(event,2,69)||iddaaMarket(event,2,720),secondMarket=iddaaMarket(event,2,72);
-      if(firstMarket&&secondMarket)bothMarketsMatches++;
+      // Aynı maçta birden fazla ilk-yarı KG kodu bulunabiliyor.
+      // İlk bulunan market kapalı/eksikse diğer geçerli kodu dene; yalnızca
+      // iki yönde de gerçek oranı bulunan marketi kabul et.
+      const firstCandidates=[iddaaMarket(event,2,69),iddaaMarket(event,2,720)].filter(Boolean);
+      const secondCandidates=[iddaaMarket(event,2,72)].filter(Boolean);
+      const hasYesNoOdds=m=>!!(couponOddsOutcome(m,["Evet","Yes","Var"])&&couponOddsOutcome(m,["Hayır","Hayir","No","Yok"]));
+      const firstMarket=firstCandidates.find(hasYesNoOdds)||null;
+      const secondMarket=secondCandidates.find(hasYesNoOdds)||null;
       const options=[
        {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:joint.yes_yes},
        {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:joint.no_yes},
        {id:"yes_no",firstPick:"Evet",secondPick:"Hayır",prob:joint.yes_no}
       ].map(o=>({...o,firstOdd:couponOddsOutcome(firstMarket,o.firstPick==="Evet"?["Evet","Yes","Var"]:["Hayır","Hayir","No","Yok"]),secondOdd:couponOddsOutcome(secondMarket,o.secondPick==="Evet"?["Evet","Yes","Var"]:["Hayır","Hayir","No","Yok"])})).filter(o=>o.firstOdd&&o.secondOdd);
+      if(firstMarket&&secondMarket)bothMarketsMatches++;
       options.sort((a,b)=>b.prob-a.prob);
       if(joint.samples>=6&&t.quality!=="Sınırlı"){
        // V343: Evet/Evet kendi eşikleriyle bağımsız değerlendirilir;

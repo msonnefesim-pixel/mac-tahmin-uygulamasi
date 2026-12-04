@@ -2702,9 +2702,16 @@ function surprizAvcisiRender(force=false){
 }
 function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
  const selected=Array.isArray(snapshot.items)?snapshot.items:[];
+ // Haftalık seçimler sabit kalır; ancak başlamış/geçmiş maçlar aktif listede tutulmaz.
+ // Eski seçimler aşağıdaki sonuç arşivinde korunur.
+ const activeSelected=selected.filter(x=>{
+  const m=x&&x.m;if(!m)return false;
+  const d=String(m.date||"").slice(0,10);
+  return d>=today()&&!macBasladiMi(m);
+ });
  rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
- status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+selected.length+" güçlü aday · Bülten sabitlendi";
- const currentHtml=!selected.length?"<div class='surprise-empty'>Bu hafta sonu yüksek oran ve model değer avantajı kriterlerini birlikte karşılayan maç bulunamadı. Zayıf tahmin eklenmedi.</div>":selected.map((x,i)=>{
+ status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+activeSelected.length+" aktif aday · Bülten sabitlendi";
+ const currentHtml=!activeSelected.length?"<div class='surprise-empty'>Bu haftanın sabit seçimlerinde başlayacak maç kalmadı. Eski seçimlerin skorları sonuç arşivinde korunuyor.</div>":activeSelected.map((x,i)=>{
   const m=x.m;
   return "<article class='surprise-card'><div class='surprise-card-top'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='rank'>"+liveEsc(m.time||"")+"</span></div><div class='meta'>"+liveEsc(m.date)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='surprise-pick'><span style='font-size:10px;font-weight:800;letter-spacing:.7px'>TEK SÜRPRİZ TAHMİNİ</span><strong>"+liveEsc(x.pick)+" · "+liveEsc(x.label)+"</strong><span style='font-size:12px'>Piyasa oranı: <b>"+x.odd.toFixed(2)+"</b></span></div><div class='surprise-stats'><div class='surprise-stat'><b>%"+(x.prob*100).toFixed(1)+"</b><span>Temkinli olasılık</span></div><div class='surprise-stat'><b>"+x.odd.toFixed(2)+"</b><span>Oran</span></div><div class='surprise-stat'><b>%"+x.edge.toFixed(1)+"</b><span>Dengelenmiş değer farkı*</span></div></div><div class='surprise-reason'>Analiz: "+(x.quality==="İyi"?"Veri kalitesi iyi":x.quality==="Orta"?"Veri kalitesi orta":"Veri kapsamı sınırlı")+" · Geçmiş örneklem: "+x.homeSamples+" / "+x.awaySamples+" maç.</div></article>";
  }).join("")+"<div class='small'>*Olasılık, model tahmini ile oranlardan çıkan piyasa olasılığı arasında veri kalitesine göre dengelenir. Aşırı model farkları ve zayıf veri elenir; yine de kazanç garantisi değildir.</div>";

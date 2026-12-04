@@ -4037,8 +4037,8 @@ async function halfBothBuild(force){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
   }
-  if(!force&&saved&&saved.exclusiveVersion===12&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
-   halfBothRender();$("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+(saved.scanned||0)+" maç tarandı · Her maç tek kuponda kullanılır · Piyasa verileri güncel.";
+  if(!force&&saved&&saved.exclusiveVersion===13&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
+   halfBothRender();$("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+(saved.scanned||0)+" maç tarandı · Kuponlar ayrı ayrı değerlendirilir · Piyasa verileri güncel.";
    return;
   }
   const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10);return d>=start&&d<=end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)});
@@ -4059,14 +4059,10 @@ async function halfBothBuild(force){
       jointDataMatches++;
       const first=joint.first,second=joint.second;
       const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};
-      // Aynı maçta birden fazla ilk-yarı KG kodu bulunabiliyor.
-      // İlk bulunan market kapalı/eksikse diğer geçerli kodu dene; yalnızca
-      // iki yönde de gerçek oranı bulunan marketi kabul et.
-      const firstCandidates=[iddaaMarket(event,2,69),iddaaMarket(event,2,720)].filter(Boolean);
-      const secondCandidates=[iddaaMarket(event,2,72)].filter(Boolean);
-      const hasYesNoOdds=m=>!!(couponOddsOutcome(m,["Evet","Yes","Var"])&&couponOddsOutcome(m,["Hayır","Hayir","No","Yok"]));
-      const firstMarket=firstCandidates.find(hasYesNoOdds)||null;
-      const secondMarket=secondCandidates.find(hasYesNoOdds)||null;
+      // Önceki çalışan sürümdeki market eşlemesini koru.
+      // V356'daki katı iki yönlü market filtresi diğer kuponların adaylarını azalttı.
+      const firstMarket=iddaaMarket(event,2,69)||iddaaMarket(event,2,720);
+      const secondMarket=iddaaMarket(event,2,72);
       const options=[
        {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:joint.yes_yes},
        {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:joint.no_yes},
@@ -4085,14 +4081,12 @@ async function halfBothBuild(force){
        const yesYes=options.find(o=>o.id==="yes_yes");
        if(yesYes)yesYesOddsMatches++;
        if(rules.yes_yes.firstOk&&rules.yes_yes.secondOk&&rules.yes_yes.prob>=.10)yesYesThresholdMatches++;
-       // Bir maç, birbirini dışlayan yarı-KG kombinasyonlarından yalnızca
-       // en güçlü ve eşikleri geçen tek seçeneğe yazılır; kuponlar maç paylaşmaz.
-       const bestOption=options.find(option=>{
+       // Üç kuponun adaylarını ayrı ayrı oluştur; bir kategoriyi doldurmak
+       // diğer iki kategorinin uygun maçlarını elemesin.
+       for(const option of options){
         const rule=rules[option.id];
-        return rule&&rule.firstOk&&rule.secondOk&&rule.prob>=.10;
-       });
-       if(bestOption){
-        pools[bestOption.id].push({...base,combo:bestOption.id,pick:bestOption.firstPick+"/"+bestOption.secondPick,firstPick:bestOption.firstPick,secondPick:bestOption.secondPick,firstOdd:bestOption.firstOdd,secondOdd:bestOption.secondOdd,prob:bestOption.prob,empiricalJoint:joint.empiricalYesYes});
+        if(!rule||!rule.firstOk||!rule.secondOk||rule.prob<.10)continue;
+        pools[option.id].push({...base,combo:option.id,pick:option.firstPick+"/"+option.secondPick,firstPick:option.firstPick,secondPick:option.secondPick,firstOdd:option.firstOdd,secondOdd:option.secondOdd,prob:option.prob,empiricalJoint:joint.empiricalYesYes});
         qualifiedSelections++;
        }
       }
@@ -4103,7 +4097,7 @@ async function halfBothBuild(force){
   }
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
-  const archive={exclusiveVersion:12,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
+  const archive={exclusiveVersion:13,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
   $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" bülten eşleşmesi · "+jointDataMatches+" geçmiş veri · "+bothMarketsMatches+" iki market · "+yesYesOddsMatches+" Evet/Evet oranı · "+yesYesThresholdMatches+" eşiği geçen Evet/Evet · "+qualifiedSelections+" toplam seçim.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}
@@ -4178,7 +4172,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=358",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=359",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

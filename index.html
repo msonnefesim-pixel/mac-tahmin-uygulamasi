@@ -1379,6 +1379,7 @@ function scoreCenterPopulateLeagueFilter(){
 function scoreCenterRender(){
  const area=$("scoreCenterMatches"),status=$("scoreCenterStatus");
  if(!area)return;
+ scoreCenterPopulateLeagueFilter();
  if(!iddaaYuklendi){
   if(status)status.textContent="Türkiye resmî skor oranları kontrol ediliyor...";
   area.innerHTML="<div class='panel'>Yalnızca Türkiye resmî bülteninde kesin skor oranı bulunan maçlar gösterilecek. Oran bülteni yükleniyor...</div>";
@@ -1389,7 +1390,6 @@ function scoreCenterRender(){
  if(!footballIndexesReady){const msg=footballRefreshBusy?"Geçmiş maç verileri hazırlanıyor; tamamlanınca maçlar otomatik yüklenecek.":"Geçmiş maç verileri henüz hazır değil. Yeniden yükleme başlatılıyor...";area.innerHTML="<div class='panel'>"+msg+"</div>";if(status)status.textContent=msg;if(!footballRefreshBusy)baslat(false);return}
  const dateFilter=$("scoreCenterDateFilter"),leagueFilter=$("scoreCenterLeagueFilter");
  if(dateFilter&&!dateFilter.value)dateFilter.value=today();
- scoreCenterPopulateLeagueFilter();
   const chosenDate=dateFilter?.value||today();
  let rows=[...(fixtureDateIndex.get(chosenDate)||[])];
  const selectedLeague=leagueFilter?.value||"all";

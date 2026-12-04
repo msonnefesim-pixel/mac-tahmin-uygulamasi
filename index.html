@@ -1022,7 +1022,7 @@ function halfPrediction(home,away,match,period){
  return btts(lh,la);
 }
 function weightedTeamGoals(matches,team,scored){
- let total=0,weight=0;for(let i=0;i<matches.length;i++){const m=matches[i],home=m.home===team,own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,matches.length-1-i);total+=(scored?own:opp)*w;weight+=w}return weight?total/weight:0;
+ let total=0,weight=0;for(let i=0;i<matches.length;i++){const m=matches[i],home=sameTeamName(m.home,team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,matches.length-1-i);total+=(scored?own:opp)*w;weight+=w}return weight?total/weight:0;
 }
 function predictFootballFallback(m,home,away,league){
  // Beş maç eşiği dolmadığında mevcut az sayıdaki geçmiş maçı lig ortalamasıyla dengeler.
@@ -1035,7 +1035,7 @@ function predictFootballFallback(m,home,away,league){
  const smoothed=(matches,team,scored)=>{
   if(!matches.length)return league;
   const total=matches.reduce((sum,x)=>{
-   const isHome=x.home===team;
+   const isHome=sameTeamName(x.home,team);
    return sum+Number(scored?(isHome?x.ft_home:x.ft_away):(isHome?x.ft_away:x.ft_home));
   },0);
   return (total+league*4)/(matches.length+4);

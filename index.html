@@ -630,7 +630,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <div class="panel">
   <div id="halfBothStatus">Önümüzdeki 7 günün maçları taranacak.</div>
   <button type="button" onclick="halfBothBuild(true)">↻ Kuponları Yeniden Oluştur</button>
-  <p>Maçlar farklı günlerden seçilebilir. Evet/Evet seçiminde iki yarının KG olasılığı ayrı ayrı en az %45, geçmiş maçlardan hesaplanan ortak olasılık en az %20 olmalı; her takım için en az 6 geçerli yarı skorlu maç ve Orta/İyi veri kalitesi aranır. Ortak olasılık, iki yarının geçmişte birlikte gerçekleşme sıklığı ile model tahminini birleştirir; yalnızca iki yüzdeyi çarpmaya dayanmaz. Eşik altındaki maçlarla kupon tamamlanmaz. İki yarının da açık piyasa oranı bulunmalıdır.</p>
+  <p>Maçlar farklı günlerden seçilebilir. Evet/Evet seçiminde iki yarının KG olasılığı ayrı ayrı en az %30, geçmiş maçlardan hesaplanan ortak olasılık en az %10 olmalı; her takım için en az 6 geçerli yarı skorlu maç ve Orta/İyi veri kalitesi aranır. Ortak olasılık, iki yarının geçmişte birlikte gerçekleşme sıklığı ile model tahminini birleştirir; yalnızca iki yüzdeyi çarpmaya dayanmaz. Eşik altındaki maçlarla kupon tamamlanmaz. İki yarının da açık piyasa oranı bulunmalıdır.</p>
  </div>
  <div id="halfBothCards"></div>
  <div id="halfBothHistory" style="margin-top:14px"></div>
@@ -4037,13 +4037,13 @@ async function halfBothBuild(force){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
   }
-  if(!force&&saved&&saved.exclusiveVersion===8&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
+  if(!force&&saved&&saved.exclusiveVersion===9&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
    halfBothRender();$("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+(saved.scanned||0)+" maç tarandı · Her maç tek kategoride · Piyasa verileri güncel.";
    return;
   }
   const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10);return d>=start&&d<=end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)});
   const pools={yes_yes:[],no_yes:[],yes_no:[]},seenFixtures=new Set();
-  let scanned=0,bulletinMatches=0,qualifiedSelections=0;
+  let scanned=0,bulletinMatches=0,qualifiedSelections=0,jointDataMatches=0,bothMarketsMatches=0,yesYesOddsMatches=0,yesYesThresholdMatches=0;
   for(let i=0;i<fixtures.length;i++){
    const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
    scanned++;
@@ -4056,9 +4056,11 @@ async function halfBothBuild(force){
      bulletinMatches++;
      const joint=halfBothJointPrediction(m.home,m.away,m,t.first,t.second);
      if(joint){
+      jointDataMatches++;
       const first=joint.first,second=joint.second;
       const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};
       const firstMarket=iddaaMarket(event,2,69),secondMarket=iddaaMarket(event,2,72);
+      if(firstMarket&&secondMarket)bothMarketsMatches++;
       const options=[
        {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:joint.yes_yes},
        {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:joint.no_yes},
@@ -4069,8 +4071,10 @@ async function halfBothBuild(force){
        // V343: Evet/Evet kendi eşikleriyle bağımsız değerlendirilir;
        // diğer kombinasyonların daha yüksek olasılığı onu elemez.
        const yesYes=options.find(o=>o.id==="yes_yes");
-       const yesYesQualified=first>=.45&&second>=.45&&joint.yes_yes>=.20;
+       if(yesYes)yesYesOddsMatches++;
+       const yesYesQualified=first>=.30&&second>=.30&&joint.yes_yes>=.10;
        if(yesYes&&yesYesQualified){
+        yesYesThresholdMatches++;
         pools.yes_yes.push({...base,combo:"yes_yes",pick:"Evet/Evet",firstPick:"Evet",secondPick:"Evet",firstOdd:yesYes.firstOdd,secondOdd:yesYes.secondOdd,prob:joint.yes_yes,empiricalJoint:joint.empiricalYesYes});
         qualifiedSelections++;
        }else{
@@ -4088,9 +4092,9 @@ async function halfBothBuild(force){
   }
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
-  const archive={exclusiveVersion:8,start,end,scanned,bulletinMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
+  const archive={exclusiveVersion:9,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
-  $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" maç bültende bulundu · "+qualifiedSelections+" oynanabilir seçim bulundu.";
+  $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" bülten eşleşmesi · "+jointDataMatches+" geçmiş veri · "+bothMarketsMatches+" iki market · "+yesYesOddsMatches+" Evet/Evet oranı · "+yesYesThresholdMatches+" eşiği geçen Evet/Evet · "+qualifiedSelections+" toplam seçim.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}
  finally{halfBothBuilding=false;if(halfBothForcePending){halfBothForcePending=false;const status=$("halfBothStatus");if(status)status.textContent="Yenileme başlatılıyor...";setTimeout(()=>halfBothBuild(true),0)}}
 }
@@ -4163,7 +4167,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=354",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=355",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

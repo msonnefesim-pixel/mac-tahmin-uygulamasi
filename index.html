@@ -4037,7 +4037,7 @@ async function halfBothBuild(force){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
   }
-  if(!force&&saved&&saved.exclusiveVersion===9&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
+  if(!force&&saved&&saved.exclusiveVersion===10&&saved.start===start&&saved.end===end&&saved.pools&&saved.iddaaFiltered===true&&saved.iddaaUpdatedAt===iddaaSourceUpdatedAt){
    halfBothRender();$("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+(saved.scanned||0)+" maç tarandı · Her maç tek kategoride · Piyasa verileri güncel.";
    return;
   }
@@ -4059,13 +4059,13 @@ async function halfBothBuild(force){
       jointDataMatches++;
       const first=joint.first,second=joint.second;
       const base={date:String(m.date).slice(0,10),time:m.time||"",home:m.home,away:m.away,league:m.league||"",firstProb:first,secondProb:second,quality:t.quality||"Sınırlı",historySamples:joint.samples,type:"halfCombo"};
-      const firstMarket=iddaaMarket(event,2,69),secondMarket=iddaaMarket(event,2,72);
+      const firstMarket=iddaaMarket(event,2,69)||iddaaMarket(event,2,720),secondMarket=iddaaMarket(event,2,72);
       if(firstMarket&&secondMarket)bothMarketsMatches++;
       const options=[
        {id:"yes_yes",firstPick:"Evet",secondPick:"Evet",prob:joint.yes_yes},
        {id:"no_yes",firstPick:"Hayır",secondPick:"Evet",prob:joint.no_yes},
        {id:"yes_no",firstPick:"Evet",secondPick:"Hayır",prob:joint.yes_no}
-      ].map(o=>({...o,firstOdd:couponOddsOutcome(firstMarket,o.firstPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"]),secondOdd:couponOddsOutcome(secondMarket,o.secondPick==="Evet"?["Evet","Yes"]:["Hayır","Hayir","No"])})).filter(o=>o.firstOdd&&o.secondOdd);
+      ].map(o=>({...o,firstOdd:couponOddsOutcome(firstMarket,o.firstPick==="Evet"?["Evet","Yes","Var"]:["Hayır","Hayir","No","Yok"]),secondOdd:couponOddsOutcome(secondMarket,o.secondPick==="Evet"?["Evet","Yes","Var"]:["Hayır","Hayir","No","Yok"])})).filter(o=>o.firstOdd&&o.secondOdd);
       options.sort((a,b)=>b.prob-a.prob);
       if(joint.samples>=6&&t.quality!=="Sınırlı"){
        // V343: Evet/Evet kendi eşikleriyle bağımsız değerlendirilir;
@@ -4092,7 +4092,7 @@ async function halfBothBuild(force){
   }
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
-  const archive={exclusiveVersion:9,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
+  const archive={exclusiveVersion:10,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
   $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" bülten eşleşmesi · "+jointDataMatches+" geçmiş veri · "+bothMarketsMatches+" iki market · "+yesYesOddsMatches+" Evet/Evet oranı · "+yesYesThresholdMatches+" eşiği geçen Evet/Evet · "+qualifiedSelections+" toplam seçim.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}
@@ -4167,7 +4167,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=355",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=356",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

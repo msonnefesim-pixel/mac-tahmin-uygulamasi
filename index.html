@@ -1173,7 +1173,7 @@ function scoreMarketAlgorithm(match,t){
   // İlk yarı ve İY/MS eşleşmesi için yeterli veri yoksa tahmin uydurma.
   const eh=t.expectedHome,ea=t.expectedAway,hasExpected=eh!==null&&eh!==undefined&&ea!==null&&ea!==undefined&&Number.isFinite(Number(eh))&&Number.isFinite(Number(ea))&&Number(eh)>=0&&Number(ea)>=0;
   const full=hasExpected?scoreCandidateList(scorePoissonCandidates(Math.min(5,Math.max(.05,Number(eh))),Math.min(5,Math.max(.05,Number(ea))))):[];
-  return {full,first:[],pair:[],fullDistribution:full.map(x=>({score:x.score,prob:x.prob})),firstDistribution:[],pairDistribution:[],samples:{full:Math.min(home.length,away.length),first:empiricalSamples,pair:empiricalSamples,home:home.length,away:away.length},source:{full:"Maç gol beklentisi modeli",first:false,pair:false}};
+  return {full,first:[],pair:[],fullDistribution:full.map(x=>({score:x.score,prob:x.prob})),firstDistribution:[],pairDistribution:[],samples:{full:Math.min(home.length,away.length),first:empiricalSamples,pair:empiricalSamples,home:home.length,away:away.length},source:{full:"Bağımsız maç gol beklentisi modeli · ortak İY/MS verisi yetersiz",first:false,pair:false,common:false}};
  }
  const theoryWeight=hasTheory?(useEmpirical?.65:1):0,empiricalWeight=useEmpirical?(hasTheory?.35:1):0;
  const pairCombined=new Map(),pairKeys=new Set([...pairTheory.keys(),...(useEmpirical?[...pairEmpirical.keys()]:[])]);
@@ -1198,7 +1198,7 @@ function scoreMarketAlgorithm(match,t){
   firstDistribution:[...first.entries()].map(([score,prob])=>({score,prob})),
   pairDistribution:[...pairCombined.entries()].map(([score,prob])=>({score,prob})),
   samples:{full:Math.min(pairHome.count,pairAway.count),first:Math.min(pairHome.count,pairAway.count),pair:Math.min(pairHome.count,pairAway.count),home:pairHome.count,away:pairAway.count},
-  source:{first:hasTheory||useEmpirical,pair:hasTheory||useEmpirical,method:hasTheory&&useEmpirical?"Model + geçmiş İY/MS verisi":hasTheory?"Model gol dağılımı":"Geçmiş İY/MS verisi"}
+  source:{first:hasTheory||useEmpirical,pair:hasTheory||useEmpirical,common:true,method:hasTheory&&useEmpirical?"Ortak model + geçmiş İY/MS verisi":hasTheory?"Ortak model gol dağılımı":"Ortak geçmiş İY/MS verisi"}
  };
 }
 function scoreCandidatesHtml(title,list,samples,detail,source){
@@ -1417,7 +1417,7 @@ function scoreCenterRender(){
    const officialScoreMarket=iddaaScoreMarketForEvent(iddaaFindEventForFixture(m));
    const officialScoreNote=officialScoreMarket?"<div class='small' style='color:#7ee081;margin:6px 10px'>🇹🇷 Türkiye resmî skor bahsi açık · "+liveEsc(iddaaMarketTitle(officialScoreMarket))+"</div>":"";
    const panels=scores
-    ?scoreCandidatesHtml("⚽ MAÇ SONU SKORU",scores.full,scores.samples.full,"Ortak İY/MS senaryosundan türetilen maç sonu skoru",scores.source?.full||scores.source?.method)
+    ?scoreCandidatesHtml("⚽ MAÇ SONU SKORU",scores.full,scores.samples.full,scores.source?.common?"Ortak İY/MS senaryosundan türetilen maç sonu skoru":"Bağımsız maç gol beklentisi modeli; ortak devre senaryosu için veri yetersiz",scores.source?.full||scores.source?.method)
      +scoreCandidatesHtml("⏱️ İLK YARI SKORU",scores.first,scores.samples.first,"Aynı senaryodaki devre skoru",scores.source?.method)
      +scoreCandidatesHtml("🔁 İLK YARI / MAÇ SKOR EŞLEŞMESİ",scores.pair,scores.samples.pair,"İlk yarı ve maç sonu birlikte gerçekleşebilecek eşleşme",scores.source?.method)
     :"<div class='analysis-box'>Bu maç için yeterli doğrulanmış skor verisi bulunamadı; tahmin üretilmedi.</div>";

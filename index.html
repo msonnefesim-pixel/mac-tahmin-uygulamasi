@@ -1243,21 +1243,25 @@ function dailyEspnDate(value){
  return get("year")+"-"+get("month")+"-"+get("day");
 }
 async function dailyEspnResults(date){
+ // Lig kodlarını yalnızca mevcut fikstür kayıtlarından türetme: bazı günlerde
+ // fikstür/veri sağlayıcı kodları ESPN eşlemesiyle uyuşmayınca hiç istek gitmiyordu.
+ // Desteklenen ESPN liglerini doğrudan tara; mevcut kayıtlardan tanınanları da ekle.
  const ids=[...new Set([...(FIXTURES||[]),...(HISTORY||[])].map(x=>String(x.league_id||"")).filter(Boolean))];
- const codes=[...new Set(ids.map(id=>{const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];return null}).filter(Boolean))];
+ const mapped=ids.map(id=>{const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];return null}).filter(Boolean);
+ const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped])];
  const ymd=String(date).replace(/-/g,"");
  const batches=await Promise.all(codes.map(async code=>{
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
    try{
     const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(code)+"/scoreboard?dates="+ymd,{cache:"no-store",signal:controller.signal});
     if(!response.ok)return [];
     const payload=await response.json();
-    return espnLiveList(payload).filter(m=>liveState(m)==="finished"&&dailyEspnDate(m.start_time)===date).map(m=>({
+    return espnLiveList(payload).filter(m=>liveState(m)==="finished"&&dailyEspnDate(m.start_time)===date&&num(m.home_score)&&num(m.away_score)).map(m=>({
      league_id:"ESPN_"+code.toUpperCase().replace(/[^A-Z0-9]+/g,"_"),
-     league:m.competition||code,date,home:m.home,away:m.away,ft_home:m.home_score,ft_away:m.away_score,
+     league:m.competition||code,date,home:m.home,away:m.away,ft_home:Number(m.home_score),ft_away:Number(m.away_score),
      ht_home:null,ht_away:null,source:"ESPN"
-    })).filter(m=>m.home_score!==null&&m.away_score!==null);
+    }));
    }finally{clearTimeout(timer)}
   }catch(e){return []}
  }));

@@ -2614,7 +2614,14 @@ function surprizAvcisiRender(force=false){
  const weeklyKey="yapaycinSurpriseWeeklyV2";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
- if(saved&&saved.weekStart===range.start&&Array.isArray(saved.items)){
+ const savedActive=saved&&saved.weekStart===range.start&&Array.isArray(saved.items)?saved.items.filter(x=>{
+  const m=x&&x.m;if(!m)return false;
+  const d=String(m.date||"").slice(0,10);
+  return d>=today()&&!macBasladiMi(m);
+ }):[];
+ // On aktif seçim zaten varsa haftalık sabit listeyi değiştirme.
+ // Maçlar başladıkça boşalan kontenjanlar yeni uygun adaylarla tamamlanır.
+ if(saved&&saved.weekStart===range.start&&savedActive.length>=10){
   surprizBultenGoster(saved,range,rangeEl,status,cards);
   return;
  }
@@ -2694,7 +2701,11 @@ function surprizAvcisiRender(force=false){
   const k=[c.m.date,c.m.home,c.m.away].join("|"),old=bestByMatch.get(k);
   if(!old||c.value>old.value)bestByMatch.set(k,c);
  }
- const selected=[...bestByMatch.values()].sort((a,b)=>b.value-a.value||b.odd-a.odd).slice(0,10);
+ const freshSelected=[...bestByMatch.values()].sort((a,b)=>b.value-a.value||b.odd-a.odd);
+ // Daha önce seçilmiş ve henüz başlamamış maçlar sabit tutulur; yeni adaylar boş yerleri doldurur.
+ const preservedKeys=new Set(savedActive.map(x=>[x.m.date,x.m.home,x.m.away].join("|")));
+ const refill=freshSelected.filter(x=>!preservedKeys.has([x.m.date,x.m.home,x.m.away].join("|")));
+ const selected=[...savedActive,...refill].slice(0,10);
  const snapshot={weekStart:range.start,weekEnd:range.end,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,items:selected};
  try{localStorage.setItem(weeklyKey,JSON.stringify(snapshot))}catch(e){}
  surprizArsivKaydet(selected);

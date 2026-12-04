@@ -808,8 +808,17 @@ const countries={
  EGY:["🇪🇬","Mısır"],MAR:["🇲🇦","Fas"],TUN:["🇹🇳","Tunus"],RSA:["🇿🇦","Güney Afrika"]
 };
 function countryInfo(m){
- const code=String(m.league_id||"").split("_")[0].toUpperCase();
- return countries[code]?{flag:countries[code][0],name:countries[code][1]}:{flag:"🌍",name:"Uluslararası / Diğer"};
+ const raw=String(m.league_id||"").trim().toUpperCase();
+ const code=raw.split(/[_.:\/-]/)[0];
+ if(countries[code])return {flag:countries[code][0],name:countries[code][1]};
+ const rawCountry=String(m.country||m.country_name||m.area||m.region||"").trim();
+ if(rawCountry){
+  const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya"};
+  const name=aliases[rawCountry]||rawCountry;
+  const found=Object.values(countries).find(x=>x[1].toLocaleLowerCase("tr")===name.toLocaleLowerCase("tr"));
+  return {flag:found?.[0]||"🌍",name};
+ }
+ return {flag:"🌍",name:"Uluslararası / Diğer"};
 }
 function leagueTR(s){
  const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A"};
@@ -1337,6 +1346,36 @@ function scoreCenterRefresh(){
  }
  scoreCenterRender();
 }
+function scoreCenterPopulateLeagueFilter(){
+ const leagueFilter=$("scoreCenterLeagueFilter");
+ if(!leagueFilter)return;
+ const leagueGroups=new Map();
+ for(const m of (FIXTURES||[])){
+  const league=m.league||"Diğer";
+  if(hiddenLeagues.has(league))continue;
+  const c=countryInfo(m),raw=String(m.league_id||"").trim().toUpperCase();
+  const code=raw.split(/[_.:\/-]/)[0]||"OTHER";
+  const key=code+"::"+league;
+  if(!leagueGroups.has(key))leagueGroups.set(key,{key,league,c});
+ }
+ const current=leagueFilter.value||"all";
+ const signature=[...leagueGroups.keys()].sort().join("||");
+ if(leagueFilter.dataset.signature!==signature){
+  leagueFilter.innerHTML="";
+  const allOption=document.createElement("option");
+  allOption.value="all";allOption.textContent="🌍 Bütün ülkeler ve ligler";
+  leagueFilter.appendChild(allOption);
+  const items=[...leagueGroups.values()].sort((a,b)=>a.c.name.localeCompare(b.c.name,"tr")||leagueTR(a.league).localeCompare(leagueTR(b.league),"tr"));
+  for(const item of items){
+   const option=document.createElement("option");
+   option.value=item.key;
+   option.textContent=item.c.flag+" "+item.c.name+" — "+leagueTR(item.league);
+   leagueFilter.appendChild(option);
+  }
+  leagueFilter.dataset.signature=signature;
+ }
+ if([...leagueFilter.options].some(o=>o.value===current))leagueFilter.value=current;
+}
 function scoreCenterRender(){
  const area=$("scoreCenterMatches"),status=$("scoreCenterStatus");
  if(!area)return;
@@ -1350,39 +1389,8 @@ function scoreCenterRender(){
  if(!footballIndexesReady){const msg=footballRefreshBusy?"Geçmiş maç verileri hazırlanıyor; tamamlanınca maçlar otomatik yüklenecek.":"Geçmiş maç verileri henüz hazır değil. Yeniden yükleme başlatılıyor...";area.innerHTML="<div class='panel'>"+msg+"</div>";if(status)status.textContent=msg;if(!footballRefreshBusy)baslat(false);return}
  const dateFilter=$("scoreCenterDateFilter"),leagueFilter=$("scoreCenterLeagueFilter");
  if(dateFilter&&!dateFilter.value)dateFilter.value=today();
- if(leagueFilter){
-  // V344: Skor Merkezi ligleri ülke bayrağı ve ülke adıyla açıkça ayır.
-  const leagueGroups=new Map();
-  for(const m of FIXTURES){
-   const league=m.league||"Diğer";
-   if(hiddenLeagues.has(league))continue;
-   const c=countryInfo(m),code=String(m.league_id||"").split("_")[0].toUpperCase();
-   const key=code+"::"+league;
-   if(!leagueGroups.has(key))leagueGroups.set(key,{key,league,c});
-  }
-  const grouped=new Map();
-  for(const item of leagueGroups.values()){
-   const groupKey=item.c.name+"|"+item.c.flag;
-   if(!grouped.has(groupKey))grouped.set(groupKey,{name:item.c.name,flag:item.c.flag,items:[]});
-   grouped.get(groupKey).items.push(item);
-  }
-  const current=leagueFilter.value||"all";
-  const signature=[...leagueGroups.keys()].sort().join("||");
-  if(leagueFilter.dataset.signature!==signature){
-   leagueFilter.innerHTML="";
-   const allOption=document.createElement("option");allOption.value="all";allOption.textContent="🌍 Bütün ligler";leagueFilter.appendChild(allOption);
-   for(const group of [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"tr"))){
-    const optgroup=document.createElement("optgroup");optgroup.label=group.flag+" "+group.name;
-    group.items.sort((a,b)=>leagueTR(a.league).localeCompare(leagueTR(b.league),"tr")).forEach(item=>{
-     const option=document.createElement("option");option.value=item.key;option.textContent=leagueTR(item.league);optgroup.appendChild(option);
-    });
-    leagueFilter.appendChild(optgroup);
-   }
-   leagueFilter.dataset.signature=signature;
-  }
-  if([...leagueFilter.options].some(o=>o.value===current))leagueFilter.value=current;
- }
- const chosenDate=dateFilter?.value||today();
+ scoreCenterPopulateLeagueFilter();
+  const chosenDate=dateFilter?.value||today();
  let rows=[...(fixtureDateIndex.get(chosenDate)||[])];
  const selectedLeague=leagueFilter?.value||"all";
  rows=rows.filter(m=>{
@@ -4155,7 +4163,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=351",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=352",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

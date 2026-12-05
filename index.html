@@ -1318,13 +1318,22 @@ async function dailyEspnFetchLeague(code,date,ymd){
 }
 async function dailyEspnResults(date){
  if(DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
+ const ymd=String(date).replace(/-/g,"");
+ // Önce ESPN'in tüm futbol liglerini tek yanıtta sunan küresel skor akışını kullan.
+ // Böylece tarayıcının eşzamanlı bağlantı sınırına takılıp onlarca lig isteğinin zaman aşımına uğraması önlenir.
+ const globalFeed=await dailyEspnFetchLeague("all",date,ymd);
+ if(globalFeed.ok&&globalFeed.rows.length){
+  const results=globalFeed.rows;
+  DAILY_ESPN_CACHE.set(date,results);
+  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+  return results;
+ }
+ // Küresel akış yanıt vermez veya boş dönerse mevcut lig bazlı kaynaklarla yedek tarama yap.
  const ids=[...new Set([...(FIXTURES||[]),...(HISTORY||[])].map(x=>String(x.league_id||"")).filter(Boolean))];
  const mapped=ids.map(id=>{const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];return null}).filter(Boolean);
  const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped])];
- const ymd=String(date).replace(/-/g,"");
  let responses=await Promise.all(codes.map(code=>dailyEspnFetchLeague(code,date,ymd)));
  let failed=codes.filter((code,i)=>!responses[i].ok);
- // İlk turda geçici hata veren ligleri bir kez daha dene; başarılı ligleri yeniden indirme.
  if(failed.length){
   const retry=await Promise.all(failed.map(code=>dailyEspnFetchLeague(code,date,ymd)));
   const retryMap=new Map(failed.map((code,i)=>[code,retry[i]]));
@@ -1332,7 +1341,6 @@ async function dailyEspnResults(date){
   failed=codes.filter((code,i)=>!responses[i].ok);
  }
  const results=responses.flatMap(x=>x.rows||[]);
- // Eksik lig yanıtı varsa bu liste tamamlanmış kabul edilmez ve önbelleğe alınmaz.
  if(failed.length===0){
   DAILY_ESPN_CACHE.set(date,results);
   if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);

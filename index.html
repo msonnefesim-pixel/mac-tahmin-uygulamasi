@@ -956,6 +956,22 @@ function previousMatches(team,league,date,limit=10){
  previousMatchCache.set(cacheKey,out);
  return out;
 }
+
+// V375: Tahmin modellerinde örneklem yalnızca aynı ligdeki geçmiş maçlardan oluşur.
+// Başka liglerden tamamlanan maçlar takım formu ekranlarında kalır, model güvenini şişirmez.
+const previousLeagueMatchCache=new Map();
+function previousLeagueMatches(team,league,date,limit=10){
+ const cacheKey=String(league)+"|"+team+"|"+date+"|"+limit;
+ if(previousLeagueMatchCache.has(cacheKey))return previousLeagueMatchCache.get(cacheKey);
+ const normalized=teamNameKey(team),seen=new Set();
+ const rows=recentRowsFromIndexes(
+  teamIndex.get(String(league)+"|"+team),
+  teamNormalizedIndex.get(String(league)+"|"+normalized),
+  date,limit,seen
+ );
+ previousLeagueMatchCache.set(cacheKey,rows);
+ return rows;
+}
 function leagueAverage(league,date){
  const x=leaguePrefix.get(String(league));
  if(x){
@@ -1011,7 +1027,7 @@ function blendProbabilities(a,b,c){
 }
 function halfGoalLambdas(home,away,match,period){
  const valid=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
- const e=previousMatches(home,match.league_id,match.date,10).filter(valid),d=previousMatches(away,match.league_id,match.date,10).filter(valid);
+ const e=previousLeagueMatches(home,match.league_id,match.date,10).filter(valid),d=previousLeagueMatches(away,match.league_id,match.date,10).filter(valid);
  const league=leaguePrefix.get(String(match.league_id)),leagueEnd=league?lowerDate(league.arr,match.date):0,leagueCount=league?league.halfCount[leagueEnd]:0,goalPrefix=period==="first"?league?.firstGoals:league?.secondGoals;
  let avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0,baselineSamples=leagueCount,baselineSource="Lig devre verisi";
  if(!avgLeague||!Number.isFinite(avgLeague)){
@@ -1030,8 +1046,8 @@ function halfGoalLambdas(home,away,match,period){
  return {home:Math.max(.03,homeAttack*awayDefence/avgLeague),away:Math.max(.03,awayAttack*homeDefence/avgLeague),samples:Math.min(e.length,d.length),leagueSamples:baselineSamples,source:baselineSource};
 }
 function halfPrediction(home,away,match,period){
- const e=previousMatches(home,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
- const d=previousMatches(away,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
+ const e=previousLeagueMatches(home,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
+ const d=previousLeagueMatches(away,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
  if(e.length<5||d.length<5)return null;
  const get=(m,t,scored)=>{
   const isHome=sameTeamName(m.home,t);let own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
@@ -4190,8 +4206,8 @@ function couponTarihiDegisti(){kuponlariGoster();const date=$("couponTarih")?.va
 
 function halfBothJointPrediction(home,away,match,firstModelProbability,secondModelProbability){
  const valid=m=>m&&m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
- const homeRows=previousMatches(home,match.league_id,match.date,10).filter(valid).slice(-10);
- const awayRows=previousMatches(away,match.league_id,match.date,10).filter(valid).slice(-10);
+ const homeRows=previousLeagueMatches(home,match.league_id,match.date,10).filter(valid).slice(-10);
+ const awayRows=previousLeagueMatches(away,match.league_id,match.date,10).filter(valid).slice(-10);
  if(homeRows.length<6||awayRows.length<6)return null;
  const distribution=rows=>{
   const counts=[.75,.75,.75,.75];let total=3;

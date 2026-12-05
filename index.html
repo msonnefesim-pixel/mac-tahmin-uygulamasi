@@ -1281,22 +1281,8 @@ async function dailyEspnResults(date){
  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
  return results;
 }
-async function dailyScoreLoad(){
- const input=$("dailyScoreDate"),status=$("dailyScoreStatus"),area=$("dailyScoreResults");
- if(!input||!area)return;
- if(!input.value)input.value=today();
- const date=input.value;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){if(status)status.textContent="Lütfen önce bir tarih seç.";return}
- if(status)status.textContent=dateText(date)+" biten maçları aranıyor...";
- area.innerHTML="<div class='small'>Seçilen tarihin tamamlanmış maçları listeleniyor...</div>";
- // Sonuç listesinin kaynağı doğrudan HISTORY'dir. Tahmin arşivi yalnızca
- // önceden kaydedilmiş tahminleri eşleştirmek için kullanılır; maç listesine şart değildir.
- const archived=new Map();
- for(const r of dailyScoreRead().filter(x=>x.date===date))archived.set(r.id,r);
+function dailyScoreCollect(date,archived,sourceRows){
  const completed=[];
- let external=[];
- try{external=await dailyEspnResults(date)}catch(e){external=[]}
- const sourceRows=[...(HISTORY||[]),...external];
  for(const m of sourceRows){
   if(String(m.date||"").slice(0,10)!==date)continue;
   if(!num(m.ft_home)||!num(m.ft_away))continue;
@@ -1305,10 +1291,13 @@ async function dailyScoreLoad(){
   const saved=archived.get(id)||[...archived.values()].find(r=>cNorm(r.home)===cNorm(m.home)&&cNorm(r.away)===cNorm(m.away))||null;
   completed.push({id,match:m,record:saved});
  }
- completed.sort((x,y)=>String(x.match.league||"").localeCompare(String(y.match.league||""),"tr")||String(x.match.home||"").localeCompare(String(y.match.home||""),"tr"));
+ return completed.sort((x,y)=>String(x.match.league||"").localeCompare(String(y.match.league||""),"tr")||String(x.match.home||"").localeCompare(String(y.match.home||""),"tr"));
+}
+function dailyScoreRender(date,completed,status,area,emptyMessage){
  if(!completed.length){
-  if(status)status.textContent="Veri kaynağında "+dateText(date)+" için tamamlanmış maç sonucu bulunamadı.";
-  area.innerHTML="<div class='small'>Bu tarih için sonuç verisi henüz indirilmemiş olabilir. Skor Merkezi veri kaynağı güncellendiğinde burada otomatik görünür.</div>";
+  const message=emptyMessage||"Veri kaynağında "+dateText(date)+" için tamamlanmış maç sonucu bulunamadı.";
+  if(status)status.textContent=message;
+  area.innerHTML="<div class='small'>"+liveEsc(message)+"</div>";
   return;
  }
  let fullHit=0,fullCount=0,firstHit=0,firstCount=0,pairHit=0,pairCount=0,predictedCount=0,html="";
@@ -1328,6 +1317,37 @@ async function dailyScoreLoad(){
  }
  if(status)status.textContent=completed.length+" biten maç · "+predictedCount+" maçta önceden kaydedilmiş tahmin · "+dateText(date);
  area.innerHTML="<div class='success-grid'><div class='success-stat'><b>"+completed.length+"</b><span>Biten maç</span></div><div class='success-stat'><b>"+predictedCount+"</b><span>Ön tahmini kayıtlı maç</span></div><div class='success-stat'><b class='success-good'>"+fullHit+"/"+fullCount+"</b><span>Maç sonu tam skor</span></div><div class='success-stat'><b class='success-good'>"+firstHit+"/"+firstCount+"</b><span>İlk yarı tam skor</span></div><div class='success-stat'><b class='success-good'>"+pairHit+"/"+pairCount+"</b><span>İY / maç tam skor</span></div></div>"+html;
+}
+let dailyScoreLoadToken=0;
+const dailyScoreExternalCache=new Map();
+function dailyScoreLoad(){
+ const input=$("dailyScoreDate"),status=$("dailyScoreStatus"),area=$("dailyScoreResults");
+ if(!input||!area)return;
+ if(!input.value)input.value=today();
+ const date=input.value,token=++dailyScoreLoadToken;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){if(status)status.textContent="Lütfen önce bir tarih seç.";return}
+ if(status)status.textContent=dateText(date)+" kayıtlı sonuçlar yükleniyor...";
+ area.innerHTML="<div class='small'>Kayıtlı biten maçlar getiriliyor...</div>";
+ const archived=new Map();
+ for(const r of dailyScoreRead().filter(x=>x.date===date))archived.set(r.id,r);
+ const localRows=dailyScoreCollect(date,archived,HISTORY||[]);
+ if(localRows.length)dailyScoreRender(date,localRows,status,area);
+ else{
+  if(status)status.textContent=dateText(date)+" için ek sonuç kaynağı kontrol ediliyor...";
+  area.innerHTML="<div class='small'>Bu tarihte yerel arşivde kayıt yok; ek sonuç kaynağı kontrol ediliyor...</div>";
+ }
+ // Yerel sonuçlar varsa dış kaynağı bekleme; böylece tarih seçimi anında açılır.
+ if(localRows.length)return;
+ let request=dailyScoreExternalCache.get(date);
+ if(!request){
+  request=dailyEspnResults(date).catch(()=>[]);
+  dailyScoreExternalCache.set(date,request);
+ }
+ request.then(external=>{
+  if(token!==dailyScoreLoadToken)return;
+  const merged=dailyScoreCollect(date,archived,[...(HISTORY||[]),...(external||[])]);
+  dailyScoreRender(date,merged,status,area,merged.length?"":dateText(date)+" için kaynaklarda tamamlanmış maç bulunamadı. Veri sağlayıcısının yeni sonuçları yayımlaması bekleniyor.");
+ });
 }
 
 let scoreCenterVisibleLimit=12;

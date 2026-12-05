@@ -2656,7 +2656,7 @@ function surprizAvcisiRender(force=false){
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
  rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
- const weeklyKey="yapaycinSurpriseWeeklyV2";
+ const weeklyKey="yapaycinSurpriseWeeklyV3";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
  const savedActive=saved&&saved.weekStart===range.start&&Array.isArray(saved.items)?saved.items.filter(x=>{
@@ -2727,17 +2727,19 @@ function surprizAvcisiRender(force=false){
   }
   for(const o of options){
    const homeSamples=o.homeSamples||t.homeSamples||0,awaySamples=o.awaySamples||t.awaySamples||0;
-   if(!Number.isFinite(o.prob)||o.prob<.025||o.prob>1||!o.odd||o.odd<2.50||t.fallbackModel)continue;
-   // Sürpriz seçimlerinde piyasa olasılığını referans al; zayıf veriyle aşırı model farkı üretme.
+   // Sürpriz seçimleri yalnızca güçlü örneklem ve yüksek veri kalitesiyle üret.
+   // Çok yüksek oranlı, düşük olasılıklı ve aşırı iyimser model tahminleri elenir.
+   if(!Number.isFinite(o.prob)||o.prob<.08||o.prob>.55||!o.odd||o.odd<2.50||o.odd>6.00||t.fallbackModel)continue;
    const quality=t.quality||"Sınırlı";
-   if(quality==="Sınırlı"||Math.min(homeSamples,awaySamples)<5)continue;
+   if(quality!=="İyi"||Math.min(homeSamples,awaySamples)<8)continue;
    const marketProb=1/o.odd;
-   if(o.prob<=marketProb*1.05||o.prob/marketProb>2.5)continue;
-   const qualityWeight=quality==="İyi"?.50:.35;
-   const sampleWeight=Math.min(1,Math.min(homeSamples,awaySamples)/8);
+   const rawEdge=o.prob-marketProb;
+   if(rawEdge<.07||o.prob/marketProb>1.8)continue;
+   const qualityWeight=.55;
+   const sampleWeight=Math.min(1,Math.min(homeSamples,awaySamples)/10);
    const calibratedProb=marketProb+(o.prob-marketProb)*qualityWeight*sampleWeight;
    const value=calibratedProb*o.odd;
-   if(value<1.04)continue;
+   if(calibratedProb<.12||calibratedProb>.48||value<1.05)continue;
    candidates.push({m,pick:o.pick,label:o.label,prob:calibratedProb,rawProb:o.prob,odd:o.odd,value,edge:(value-1)*100,quality,homeSamples,awaySamples});
   }
  }
@@ -4275,7 +4277,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=370",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=372",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

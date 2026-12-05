@@ -689,7 +689,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
     <b>📅 GÜNLÜK BİTEN MAÇLAR</b>
     <p class="small">Yalnızca seçtiğin tarihin maçları yüklenir. Maç öncesinde kaydedilmiş skor tahminleri gerçek sonuçlarla karşılaştırılır.</p>
     <label for="dailyScoreDate" class="small" style="display:block">Tarih seç</label>
-    <input id="dailyScoreDate" type="date" value="" style="margin:5px 0 8px;width:100%">
+    <input id="dailyScoreDate" type="date" value="" onchange="dailyScoreLoad()" style="margin:5px 0 8px;width:100%">
     <button type="button" class="secondary" onclick="dailyScoreLoad()">📊 Seçili Günün Biten Maçlarını Göster</button>
     <div id="dailyScoreStatus" class="small" style="margin-top:8px">Bir tarih seçip butona dokun.</div>
     <div id="dailyScoreResults"></div>
@@ -1216,6 +1216,7 @@ function predictionVisual(t,match){
  return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div><div class='probability-note'>Maç sonucu ve gol olasılıkları takım geçmişi, saha avantajı ve mevcut performans verileriyle hesaplanır. Yeterli veri yoksa ilgili olasılık gösterilmez. Kesin sonuç veya garanti değildir.</div></div>";
 }
 
+/* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
 /* V348: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
 const DAILY_SCORE_ARCHIVE_KEY="yapaycinDailyScorePredictionsV1";
 function dailyScoreRead(){try{const v=JSON.parse(localStorage.getItem(DAILY_SCORE_ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
@@ -1336,8 +1337,8 @@ function dailyScoreLoad(){
   if(status)status.textContent=dateText(date)+" için ek sonuç kaynağı kontrol ediliyor...";
   area.innerHTML="<div class='small'>Bu tarihte yerel arşivde kayıt yok; ek sonuç kaynağı kontrol ediliyor...</div>";
  }
- // Yerel sonuçlar varsa dış kaynağı bekleme; böylece tarih seçimi anında açılır.
- if(localRows.length)return;
+ // Yerel kayıtları gecikmeden göster; ancak eksik maçları tamamlamak için
+ // dış sonuç kaynağını her zaman kontrol et ve iki kaynağı birleştir.
  let request=dailyScoreExternalCache.get(date);
  if(!request){
   request=dailyEspnResults(date).catch(()=>[]);
@@ -4221,7 +4222,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=361",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=366",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

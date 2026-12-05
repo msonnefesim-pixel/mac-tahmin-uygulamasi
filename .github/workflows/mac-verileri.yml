@@ -9,7 +9,7 @@ on:
       - ".github/workflows/mac-verileri.yml"
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "0 */3 * * *"
 
 permissions:
   contents: write
@@ -124,10 +124,10 @@ jobs:
               with open(file, encoding="utf-8-sig", newline="") as f:
                   for row in csv.DictReader(f):
                       try:
-                          # Sonuç dosyalarında henüz oynanmamış fikstürler 0-0
-                          # olarak bulunabiliyor. Yalnızca bugünden önceki maçları geçmişe al.
+                          # results_2627.csv yalnızca oynanmış maçları içerir;
+                          # bugünün sonuçlarını da arşive al. Gelecek tarih sonuç dosyasında bulunmaz.
                           match_date = datetime.strptime(row["date"], "%Y-%m-%d").date()
-                          if match_date >= today:
+                          if match_date > today:
                               continue
                           if not row.get("ft_home") or not row.get("ft_away"):
                               continue

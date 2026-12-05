@@ -1325,7 +1325,7 @@ function dailyScoreLoad(){
  if(!input||!area)return;
  if(!input.value)input.value=today();
  const date=input.value,token=++dailyScoreLoadToken;
- if(!/^\d{4}-\d{2}-\d{2}$.test(date)){if(status)status.textContent="Lütfen önce bir tarih seç.";return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))){if(status)status.textContent="Lütfen önce bir tarih seç.";return}
  if(status)status.textContent=dateText(date)+" kayıtlı sonuçlar yükleniyor...";
  area.innerHTML="<div class='small'>Kayıtlı biten maçlar getiriliyor...</div>";
  const archived=new Map();

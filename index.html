@@ -1089,7 +1089,7 @@ function predictFootballFallback(m,home,away,league){
  return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
 }
 function predictFootball(m){
- const home=previousMatches(m.home,m.league_id,m.date,10),away=previousMatches(m.away,m.league_id,m.date,10);
+ const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
  const league=leagueAverage(m.league_id,m.date);
  if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league);
  const rawH=teamGoals(home,m.home,true)*teamGoals(away,m.away,false)/league,rawA=teamGoals(away,m.away,true)*teamGoals(home,m.home,false)/league;
@@ -4456,7 +4456,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=379",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=380",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

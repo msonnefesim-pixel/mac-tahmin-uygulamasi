@@ -1488,6 +1488,13 @@ async function scoreCenterRender(){
    console.warn("Özel skor analizi:",m.home,m.away,error);
    html.push("<article class='match pro-match score-center-card'><b>"+liveEsc(m.home||"Ev sahibi")+" - "+liveEsc(m.away||"Deplasman")+"</b><div class='analysis-box'>Bu maçın skor hesabında teknik hata oluştu. Diğer maçların analizi devam ediyor.</div></article>");
   }
+  // İlk kartları bütün maçların hesabı bitmeden göster; telefonda boş ekran bekletme.
+  if(html.length%2===0&&html.length<shown.length){
+   area.innerHTML=html.join("")+"<div class='panel small' style='text-align:center'>Kalan skor tahminleri hazırlanıyor…</div>";
+   if(status)status.textContent=total+" maç · "+html.length+" / "+shown.length+" analiz hazır";
+   await footballYield();
+   if(renderToken!==scoreCenterRenderToken||activeTabName!=="scoreCenter")return;
+  }
  }
  area.innerHTML=html.join("")+(total>shown.length?"<div class='panel small' style='text-align:center'>İlk "+shown.length+" / "+total+" maç gösteriliyor.<button type='button' class='secondary' onclick='scoreCenterLoadMore()' style='margin-top:8px'>＋ 12 Maç Daha Yükle</button></div>":"");
 }
@@ -2678,7 +2685,10 @@ function surprizAvcisiRender(force=false){
  }):[];
  // On aktif seçim zaten varsa haftalık sabit listeyi değiştirme.
  // Maçlar başladıkça boşalan kontenjanlar yeni uygun adaylarla tamamlanır.
- if(saved&&saved.weekStart===range.start&&savedActive.length>=10){
+ if(saved&&saved.weekStart===range.start&&
+    (savedActive.length>=10||(saved.scanComplete===true&&savedActive.length===saved.items.length))){
+  // Aynı haftanın taraması tamamlandıysa, maçlardan biri başlayana kadar
+  // yüzlerce karşılaşmayı ve marketi tekrar hesaplama.
   surprizBultenGoster(saved,range,rangeEl,status,cards);
   return;
  }
@@ -2765,7 +2775,7 @@ function surprizAvcisiRender(force=false){
  const preservedKeys=new Set(savedActive.map(x=>[x.m.date,x.m.home,x.m.away].join("|")));
  const refill=freshSelected.filter(x=>!preservedKeys.has([x.m.date,x.m.home,x.m.away].join("|")));
  const selected=[...savedActive,...refill].slice(0,10);
- const snapshot={weekStart:range.start,weekEnd:range.end,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,items:selected};
+ const snapshot={weekStart:range.start,weekEnd:range.end,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,scanComplete:true,items:selected};
  try{localStorage.setItem(weeklyKey,JSON.stringify(snapshot))}catch(e){}
  surprizArsivKaydet(selected);
  surprizBultenGoster(snapshot,range,rangeEl,status,cards);

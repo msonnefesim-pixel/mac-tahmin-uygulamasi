@@ -1022,7 +1022,8 @@ function halfPrediction(home,away,match,period){
  return btts(lh,la);
 }
 function weightedTeamGoals(matches,team,scored){
- let total=0,weight=0;for(let i=0;i<matches.length;i++){const m=matches[i],home=sameTeamName(m.home,team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,matches.length-1-i);total+=(scored?own:opp)*w;weight+=w}return weight?total/weight:0;
+ // previousMatches en yeni maçı ilk sırada döndürür; yakın maçlara daha yüksek ağırlık ver.
+ let total=0,weight=0;for(let i=0;i<matches.length;i++){const m=matches[i],home=sameTeamName(m.home,team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,i);total+=(scored?own:opp)*w;weight+=w}return weight?total/weight:0;
 }
 function predictFootballFallback(m,home,away,league){
  // Beş maç eşiği dolmadığında mevcut az sayıdaki geçmiş maçı lig ortalamasıyla dengeler.
@@ -1218,6 +1219,7 @@ function predictionVisual(t,match){
 
 /* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
 /* V368: Skor Merkezi eşleştirme yükü asenkron gruplara bölündü. */
+/* V369: Son form gol ağırlıkları en yeni maçtan başlayacak şekilde düzeltildi. */
 /* V348: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
 const DAILY_SCORE_ARCHIVE_KEY="yapaycinDailyScorePredictionsV1";
 function dailyScoreRead(){try{const v=JSON.parse(localStorage.getItem(DAILY_SCORE_ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}

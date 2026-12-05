@@ -1257,6 +1257,7 @@ function predictionVisual(t,match){
  return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div><div class='probability-note'>Maç sonucu ve gol olasılıkları takım geçmişi, saha avantajı ve mevcut performans verileriyle hesaplanır. Yeterli veri yoksa ilgili olasılık gösterilmez. Kesin sonuç veya garanti değildir.</div></div>";
 }
 
+/* V376: Günlük sonuç kaynağı geçici hata verirse boş yanıt önbelleğe alınmaz; yenileme tekrar dener. */
 /* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
 /* V368: Skor Merkezi eşleştirme yükü asenkron gruplara bölündü. */
 /* V369: Son form gol ağırlıkları en yeni maçtan başlayacak şekilde düzeltildi. */
@@ -1299,19 +1300,19 @@ function dailyEspnDate(value){
 }
 async function dailyEspnResults(date){
  if(DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
- // Lig kodlarını yalnızca mevcut fikstür kayıtlarından türetme: bazı günlerde
- // fikstür/veri sağlayıcı kodları ESPN eşlemesiyle uyuşmayınca hiç istek gitmiyordu.
- // Desteklenen ESPN liglerini doğrudan tara; mevcut kayıtlardan tanınanları da ekle.
+ // Geçici ağ/API hatalarını boş sonuç gibi önbelleğe alma; kullanıcı yenilediğinde yeniden denensin.
  const ids=[...new Set([...(FIXTURES||[]),...(HISTORY||[])].map(x=>String(x.league_id||"")).filter(Boolean))];
  const mapped=ids.map(id=>{const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];return null}).filter(Boolean);
  const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped])];
  const ymd=String(date).replace(/-/g,"");
+ let successfulFeeds=0;
  const batches=await Promise.all(codes.map(async code=>{
   try{
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
    try{
     const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(code)+"/scoreboard?dates="+ymd,{cache:"no-store",signal:controller.signal});
     if(!response.ok)return [];
+    successfulFeeds++;
     const payload=await response.json();
     return espnLiveList(payload).filter(m=>liveState(m)==="finished"&&dailyEspnDate(m.start_time)===date&&num(m.home_score)&&num(m.away_score)).map(m=>({
      league_id:"ESPN_"+code.toUpperCase().replace(/[^A-Z0-9]+/g,"_"),
@@ -1322,8 +1323,12 @@ async function dailyEspnResults(date){
   }catch(e){return []}
  }));
  const results=batches.flat();
- DAILY_ESPN_CACHE.set(date,results);
- if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+ // En az bir lig uç noktası yanıt verdiyse boş sonuç da geçerli bir günlük sonuçtur.
+ // Hiçbiri yanıt vermediyse cache yazılmaz; sonraki yenileme yeni istek yapar.
+ if(successfulFeeds>0){
+  DAILY_ESPN_CACHE.set(date,results);
+  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+ }
  return results;
 }
 function dailyScoreCollect(date,archived,sourceRows){
@@ -1385,13 +1390,23 @@ function dailyScoreLoad(){
  // dış sonuç kaynağını her zaman kontrol et ve iki kaynağı birleştir.
  let request=dailyScoreExternalCache.get(date);
  if(!request){
-  request=dailyEspnResults(date).catch(()=>[]);
+  request=dailyEspnResults(date).then(external=>{
+   if(DAILY_ESPN_CACHE.has(date))dailyScoreExternalCache.set(date,Promise.resolve(external));
+   else dailyScoreExternalCache.delete(date);
+   return external;
+  }).catch(()=>{
+   dailyScoreExternalCache.delete(date);
+   return [];
+  });
   dailyScoreExternalCache.set(date,request);
  }
  request.then(external=>{
   if(token!==dailyScoreLoadToken)return;
   const merged=dailyScoreCollect(date,archived,[...(HISTORY||[]),...(external||[])]);
-  dailyScoreRender(date,merged,status,area,merged.length?"":dateText(date)+" için kaynaklarda tamamlanmış maç bulunamadı. Veri sağlayıcısının yeni sonuçları yayımlaması bekleniyor.");
+  const emptyMessage=merged.length?"":DAILY_ESPN_CACHE.has(date)
+   ?dateText(date)+" için kaynaklarda tamamlanmış maç bulunamadı. Veri sağlayıcısının yeni sonuçları yayımlaması bekleniyor."
+   :"Dış sonuç kaynağına ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyebilirsin.";
+  dailyScoreRender(date,merged,status,area,emptyMessage);
  });
 }
 

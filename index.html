@@ -521,6 +521,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">Maç Tahmin Merkezi</span></button>
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">⚽</span><span class="tab-label">Özel Skor Merkezi</span></button>
  <button id="surpriseButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('surprise')"><span class="tab-icon">🎯</span><span class="tab-label">Sürpriz Avcısı</span></button>
+ <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🌍</span><span class="tab-label">Bahis Gündemi</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
@@ -726,6 +727,17 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 
 
+
+<section id="betTrendsBolumu" class="hidden">
+ <h2>🌍 BAHİS GÜNDEMİ · 20 MAÇ</h2>
+ <div class="panel">
+  <div id="betTrendsStatus">Türkiye’deki resmî bültenden maçlar yüklenmeye hazır.</div>
+  <button type="button" class="secondary" onclick="iddaaBaslat(true)">↻ Resmî Bülteni Yenile</button>
+  <div class="small" style="margin-top:8px">Yalnızca Türkiye’deki resmî bültende bulunan maçlar ve açık bahis seçenekleri gösterilir. Sıralama, doğrulanmış açık bahis türü sayısına göredir; bahis miktarı veya oynayan kişi sayısı verisi değildir.</div>
+  <div id="betTrendsSummary" class="summary"></div>
+  <div id="betTrendsMatches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
+ </div>
+</section>
 
 <section id="surpriseBolumu" class="hidden">
  <h2>🎯 SÜRPRİZ AVCISI</h2>
@@ -2808,13 +2820,13 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",surprise:"surpriseBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon"};
+ const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{
@@ -2837,6 +2849,7 @@ function sekmeAc(name){
   if(name==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(name==="nba"&&!nbaYuklendi&&!nbaLoading)nbaBaslat();
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
+  if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
  },0);
  });
 }
@@ -3808,6 +3821,32 @@ function iddaaDahaFazla(){
  iddaaShown+=20;
  iddaaListele(false);
 }
+function betTrendsRender(){
+ const status=$("betTrendsStatus"),summary=$("betTrendsSummary"),area=$("betTrendsMatches");
+ if(!status||!summary||!area)return;
+ if(!iddaaYuklendi){status.textContent=iddaaLoading?"Resmî maç bülteni yükleniyor...":"Resmî maç bülteni henüz yüklenmedi.";return;}
+ const now=Date.now();
+ const rows=IDDAA_EVENTS.map(e=>{
+  const rawTime=Number(e.d||0),kickoff=rawTime*(rawTime<1000000000000?1000:1);
+  if(!kickoff||kickoff<=now||!e.hn||!e.an)return null;
+  const markets=iddaaReadableMarkets(e).filter(m=>Array.isArray(m.o)&&m.o.some(o=>iddaaOdds(o)));
+  if(!markets.length)return null;
+  const unique=new Map();
+  markets.forEach(m=>{const title=iddaaMarketTitle(m);if(title&&!/özel bahis · türü belirtilmemiş|istatistik türü belirtilmemiş/i.test(title))unique.set(iddaaNorm(title),title)});
+  return {e,kickoff,markets:[...unique.values()],marketCount:unique.size};
+ }).filter(Boolean);
+ rows.sort((a,b)=>b.marketCount-a.marketCount||a.kickoff-b.kickoff);
+ const shown=rows.slice(0,20);
+ status.innerHTML="<span class=\"good\">Resmî Türkiye bülteni yüklendi.</span> · Son veri: "+(iddaaSourceUpdatedAt?new Date(iddaaSourceUpdatedAt).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):iddaaUpdated);
+ summary.innerHTML="<div class=\"summary-item\"><span class=\"summary-number\">"+shown.length+"</span><span class=\"summary-label\">Gösterilen maç</span></div><div class=\"summary-item\"><span class=\"summary-number\">"+rows.length+"</span><span class=\"summary-label\">Uygun maç</span></div><div class=\"summary-item\"><span class=\"summary-number\">20</span><span class=\"summary-label\">Maç sınırı</span></div>";
+ if(!shown.length){area.innerHTML="<div class=\"panel\">Şu anda açık ve doğrulanabilir bahis seçeneği bulunan gelecek maç yok. Bülteni daha sonra yenileyebilirsin.</div>";return;}
+ area.innerHTML=shown.map((x,i)=>{
+  const date=new Date(x.kickoff).toLocaleString("tr-TR",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  const markets=x.markets.slice(0,8).map(t=>"<span style=\"display:inline-block;background:#292929;border:1px solid #555;border-radius:14px;padding:5px 8px;margin:3px;font-size:11px\">"+t+"</span>").join("");
+  return "<article class=\"match\"><div class=\"match-top\"><b style=\"color:#f5c400\">#"+(i+1)+"</b><span class=\"kickoff\">"+date+"</span></div><div class=\"teams\" style=\"margin-top:8px\">"+iddaaEsc(x.e.hn)+" – "+iddaaEsc(x.e.an)+"</div><div class=\"meta\">"+iddaaEsc(iddaaCompetition(x.e))+" · "+x.marketCount+" doğrulanmış bahis türü</div><div style=\"margin-top:7px\">"+markets+"</div></article>";
+ }).join("");
+}
+
 function iddaaListele(reset=true){
  if(reset)iddaaShown=20;
  const q=iddaaNorm($("iddaaArama")?.value||"");
@@ -3869,6 +3908,7 @@ async function iddaaBaslat(force=false){
   iddaaMarketSecenekleriHazirla();
   iddaaTarihleriHazirla();
   iddaaListele();
+  if(activeTabName==="betTrends")betTrendsRender();
   status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+events.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   recordIddaaOddsMovement(events).then(movedMarkets=>{
    if(iddaaSourceUpdatedAt===String(payload.updated_at||"")){

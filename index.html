@@ -3231,7 +3231,7 @@ async function iymsBaslat(){
   const iymsDiagnostics={incoming:FIXTURES.length,upcoming:0,eventMatched:0,mbs12:0,modelCalculated:0,noPairDistribution:0,noValidScenarios:0,modelErrors:0,over50:0};
   const validUpcoming=FIXTURES.filter(m=>{
    const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();
-   return d.length===10&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m);
+   return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m);
   });
   iymsDiagnostics.upcoming=validUpcoming.length;
   const fixtureCandidates=[];

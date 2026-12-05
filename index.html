@@ -3228,11 +3228,24 @@ async function iymsBaslat(){
  const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
  try{
   const todayDate=today();
-  const fixtureCandidates=FIXTURES.filter(m=>{
+  const iymsDiagnostics={incoming:FIXTURES.length,upcoming:0,eventMatched:0,mbs12:0,modelCalculated:0,noPairDistribution:0,noValidScenarios:0,modelErrors:0,over50:0};
+  const validUpcoming=FIXTURES.filter(m=>{
    const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<todayDate||!/^\d{1,2}:\d{2}$/.test(time)||macBasladiMi(m))return false;
-   try{const event=iddaaFindEventForFixture(m);if(!event)return false;const mbs=halfBothMbs(event);return mbs===1||mbs===2}catch(_){return false}
-  }).slice().sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
+   return d.length===10&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m);
+  });
+  iymsDiagnostics.upcoming=validUpcoming.length;
+  const fixtureCandidates=[];
+  for(const m of validUpcoming){
+   try{
+    const event=iddaaFindEventForFixture(m);
+    if(!event)continue;
+    iymsDiagnostics.eventMatched++;
+    const mbs=halfBothMbs(event);
+    if(mbs!==1&&mbs!==2)continue;
+    iymsDiagnostics.mbs12++;
+    fixtureCandidates.push(m);
+   }catch(_){ }
+  }
   const iymsCandidates=[];
   for(let i=0;i<fixtureCandidates.length;i++){
    const m=fixtureCandidates[i];
@@ -3241,7 +3254,7 @@ async function iymsBaslat(){
     let t=predictionCache.get(key);
     if(!t){t=predictFootball(m);predictionCache.set(key,t)}
     const scores=scoreMarketAlgorithm(m,t);
-    if(!scores||!Array.isArray(scores.pairDistribution)||!scores.pairDistribution.length)continue;
+    if(!scores||!Array.isArray(scores.pairDistribution)||!scores.pairDistribution.length){iymsDiagnostics.noPairDistribution++;continue;}
     const probs=Object.fromEntries(options.map(code=>[code,0]));
     for(const scenario of scores.pairDistribution){
      const parts=String(scenario.score||"").split(" / ");
@@ -3252,11 +3265,13 @@ async function iymsBaslat(){
      if(Object.prototype.hasOwnProperty.call(probs,code))probs[code]+=Number(scenario.prob||0)*100;
     }
     const total=Object.values(probs).reduce((sum,value)=>sum+value,0);
-    if(!total)continue;
+    if(!total){iymsDiagnostics.noValidScenarios++;continue;}
+    iymsDiagnostics.modelCalculated++;
     options.forEach(code=>probs[code]=probs[code]/total*100);
     const best=Math.max(...options.map(code=>probs[code]));
     iymsCandidates.push({match:m,probs,best,h:scores.samples?.home||0,a:scores.samples?.away||0,fallback:scores.source?.method||"Ortak skor modeli"});
-   }catch(matchError){console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
+    if(best>=50)iymsDiagnostics.over50++;
+   }catch(matchError){iymsDiagnostics.modelErrors++;console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
    if(i%8===7)await yieldUI();
   }
   const upcoming=iymsCandidates.filter(x=>x.best>=50);
@@ -3268,7 +3283,8 @@ async function iymsBaslat(){
   else futureHtml+=iymsCandidates.length?"MBS 1-2 maçları bulundu; ancak hiçbirinin ortak İY/MS senaryosu %50 eşiğine ulaşmadı.":"MBS 1-2 şartını sağlayan ve ortak skor modeliyle hesaplanabilen maç bulunamadı.";
   futureHtml+='<button id="iymsClear" class="secondary">↻ Filtreleri temizle</button></div><div id="iymsFutureList"></div>';
   const bestCandidate=iymsCandidates.length?Math.max(...iymsCandidates.map(x=>x.best)):null;
-  area.innerHTML=futureHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve ortak skor modelinde İY/MS olasılığı %50 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %50 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, ortak skor modeliyle hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Hesaplanabilir ortak skor senaryosu bulunamadı.":"En yüksek İY/MS senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %50 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
+  const diagnosticHtml=`<div class="panel small"><b>İY/MS aşama kontrolü</b><br>Gelen: ${iymsDiagnostics.incoming} · Tarih/saat uygun: ${iymsDiagnostics.upcoming} · Bülten eşleşen: ${iymsDiagnostics.eventMatched} · MBS 1-2: ${iymsDiagnostics.mbs12} · Ortak model: ${iymsDiagnostics.modelCalculated} · %50+: ${iymsDiagnostics.over50}<br><small>Ortak senaryo yok: ${iymsDiagnostics.noPairDistribution} · Geçerli skor senaryosu yok: ${iymsDiagnostics.noValidScenarios} · Hesaplama hatası: ${iymsDiagnostics.modelErrors}</small></div>`;
+  area.innerHTML=futureHtml+diagnosticHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve ortak skor modelinde İY/MS olasılığı %50 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %50 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, ortak skor modeliyle hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Hesaplanabilir ortak skor senaryosu bulunamadı.":"En yüksek İY/MS senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %50 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
   await yieldUI();
   try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
   function render(selected=[],selectedLeague="all"){

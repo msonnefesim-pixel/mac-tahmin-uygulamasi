@@ -1415,10 +1415,13 @@ function dailyScoreLoad(){
  request.then(external=>{
   if(token!==dailyScoreLoadToken)return;
   const merged=dailyScoreCollect(date,archived,[...(HISTORY||[]),...(external||[])]);
-  const emptyMessage=merged.length?"":DAILY_ESPN_CACHE.has(date)
-   ?dateText(date)+" için kaynaklarda tamamlanmış maç bulunamadı. Veri sağlayıcısının yeni sonuçları yayımlaması bekleniyor."
-   :"Dış sonuç kaynağına ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyebilirsin.";
+  const emptyMessage=merged.length?"":external?._incomplete
+   ?dateText(date)+" için bazı lig kaynakları yanıt vermedi ("+(external._totalFeeds-external._failedFeeds)+"/"+external._totalFeeds+" başarılı). Yeniden deneyerek eksik sonuçları tamamlayabilirsin."
+   :DAILY_ESPN_CACHE.has(date)
+    ?dateText(date)+" için kaynaklarda tamamlanmış maç bulunamadı. Veri sağlayıcısının yeni sonuçları yayımlaması bekleniyor."
+    :"Dış sonuç kaynağına ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyebilirsin.";
   dailyScoreRender(date,merged,status,area,emptyMessage);
+  if(external?._incomplete&&status&&merged.length)status.textContent=merged.length+" biten maç gösteriliyor · "+(external._totalFeeds-external._failedFeeds)+"/"+external._totalFeeds+" lig kaynağı yanıt verdi · Eksikleri tamamlamak için yenile.";
  });
 }
 

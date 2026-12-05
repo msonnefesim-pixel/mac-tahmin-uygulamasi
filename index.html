@@ -778,6 +778,7 @@ let iymsYuklendi=false, iymsLoading=false, couponBuildBusy=false, activeTabName=
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false;
 let liveFootballMatches=[];
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
+let iddaaBackgroundRefreshScheduled=false;
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
@@ -1220,6 +1221,7 @@ function predictionVisual(t,match){
 /* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
 /* V368: Skor Merkezi eşleştirme yükü asenkron gruplara bölündü. */
 /* V369: Son form gol ağırlıkları en yeni maçtan başlayacak şekilde düzeltildi. */
+/* V370: Büyük oran bülteni önce önbellekten açılır, sonra arka planda yenilenir. */
 /* V348: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
 const DAILY_SCORE_ARCHIVE_KEY="yapaycinDailyScorePredictionsV1";
 function dailyScoreRead(){try{const v=JSON.parse(localStorage.getItem(DAILY_SCORE_ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
@@ -3816,9 +3818,19 @@ async function iddaaBaslat(force=false){
  try{
   // Oran bülteni tarayıcıdan değil, GitHub Actions sunucusundan alınır.
   // Böylece iddaa.com CORS kısıtlaması telefon tarayıcısını etkilemez.
-  const response=await fetch("./iddaa.json?v="+(force?Date.now():"latest"),{cache:"no-store"});
-  if(!response.ok)throw new Error("Sunucu oran dosyası henüz hazır değil ("+response.status+"). Birkaç dakika sonra tekrar dene.");
-  const payload=await response.json();
+  let payload=null,loadedFromCache=false;
+  // Kayıtlı resmî bülteni önce aç; büyük dosyanın ağdan inmesini bekletme.
+  if(!force&&"caches" in window){
+   try{
+    const cached=await caches.match(new URL("./iddaa.json",location.href).href);
+    if(cached){payload=await cached.json();loadedFromCache=!!(payload&&Array.isArray(payload.events)&&payload.events.length)}
+   }catch(cacheError){console.warn("Kayıtlı oran bülteni okunamadı:",cacheError)}
+  }
+  if(!payload){
+   const response=await fetch("./iddaa.json?v="+(force?Date.now():"latest"),{cache:"no-store"});
+   if(!response.ok)throw new Error("Sunucu oran dosyası henüz hazır değil ("+response.status+"). Birkaç dakika sonra tekrar dene.");
+   payload=await response.json();
+  }
   iddaaSourceUpdatedAt=String(payload.updated_at||"");
   const events=Array.isArray(payload.events)?payload.events:[];
   const comps=Array.isArray(payload.competitions)?payload.competitions:[];
@@ -3847,6 +3859,11 @@ async function iddaaBaslat(force=false){
    }
   }).catch(err=>console.warn("Oran hareketleri arka plan hesabı:",err));
   const couponStatus=$("iddaaCouponStatus");if(couponStatus)couponStatus.innerHTML="<span class='good'>Piyasa verileri güncellendi.</span> · "+events.length+" kayıt · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
+  // Önbellekten hızlı açıldıysa güncel bülteni kısa süre sonra ağdan yenile.
+  if(loadedFromCache&&!force&&!iddaaBackgroundRefreshScheduled){
+   iddaaBackgroundRefreshScheduled=true;
+   setTimeout(()=>{iddaaBackgroundRefreshScheduled=false;if(!iddaaLoading)iddaaBaslat(true)},20000);
+  }
   if($("couponsBolumu")&&!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
   // Oran bülteni futbol listesini yeniden başlatmaz; maç kartlarının yüklenmesi kesilmez.
   if(activeTabName==="surprise")surprizAvcisiRender();

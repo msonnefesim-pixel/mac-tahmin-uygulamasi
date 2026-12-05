@@ -560,6 +560,13 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
  </div>
+ <h2>📊 Geçmiş Model Testi</h2>
+ <div class="panel">
+  <p>Son %25'lik ayrı test döneminde üç modeli karşılaştır. Hesaplama yalnızca test dönemini işler.</p>
+  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini hesapla</button>
+  <div id="analizDurum" class="small"></div>
+  <div id="donemAnalizleri"></div>
+ </div>
  <div class="home-section-heading">
   <div><span class="home-eyebrow">KİŞİSEL MAÇ LİSTEN</span><h2 class="home-section-title">Maçları keşfet</h2></div>
   <span class="home-heading-icon">⌕</span>
@@ -615,13 +622,6 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <div class="football-view-tabs" role="tablist" aria-label="Maç analiz görünümü"><button type="button" id="footballReliableTab" class="football-view-tab active" aria-selected="true" onclick="footballSwitchView('reliable')">⭐ En Güvenilir Tahminler</button><button type="button" id="footballAllTab" class="football-view-tab" aria-selected="false" onclick="footballSwitchView('all')">📊 Tüm Maç Analizleri</button></div>
   <div id="footballReliablePanel" class="football-reliable-panel"><div class="football-reliable-head"><strong>Ön elemeden geçen tahminler</strong><small id="reliableCount">Analizler hazırlanıyor…</small></div><p class="football-reliable-note">Yalnızca veri kalitesi ve model uyumu belirlenen eşikleri geçen maçlar gösterilir. Yeterli aday yoksa liste boş kalabilir.</p><div id="featuredMatches" class="featured-list"></div></div>
   <div id="footballAllPanel" class="hidden"><div id="macOzet" class="summary"></div><div id="maclar">Maçlar hazırlanıyor...</div></div>
- </div>
- <h2>Bağımsız Geçmiş Başarı Analizi</h2>
- <div class="panel">
-  <p>Analiz isteğe bağlı başlatılır. Her maç için yalnızca o maçtan önceki geçmiş veriler kullanılır.</p>
-  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini hesapla</button>
-  <div id="analizDurum" class="small"></div>
-  <div id="donemAnalizleri"></div>
  </div>
 </section>
 
@@ -3264,24 +3264,26 @@ function testResult(m,t){
 async function testleriHesapla(){
  if(analysisRunning)return;if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
  analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar test ediliyor...";
- const rows=HISTORY.filter(m=>m.date&&num(m.ft_home)&&num(m.ft_away)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const allRows=HISTORY.filter(m=>m.date&&num(m.ft_home)&&num(m.ft_away)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const holdoutStart=Math.floor(allRows.length*.75),rows=allRows.slice(holdoutStart);
+ if(!rows.length){analysisRunning=false;$("analizDurum").textContent="Bağımsız test için yeterli tamamlanmış maç bulunamadı.";return}
  const stats=new Map();
  const names=["1","X","2","3,5 Üst","6+ Gol","KG Var","İlk Yarı KG","İkinci Yarı KG"];
  names.forEach(n=>stats.set(n,[]));
- const holdoutStart=Math.floor(rows.length*.75),modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0}};
+ const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0}};
  let i=0;
  function batch(){
-  const end=Math.min(i+35,rows.length);
+  const end=Math.min(i+25,rows.length);
   for(;i<end;i++){
    const m=rows[i],t=predictFootball(m),results=testResult(m,t);if(!results)continue;
    results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
-   if(i>=holdoutStart&&t.baseProbabilities&&t.recentProbabilities&&t.ensembleProbabilities){
+   if(t.baseProbabilities&&t.recentProbabilities&&t.ensembleProbabilities){
     const actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
     ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2);modelScores[k].brier+=score;modelScores[k].n++;if(["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual)modelScores[k].correct++});
    }
   }
   $("analizDurum").textContent="İşleniyor: "+i+" / "+rows.length;
-  if(i<rows.length){setTimeout(batch,10);return}
+  if(i<rows.length){setTimeout(batch,0);return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   html+="</table><small>Bu karşılaştırma otomatik model değişikliği yapmaz; yeni modelin iyileşmesi önce test edilmelidir.</small></div><h3>Geçmiş başarı eşikleri</h3>";

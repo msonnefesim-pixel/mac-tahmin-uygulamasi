@@ -1257,6 +1257,7 @@ function predictionVisual(t,match){
  return "<div class='probability-visual'><div class='prob-group-title'>⚽ MAÇ SONUCU</div><div class='prob-three'>"+probabilityBar("1 · Ev sahibi",t.one,"result-home")+probabilityBar("X · Beraberlik",t.draw,"result-draw")+probabilityBar("2 · Deplasman",t.two,"result-away")+"</div><div class='prob-group-title'>🎯 GOL VE KARŞILIKLI GOL</div><div class='prob-market-grid'>"+probabilityBar("2,5 Üst",t.over25)+probabilityBar("3,5 Üst",t.over35)+probabilityBar("6+ Gol",t.six,"separate-market")+probabilityBar("KG Var",t.btts,"separate-market")+probabilityBar("KG Yok",bttsNo)+probabilityBar("İY 1,5 Üst",t.firstOver15)+probabilityBar("İlk Yarı KG",t.first)+probabilityBar("İkinci Yarı KG",t.second)+"</div><div class='probability-note'>Maç sonucu ve gol olasılıkları takım geçmişi, saha avantajı ve mevcut performans verileriyle hesaplanır. Yeterli veri yoksa ilgili olasılık gösterilmez. Kesin sonuç veya garanti değildir.</div></div>";
 }
 
+/* V377: Biten maç taraması, ESPN destekli daha geniş lig kapsamına çıkarıldı. */
 /* V376: Günlük sonuç kaynağı geçici hata verirse boş yanıt önbelleğe alınmaz; yenileme tekrar dener. */
 /* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
 /* V368: Skor Merkezi eşleştirme yükü asenkron gruplara bölündü. */
@@ -1290,7 +1291,7 @@ function scoreCenterSubTab(tab){
  predBtn.style.borderColor=showDaily?'#777':'#d4af37';
  dailyBtn.style.borderColor=showDaily?'#d4af37':'#777';
 }
-const DAILY_ESPN_LEAGUES={ENG_1:"eng.1",ENG_2:"eng.2",ENG_3:"eng.3",ESP_1:"esp.1",ESP_2:"esp.2",GER_1:"ger.1",GER_2:"ger.2",ITA_1:"ita.1",ITA_2:"ita.2",FRA_1:"fra.1",FRA_2:"fra.2",NED_1:"ned.1",NED_2:"ned.2",POR_1:"por.1",POR_2:"por.2",TUR_1:"tur.1",USA_1:"usa.1",SCO_1:"sco.1",BEL_1:"bel.1",BEL_2:"bel.2",GRE_1:"gre.1",AUT_1:"aut.1",SUI_1:"sui.1",DEN_1:"den.1",NOR_1:"nor.1",SWE_1:"swe.1",POL_1:"pol.1",UEFA_CHAMPIONS:"uefa.champions",UEFA_EUROPA:"uefa.europa",UEFA_CONFERENCE:"uefa.europa.conf"};
+const DAILY_ESPN_LEAGUES={ENG_1:"eng.1",ENG_2:"eng.2",ENG_3:"eng.3",ENG_4:"eng.4",ENG_5:"eng.5",ESP_1:"esp.1",ESP_2:"esp.2",GER_1:"ger.1",GER_2:"ger.2",GER_3:"ger.3",ITA_1:"ita.1",ITA_2:"ita.2",FRA_1:"fra.1",FRA_2:"fra.2",NED_1:"ned.1",NED_2:"ned.2",POR_1:"por.1",TUR_1:"tur.1",USA_1:"usa.1",USA_2:"usa.usl.2",SCO_1:"sco.1",SCO_2:"sco.2",SCO_3:"sco.3",SCO_4:"sco.4",BEL_1:"bel.1",BEL_2:"bel.2",GRE_1:"gre.1",GRE_2:"gre.2",AUT_1:"aut.1",SUI_1:"sui.1",DEN_1:"den.1",NOR_1:"nor.1",SWE_1:"swe.1",POL_1:"pol.1",BRA_1:"bra.1",BRA_2:"bra.2",ARG_1:"arg.1",ARG_2:"arg.2",MEX_1:"mex.1",MEX_2:"mex.2",JPN_1:"jpn.1",AUS_1:"aus.1",CHN_1:"chn.1",SAU_1:"ksa.1",COL_1:"col.1",CHI_1:"chi.1",RSA_1:"rsa.1",IND_1:"ind.1",BOL_1:"bol.1",UEFA_CHAMPIONS:"uefa.champions",UEFA_EUROPA:"uefa.europa",UEFA_CONFERENCE:"uefa.europa.conf"};
 const DAILY_ESPN_CACHE=new Map();
 function dailyEspnDate(value){
  const d=new Date(value);if(!Number.isFinite(d.getTime()))return "";

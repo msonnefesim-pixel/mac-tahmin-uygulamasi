@@ -3826,16 +3826,26 @@ function betTrendsRender(){
  if(!status||!summary||!area)return;
  if(!iddaaYuklendi){status.textContent=iddaaLoading?"Resmî maç bülteni yükleniyor...":"Resmî maç bülteni henüz yüklenmedi.";return;}
  const now=Date.now();
- const rows=IDDAA_EVENTS.map(e=>{
-  const rawTime=Number(e.d||0),kickoff=rawTime*(rawTime<1000000000000?1000:1);
-  if(!kickoff||kickoff<=now||!e.hn||!e.an)return null;
-  const markets=iddaaReadableMarkets(e).filter(m=>Array.isArray(m.o)&&m.o.some(o=>iddaaOdds(o)));
-  if(!markets.length)return null;
-  const unique=new Map();
-  markets.forEach(m=>{const title=iddaaMarketTitle(m);if(title&&!/özel bahis · türü belirtilmemiş|istatistik türü belirtilmemiş/i.test(title))unique.set(iddaaNorm(title),title)});
-  return {e,kickoff,markets:[...unique.values()],marketCount:unique.size};
- }).filter(Boolean);
- rows.sort((a,b)=>b.marketCount-a.marketCount||a.kickoff-b.kickoff);
+ const cacheKey=String(iddaaSourceUpdatedAt||iddaaUpdated)+"|"+Math.floor(now/60000);
+ let rows;
+ // Bahis Gündemi aynı bülten ve dakika içinde tekrar açıldığında
+ // bütün marketleri yeniden tarama; sıralı sonucu bellekte kullan.
+ if(betTrendsRender.cacheKey===cacheKey&&Array.isArray(betTrendsRender.cacheRows)){
+  rows=betTrendsRender.cacheRows;
+ }else{
+  rows=IDDAA_EVENTS.map(e=>{
+   const rawTime=Number(e.d||0),kickoff=rawTime*(rawTime<1000000000000?1000:1);
+   if(!kickoff||kickoff<=now||!e.hn||!e.an)return null;
+   const markets=iddaaReadableMarkets(e).filter(m=>Array.isArray(m.o)&&m.o.some(o=>iddaaOdds(o)));
+   if(!markets.length)return null;
+   const unique=new Map();
+   markets.forEach(m=>{const title=iddaaMarketTitle(m);if(title&&!/özel bahis · türü belirtilmemiş|istatistik türü belirtilmemiş/i.test(title))unique.set(iddaaNorm(title),title)});
+   return {e,kickoff,markets:[...unique.values()],marketCount:unique.size};
+  }).filter(Boolean);
+  rows.sort((a,b)=>b.marketCount-a.marketCount||a.kickoff-b.kickoff);
+  betTrendsRender.cacheKey=cacheKey;
+  betTrendsRender.cacheRows=rows;
+ }
  const shown=rows.slice(0,20);
  status.innerHTML="<span class=\"good\">Resmî Türkiye bülteni yüklendi.</span> · Son veri: "+(iddaaSourceUpdatedAt?new Date(iddaaSourceUpdatedAt).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):iddaaUpdated);
  summary.innerHTML="<div class=\"summary-item\"><span class=\"summary-number\">"+shown.length+"</span><span class=\"summary-label\">Gösterilen maç</span></div><div class=\"summary-item\"><span class=\"summary-number\">"+rows.length+"</span><span class=\"summary-label\">Uygun maç</span></div><div class=\"summary-item\"><span class=\"summary-number\">20</span><span class=\"summary-label\">Maç sınırı</span></div>";
@@ -3910,12 +3920,18 @@ async function iddaaBaslat(force=false){
   iddaaListele();
   if(activeTabName==="betTrends")betTrendsRender();
   status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+events.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
-  recordIddaaOddsMovement(events).then(movedMarkets=>{
-   if(iddaaSourceUpdatedAt===String(payload.updated_at||"")){
-    status.innerHTML="<span class='good'>Sunucu oran bülteni hazır.</span> · "+events.length+" etkinlik · Oran hareketi karşılaştırılan market: "+movedMarkets+" · Kaynak okuma: "+iddaaUpdated;
-    if(activeTabName==="iddaa")iddaaListele(false);
-   }
-  }).catch(err=>console.warn("Oran hareketleri arka plan hesabı:",err));
+  const calculateOddsMovement=()=>{
+   recordIddaaOddsMovement(events).then(movedMarkets=>{
+    if(iddaaSourceUpdatedAt===String(payload.updated_at||"")){
+     status.innerHTML="<span class='good'>Sunucu oran bülteni hazır.</span> · "+events.length+" etkinlik · Oran hareketi karşılaştırılan market: "+movedMarkets+" · Kaynak okuma: "+iddaaUpdated;
+     if(activeTabName==="iddaa")iddaaListele(false);
+    }
+   }).catch(err=>console.warn("Oran hareketleri arka plan hesabı:",err));
+  };
+  // Büyük oran geçmişi taramasını ilk ekran çiziminden ayır; boşta kalan
+  // zamanda çalıştırarak düşük RAM'li telefonlarda sekme geçişini rahatlat.
+  if("requestIdleCallback" in window)requestIdleCallback(calculateOddsMovement,{timeout:5000});
+  else setTimeout(calculateOddsMovement,1800);
   const couponStatus=$("iddaaCouponStatus");if(couponStatus)couponStatus.innerHTML="<span class='good'>Piyasa verileri güncellendi.</span> · "+events.length+" kayıt · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   // Önbellekten hızlı açıldıysa güncel bülteni kısa süre sonra ağdan yenile.
   if(loadedFromCache&&!force&&!iddaaBackgroundRefreshScheduled){
@@ -4317,7 +4333,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=372",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=374",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

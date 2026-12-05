@@ -2300,6 +2300,9 @@ function footballCalendarToggle(value){
 function tahminFiltresiSec(value){
  const select=$("filtre");if(!select)return;select.value=value;
  document.querySelectorAll(".prediction-chip").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter===value));
+ // Tahmin filtreleri maç listesini değiştirir; liste ayrı panelde olduğu için
+ // seçim yapıldığında kullanıcıyı otomatik olarak o panele geçir.
+ footballSwitchView("all");
  listele();
 }
 function listele(){

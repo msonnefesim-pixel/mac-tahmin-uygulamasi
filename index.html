@@ -1217,6 +1217,7 @@ function predictionVisual(t,match){
 }
 
 /* V366: Günlük biten maçlarda yerel + dış kaynak sonuçları birlikte yüklenir. */
+/* V368: Skor Merkezi eşleştirme yükü asenkron gruplara bölündü. */
 /* V348: Günlük skor tahminleri maç başlamadan bir kez arşivlenir. */
 const DAILY_SCORE_ARCHIVE_KEY="yapaycinDailyScorePredictionsV1";
 function dailyScoreRead(){try{const v=JSON.parse(localStorage.getItem(DAILY_SCORE_ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
@@ -1407,7 +1408,9 @@ function scoreCenterPopulateLeagueFilter(){
  }
  if([...leagueFilter.options].some(o=>o.value===current))leagueFilter.value=current;
 }
-function scoreCenterRender(){
+let scoreCenterRenderToken=0;
+async function scoreCenterRender(){
+ const renderToken=++scoreCenterRenderToken;
  const area=$("scoreCenterMatches"),status=$("scoreCenterStatus");
  if(!area)return;
  scoreCenterPopulateLeagueFilter();
@@ -1433,7 +1436,19 @@ function scoreCenterRender(){
  });
  rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||"")));
  const fixtureCount=rows.length;
- rows=rows.filter(m=>iddaaFixtureHasScoreOdds(m));
+ // Resmî skor oranı eşleştirmesi yüzlerce etkinliği tarayabilir.
+ // Telefon arayüzünü kilitlememek için küçük gruplar halinde kontrol et.
+ const eligibleRows=[];
+ for(let i=0;i<rows.length;i++){
+  if(iddaaFixtureHasScoreOdds(rows[i]))eligibleRows.push(rows[i]);
+  if(i%8===7){
+   if(renderToken!==scoreCenterRenderToken||activeTabName!=="scoreCenter")return;
+   if(status)status.textContent="Resmî skor oranları eşleştiriliyor: "+Math.min(i+1,rows.length)+" / "+rows.length+" maç";
+   await footballYield();
+  }
+ }
+ if(renderToken!==scoreCenterRenderToken||activeTabName!=="scoreCenter")return;
+ rows=eligibleRows;
  const total=rows.length,shown=rows.slice(0,scoreCenterVisibleLimit);
  if(status)status.textContent=total+" maç · Türkiye resmî skor oranı açık · "+dateText(chosenDate)+" · "+(selectedLeague==="all"?"Bütün ligler":selectedLeague);
  if(!shown.length){area.innerHTML="<div class='panel'>"+(fixtureCount?"Seçili maçlar arasında Türkiye resmî bülteninde kesin skor oranı doğrulanmış karşılaşma yok. Oranı bulunmayan maçlar gösterilmedi.":"Seçili tarih ve liglerde yaklaşan maç bulunamadı.")+"</div>";return}
@@ -3445,6 +3460,9 @@ function iddaaFindEventForFixture(f){
  const date=iddaaFixtureDateKey(f),home=iddaaTeamKey(f.home),away=iddaaTeamKey(f.away);
  const cacheKey=[date,home,away,String(f.time||"")].join("|");
  if(IDDAA_MATCH_CACHE.has(cacheKey))return IDDAA_MATCH_CACHE.get(cacheKey);
+ // Önce tam tarih + takım adı eşleşmesini O(1) indeksinden bul; bulanık aramayı yalnızca gerekirse çalıştır.
+ const exact=IDDAA_INDEX.get(iddaaEventKey(date,home,away));
+ if(exact){IDDAA_MATCH_CACHE.set(cacheKey,exact);return exact}
  const ts=iddaaFixtureTimestamp(f),near=[-1,0,1].flatMap(n=>IDDAA_BY_DATE.get(iddaaShiftDate(date,n))||[]);
  const event=iddaaBestMatch("fixture",date,home,away,ts,near,iddaaDateKey,e=>e.hn,e=>e.an,iddaaEventTimestamp);
  IDDAA_MATCH_CACHE.set(cacheKey,event||null);return event||null;

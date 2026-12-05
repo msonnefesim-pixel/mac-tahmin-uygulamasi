@@ -1,4 +1,4 @@
-const CACHE_NAME = "yapaycin-mac-analiz-v369";
+const CACHE_NAME = "yapaycin-mac-analiz-v370";
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
@@ -6,7 +6,25 @@ self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async()=>{
+    const keys=await caches.keys(),current=await caches.open(CACHE_NAME);
+    // Yeni sürüme geçerken büyük veri dosyalarının eski önbelleğini koru.
+    for(const key of keys){
+      if(key===CACHE_NAME)continue;
+      try{
+        const old=await caches.open(key);
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json"]){
+          const request=new Request(new URL(path,self.registration.scope).href);
+          if(!await current.match(request)){
+            const response=await old.match(request);
+            if(response)await current.put(request,response);
+          }
+        }
+      }catch(error){console.warn("Önbellek aktarımı:",error)}
+    }
+    await Promise.all((await caches.keys()).filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
@@ -48,16 +66,21 @@ self.addEventListener("fetch", event => {
   }
 
   if (url.pathname.endsWith("/iddaa.json")) {
-    event.respondWith(fetch(event.request, { cache: "no-store" }).then(async response => {
-      if (response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(new Request(url.origin + url.pathname), response.clone());
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const baseRequest=new Request(url.origin+url.pathname);
+      const cached=await cache.match(baseRequest);
+      if(cached){
+        // Önce kayıtlı bülteni döndür; ağ güncellemesi kullanıcıyı bekletmesin.
+        event.waitUntil(fetch(event.request,{cache:"no-store"}).then(async response=>{
+          if(response.ok)await cache.put(baseRequest,response.clone());
+        }).catch(()=>{}));
+        return cached;
       }
+      const response=await fetch(event.request,{cache:"no-store"});
+      if(response.ok)await cache.put(baseRequest,response.clone());
       return response;
-    }).catch(async () => {
-      const cache = await caches.open(CACHE_NAME);
-      return (await cache.match(new Request(url.origin + url.pathname))) || Response.error();
-    }));
+    })());
     return;
   }
 

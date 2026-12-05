@@ -3265,8 +3265,11 @@ async function testleriHesapla(){
  if(analysisRunning)return;if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
  analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar test ediliyor...";
  const allRows=HISTORY.filter(m=>m.date&&num(m.ft_home)&&num(m.ft_away)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
- const holdoutStart=Math.floor(allRows.length*.75),rows=allRows.slice(holdoutStart);
- if(!rows.length){analysisRunning=false;$("analizDurum").textContent="Bağımsız test için yeterli tamamlanmış maç bulunamadı.";return}
+ const holdoutStart=Math.floor(allRows.length*.75),holdoutRows=allRows.slice(holdoutStart);
+ const evaluated=holdoutRows.map(m=>({m,t:predictFootball(m)}));
+ const rows=evaluated.filter(x=>x.t?.baseProbabilities&&x.t?.recentProbabilities&&x.t?.ensembleProbabilities);
+ const excluded=holdoutRows.length-rows.length;
+ if(!rows.length){analysisRunning=false;$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı.";return}
  const stats=new Map();
  const names=["1","X","2","3,5 Üst","6+ Gol","KG Var","İlk Yarı KG","İkinci Yarı KG"];
  names.forEach(n=>stats.set(n,[]));
@@ -3275,7 +3278,7 @@ async function testleriHesapla(){
  function batch(){
   const end=Math.min(i+25,rows.length);
   for(;i<end;i++){
-   const m=rows[i],t=predictFootball(m),results=testResult(m,t);if(!results)continue;
+   const {m,t}=rows[i],results=testResult(m,t);if(!results)continue;
    results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
    if(t.baseProbabilities&&t.recentProbabilities&&t.ensembleProbabilities){
     const actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
@@ -3286,7 +3289,7 @@ async function testleriHesapla(){
   if(i<rows.length){setTimeout(batch,0);return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
-  html+="</table><small>Bu karşılaştırma otomatik model değişikliği yapmaz; yeni modelin iyileşmesi önce test edilmelidir.</small></div><h3>Geçmiş başarı eşikleri</h3>";
+  html+="</table><small>Üç model ve başarı eşikleri aynı "+rows.length+" maçlık örneklemde karşılaştırıldı. Yeterli model geçmişi olmayan "+excluded+" maç dışarıda bırakıldı. Bu karşılaştırma otomatik model değişikliği yapmaz.</small></div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:name==="İlk Yarı KG"?[30,40,50,60,70]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;

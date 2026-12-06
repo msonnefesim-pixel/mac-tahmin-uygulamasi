@@ -529,6 +529,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
+   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
  </aside>
 </div>
 
@@ -705,7 +706,18 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  </div>
 </section>
 
-<section id="iddaaBolumu" class="hidden">
+<section id="sixPlusBolumu" class="hidden">
+  <h2>⚽ +6 GOL ANALİZİ</h2>
+  <div class="panel">
+   <p>Önümüzdeki 7 gündeki maçlar, takım ve lig geçmişi kullanılarak 6 ve üzeri toplam gol ihtimaline göre sıralanır. Yalnızca yeterli geçmiş verisi bulunan maçlar gösterilir.</p>
+   <button type="button" class="secondary" onclick="sixPlusRender()">↻ Listeyi yeniden hesapla</button>
+   <div id="sixPlusStatus" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
+   <div id="sixPlusMatches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
+   <p class="small">Gösterilen yüzde model tahminidir; doğrulanmış başarı oranı veya garanti değildir. Geçmişte 6+ gol görülmesi, gelecek maçta da olacağı anlamına gelmez.</p>
+  </div>
+ </section>
+
+ <section id="iddaaBolumu" class="hidden">
  <h2>💹 PİYASA VERİLERİ</h2>
  <div class="panel">
   <div class="analysis-box" style="border:2px solid #d4af37;background:rgba(212,175,55,.10);margin-bottom:12px;padding:12px">
@@ -2900,7 +2912,8 @@ const SECTION_GUIDES={
  success:{title:"ⓘ Başarı · Terimler",html:"<p><b>Gerçekleşen:</b> Tahmin edilen koşulun maç sonucunda olup olmadığıdır.</p><p><b>Başarı oranı:</b> Değerlendirilebilen tahminlerde doğru çıkanların yüzdesidir.</p><p><b>Değerlendirilen maç:</b> Sonucu belli olan ve tahmini kontrol edilebilen maçtır. Az maçta oran yanıltıcı olabilir.</p>"},
  iddaa:{title:"ⓘ Piyasa Verileri · Terimler",html:"<p><b>Bahis oranı:</b> İlgili seçeneğe sunulan katsayıdır.</p><p><b>Ham piyasa olasılığı:</b> 1 ÷ oran × 100 formülüyle bulunan, marjı içeren yüzdedir.</p><p><b>Marj:</b> Aynı marketteki ham olasılıkların toplamının %100'ü aşan kısmıdır. <b>Marjsız piyasa olasılığı</b>, bu pay çıkarılarak normalize edilir.</p><p><b>YaPaYCiN model olasılığı:</b> Takım verilerinden bağımsız hesaplanan model tahminidir. Her markette mevcut olmayabilir.</p><p><b>Fark:</b> Model olasılığı ile marjsız piyasa olasılığı arasındaki yüzde puan farkıdır.</p>"},
  scoreCenter:{title:"ⓘ Özel Skor Merkezi · Terimler",html:"<p><b>Maç sonu skoru:</b> 90 dakika ve uzatma dakikaları sonunda oluşabilecek skor tahminidir.</p><p><b>İlk yarı skoru:</b> Devre arasındaki skor için ayrı hesaplamadır.</p><p><b>İY/MS skor eşleşmesi:</b> İlk yarı skoru ile maç sonu skorunun birlikte tahminidir.</p><p><b>Örneklem:</b> Modelin kullandığı geçmiş maç kayıtlarının sayısıdır. Az örneklem daha fazla belirsizlik doğurur.</p>"},
- surprise:{title:"ⓘ Sürpriz Avcısı · Terimler",html:"<p><b>Sürpriz adayı:</b> Piyasa veya model verilerinde daha düşük ihtimalli görünen alternatif sonuçtur.</p><p><b>Model-piyasa farkı:</b> Model tahmini ile marjsız piyasa olasılığı arasındaki farktır; tek başına değerli bahis veya kazanç anlamına gelmez.</p><p><b>Veri kalitesi:</b> Geçmiş maç sayısı ve verinin tutarlılığına göre değerlendirilir. Veri zayıfsa sonuç daha belirsizdir.</p>"}
+ sixPlus:{title:"ⓘ +6 Gol Analizi · Terimler",html:"<p><b>+6 gol:</b> Maçta toplam en az 6 gol olmasıdır.</p><p><b>Model olasılığı:</b> Takımların geçmiş gol üretimi ve lig ortalamalarından hesaplanan tahmindir; garanti veya doğrulanmış başarı oranı değildir.</p><p><b>Geçmiş sıklık:</b> Takımların son 10 lig maçında toplam 6 veya daha fazla gol çıkan karşılaşmalarının oranıdır.</p>"},
+  surprise:{title:"ⓘ Sürpriz Avcısı · Terimler",html:"<p><b>Sürpriz adayı:</b> Piyasa veya model verilerinde daha düşük ihtimalli görünen alternatif sonuçtur.</p><p><b>Model-piyasa farkı:</b> Model tahmini ile marjsız piyasa olasılığı arasındaki farktır; tek başına değerli bahis veya kazanç anlamına gelmez.</p><p><b>Veri kalitesi:</b> Geçmiş maç sayısı ve verinin tutarlılığına göre değerlendirilir. Veri zayıfsa sonuç daha belirsizdir.</p>"}
 };
 function sectionGuideUpdate(name){
  const guide=SECTION_GUIDES[name]||SECTION_GUIDES.futbol;
@@ -2923,7 +2936,7 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
@@ -2953,6 +2966,7 @@ function sekmeAc(name){
   if(name==="nba"&&!nbaYuklendi&&!nbaLoading)nbaBaslat();
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
   if(name==="periodAnalysis")testleriHesapla();
+   if(name==="sixPlus")sixPlusRender();
   if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
  },0);
  });
@@ -2963,6 +2977,28 @@ let sporTotoData=null;
 let sporTotoRenderedData=null;
 let sporTotoPicks={};
 let sporTotoLoading=false;
+/* +6 GOL ANALİZİ · Yalnızca yaklaşan fikstür ve geçmiş gol verisi */
+function sixPlusRender(){
+ const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
+ if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
+ const start=today(),end=dateAdd(start,7),fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10);return d>=start&&d<=end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)}).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time)));
+ const picks=[];
+ for(let i=0;i<fixtures.length;i++){
+  const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
+  if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
+  if(!t||t.fallbackModel||t.quality==="Sınırlı"||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
+  const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
+  const sixCount=rows=>rows.filter(x=>num(x.ft_home)&&num(x.ft_away)&&Number(x.ft_home)+Number(x.ft_away)>=6).length;
+  const sampleCount=homeRows.length+awayRows.length,historyCount=sixCount(homeRows)+sixCount(awayRows);
+  if(sampleCount<10)continue;
+  picks.push({m,t,historyCount,sampleCount,historyRate:historyCount/sampleCount});
+ }
+ picks.sort((a,b)=>b.t.six-a.t.six||b.historyRate-a.historyRate);
+ const shown=picks.slice(0,20);
+ status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" yeterli verili aday · En fazla 20 maç gösterilir.";
+ if(!shown.length){area.innerHTML="<div class='panel'>Bu 7 günlük aralıkta yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
+ area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>Son lig maçlarında 6+ gol: "+x.historyCount+"/"+x.sampleCount+" (%"+(x.historyRate*100).toFixed(1)+") · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
+}
 function sporTotoEsc(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function sporTotoIlkMacBasladi(data){
  const matches=Array.isArray(data?.matches)?data.matches.slice():[];

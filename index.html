@@ -3314,7 +3314,9 @@ async function testleriHesapla(force=false){
  const stats=new Map(),names=["1","X","2","3,5 Üst","6+ Gol","KG Var","İlk Yarı KG","İkinci Yarı KG"];
  names.forEach(n=>stats.set(n,[]));
  const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0},adaptive:{brier:0,correct:0,n:0}};
- let i=0,eligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null;
+ let i=0,eligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null,calibrationSampleCount=0,calibrationCached=false;
+  const calibrationCacheKey="yapaycinPeriodCalibrationV1";
+  try{const savedCalibration=JSON.parse(localStorage.getItem(calibrationCacheKey)||"null");if(savedCalibration&&savedCalibration.fingerprint===cacheFingerprint&&savedCalibration.completed===true){calibrationIndex=calibrationRows.length;calibrationSampleCount=Number(savedCalibration.count)||0;adaptiveWeights=savedCalibration.weights||null;calibrationCached=true}}catch(e){}
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
  function calibrateBatch(){
@@ -3327,6 +3329,7 @@ async function testleriHesapla(force=false){
   }
   $("analizDurum").textContent="Ağırlık kalibrasyonu: "+calibrationIndex+" / "+calibrationRows.length+" maç";
   if(calibrationIndex<calibrationRows.length){setTimeout(calibrateBatch,0);return}
+  calibrationSampleCount=calibrationData.length;
   if(calibrationData.length>=100){
    let bestScore=Infinity,best=null;
    for(let a=0;a<=10;a++)for(let b=0;b<=10-a;b++){
@@ -3340,6 +3343,7 @@ async function testleriHesapla(force=false){
    }
    adaptiveWeights=best;
   }
+  try{localStorage.setItem(calibrationCacheKey,JSON.stringify({fingerprint:cacheFingerprint,completed:true,count:calibrationSampleCount,weights:adaptiveWeights}))}catch(e){console.warn("Kalibrasyon cihazda saklanamadı:",e)}
   setTimeout(batch,0);
  }
  function batch(){
@@ -3359,13 +3363,13 @@ async function testleriHesapla(force=false){
    ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2),correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores[k].brier+=score;modelScores[k].n++;modelScores[k].correct+=correct;leagueStat[k].brier+=score;leagueStat[k].correct+=correct});
    if(adaptiveWeights&&t.blendedProbabilities){const w=[adaptiveWeights.blended,adaptiveWeights.base,adaptiveWeights.recent],models=[t.blendedProbabilities,t.baseProbabilities,t.recentProbabilities],p={one:0,draw:0,two:0};models.forEach((x,k)=>{p.one+=x.one*w[k];p.draw+=x.draw*w[k];p.two+=x.two*w[k]});const score=(p.one-(actual==="one"?1:0))**2+(p.draw-(actual==="draw"?1:0))**2+(p.two-(actual==="two"?1:0))**2,correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores.adaptive.brier+=score;modelScores.adaptive.n++;modelScores.adaptive.correct+=correct}
   }
-  $("analizDurum").textContent="Kör test: "+i+" / "+holdoutRows.length+" maç · Kalibrasyon tamamlandı: "+calibrationIndex+" / "+calibrationRows.length+" maç";
+  $("analizDurum").textContent="Kör test: "+i+" / "+holdoutRows.length+" maç · Kalibrasyon: "+calibrationSampleCount+" uygun maç"+(calibrationCached?" (önceden hesaplandı)":"");
   if(i<holdoutRows.length){setTimeout(batch,0);return}
   if(!eligible){$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Mevcut birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   if(adaptiveWeights){const x=modelScores.adaptive;html+="<tr><td>Bağımsız ayarlı model</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
-  html+="</table><small>Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationData.length+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
+  html+="</table><small>Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
   const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
   html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
   reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
@@ -3388,13 +3392,14 @@ async function testleriHesapla(force=false){
   try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
   $("analizDurum").textContent="Analiz tamamlandı ve bu cihazda saklandı. Sonraki açılışta aynı veri için yeniden hesaplanmaz.";analysisRunning=false;
  }
- setTimeout(calibrateBatch,10);
+ setTimeout(calibrationCached?batch:calibrateBatch,10);
 }
 
 /* V388: Ağırlıklar orta dönem kalibrasyonunda öğrenilir, son dönem kör testte değerlendirilir; canlı tahmin motoru değiştirilmez. */
 /* V389: Dönem analizi sonucu geçmiş veri parmak iziyle cihazda saklanır; aynı veri tekrar hesaplanmaz. */
 /* V390: Geçmiş Model Testi ana ekrandan Gelişmiş Analizler içinde ayrı bölüme taşındı. */
 /* V391: Dönem testinde kalibrasyon ve kör test sayaçları ayrı ve açık gösterilir. */
+/* V392: Kalibrasyon sonucu geçmiş veri parmak iziyle ayrıca saklanır; tekrar testte aynı ilk dönem yeniden taranmaz. */
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;

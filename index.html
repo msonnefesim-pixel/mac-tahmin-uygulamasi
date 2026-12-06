@@ -3359,7 +3359,7 @@ async function testleriHesapla(force=false){
    ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2),correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores[k].brier+=score;modelScores[k].n++;modelScores[k].correct+=correct;leagueStat[k].brier+=score;leagueStat[k].correct+=correct});
    if(adaptiveWeights&&t.blendedProbabilities){const w=[adaptiveWeights.blended,adaptiveWeights.base,adaptiveWeights.recent],models=[t.blendedProbabilities,t.baseProbabilities,t.recentProbabilities],p={one:0,draw:0,two:0};models.forEach((x,k)=>{p.one+=x.one*w[k];p.draw+=x.draw*w[k];p.two+=x.two*w[k]});const score=(p.one-(actual==="one"?1:0))**2+(p.draw-(actual==="draw"?1:0))**2+(p.two-(actual==="two"?1:0))**2,correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores.adaptive.brier+=score;modelScores.adaptive.n++;modelScores.adaptive.correct+=correct}
   }
-  $("analizDurum").textContent="İşleniyor: "+i+" / "+holdoutRows.length+" maç";
+  $("analizDurum").textContent="Kör test: "+i+" / "+holdoutRows.length+" maç · Kalibrasyon tamamlandı: "+calibrationIndex+" / "+calibrationRows.length+" maç";
   if(i<holdoutRows.length){setTimeout(batch,0);return}
   if(!eligible){$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
@@ -3394,6 +3394,7 @@ async function testleriHesapla(force=false){
 /* V388: Ağırlıklar orta dönem kalibrasyonunda öğrenilir, son dönem kör testte değerlendirilir; canlı tahmin motoru değiştirilmez. */
 /* V389: Dönem analizi sonucu geçmiş veri parmak iziyle cihazda saklanır; aynı veri tekrar hesaplanmaz. */
 /* V390: Geçmiş Model Testi ana ekrandan Gelişmiş Analizler içinde ayrı bölüme taşındı. */
+/* V391: Dönem testinde kalibrasyon ve kör test sayaçları ayrı ve açık gösterilir. */
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;

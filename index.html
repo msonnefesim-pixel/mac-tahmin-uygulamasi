@@ -837,7 +837,7 @@ function countryInfo(m){
  if(countries[code])return {flag:countries[code][0],name:countries[code][1]};
  const idAliases={"JAPAN":"JPN","NORWAY":"NOR","COLOMBIA":"COL","BOLIVIA":"BOL","UNITED-STATES":"USA","UNITED_STATES":"USA","UNITEDSTATES":"USA"};
  if(idAliases[code]&&countries[idAliases[code]])return {flag:countries[idAliases[code]][0],name:countries[idAliases[code]][1]};
- const rawCountry=String(m.country||m.country_name||m.area||m.region||"").trim();
+ const rawCountry=String(m.country||m.country_name||m.country_code||m.countryCode||m.area||m.region||m.nation||m.nation_name||"").trim();
  if(rawCountry){
   const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya"};
   const name=aliases[rawCountry]||rawCountry;
@@ -3285,9 +3285,10 @@ async function testleriHesapla(){
    if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;continue}
    eligible++;
    const leagueKey=leagueKeyOf(m);
-   if(!leagueStats.has(leagueKey))leagueStats.set(leagueKey,{label:leagueView(m),n:0,base:{brier:0,correct:0},recent:{brier:0,correct:0},ensemble:{brier:0,correct:0}});
-   const leagueStat=leagueStats.get(leagueKey);leagueStat.n++;
+   if(!leagueStats.has(leagueKey))leagueStats.set(leagueKey,{label:leagueView(m),n:0,leagueId:String(m.league_id||""),league:String(m.league||""),country:String(m.country||""),countryName:String(m.country_name||""),countryCode:String(m.country_code||m.countryCode||""),area:String(m.area||""),region:String(m.region||""),nation:String(m.nation||m.nation_name||""),base:{brier:0,correct:0},recent:{brier:0,correct:0},ensemble:{brier:0,correct:0}});
+   const leagueStat=leagueStats.get(leagueKey);
    const results=testResult(m,t);if(!results)continue;
+   leagueStat.n++;
    results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
    const actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
    ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2),correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores[k].brier+=score;modelScores[k].n++;modelScores[k].correct+=correct;leagueStat[k].brier+=score;leagueStat[k].correct+=correct});
@@ -3302,7 +3303,14 @@ async function testleriHesapla(){
   html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
   reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
   if(!reliableLeagues.length)html+="<tr><td colspan='8'>30 veya daha fazla test maçı bulunan lig yok.</td></tr>";
-  html+="</table><small>Toplam "+leagueRows.length+" lig grubu bulundu; "+reliableLeagues.length+" lig güvenilir karşılaştırma eşiğini geçti, "+smallLeagues+" ligde örneklem 30 maçın altında kaldı. Yeterli veri olmayan ligler başarı sıralamasına alınmadı.</small></div><h3>Geçmiş başarı eşikleri</h3>";
+  html+="</table><small>Toplam "+leagueRows.length+" lig grubu bulundu; "+reliableLeagues.length+" lig güvenilir karşılaştırma eşiğini geçti, "+smallLeagues+" ligde örneklem 30 maçın altında kaldı. Yeterli veri olmayan ligler başarı sıralamasına alınmadı.</small>";
+  const unknownLeagues=leagueRows.filter(x=>x.label.includes("Uluslararası / Diğer")||x.label.includes("Lig adı doğrulanamadı"));
+  if(unknownLeagues.length){
+   html+="<h3>🔎 Eşleşmeyen lig kayıtları · ham kaynak alanları</h3><small>Bu liste yalnızca ülke/lig etiketi eşleşmeyen grupları gösterir. Alanlar, kaynağın gönderdiği gerçek değerlerdir; tahmin edilerek ülke atanmaz.</small><table><tr><th>Test</th><th>Lig ID</th><th>Lig adı</th><th>Ülke</th><th>Ülke kodu</th><th>Alan / Bölge</th><th>Ulus</th></tr>";
+   unknownLeagues.forEach(x=>{html+="<tr><td>"+x.n+"</td><td>"+liveEsc(x.leagueId||"—")+"</td><td>"+liveEsc(x.league||"—")+"</td><td>"+liveEsc(x.country||x.countryName||"—")+"</td><td>"+liveEsc(x.countryCode||"—")+"</td><td>"+liveEsc([x.area,x.region].filter(Boolean).join(" / ")||"—")+"</td><td>"+liveEsc(x.nation||"—")+"</td></tr>"});
+   html+="</table>";
+  }
+  html+="</div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:name==="İlk Yarı KG"?[30,40,50,60,70]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;

@@ -715,6 +715,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    <label class="small" for="sixPlusDate" style="display:block;font-weight:700;margin:10px 0 5px">📅 Maç tarihi</label>
    <input id="sixPlusDate" type="date" onchange="sixPlusRender()" style="width:100%;min-height:44px;margin-bottom:8px">
    <button type="button" class="secondary" onclick="sixPlusRender()">↻ Seçili tarihi yenile</button>
+   <div id="sixPlusMarketTabs" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-market-view="all" onclick="sixPlusSetMarketView('all')">📊 Tüm potansiyeller</button><button type="button" class="secondary" data-market-view="open" onclick="sixPlusSetMarketView('open')">💹 Oranı açık</button></div>
+   <div id="sixPlusMarketStatus" class="small" aria-live="polite">Resmî +6 oranları kontrol edilecek...</div>
+   <button type="button" class="secondary" onclick="sixPlusRefreshOdds()">↻ Resmî oranları yeniden kontrol et</button>
    <div id="sixPlusViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView('sixPlus','picks')">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView('sixPlus','wins')">🏆 Tutanlar (<span id="sixPlusWinsCount">0</span>)</button></div>
    <div id="sixPlusStatus" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
    <div id="sixPlusMatches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
@@ -3076,11 +3079,27 @@ function goalArchiveRenderWins(type,area){
  area.innerHTML=html;
 }
 
-/* +6 GOL ANALİZİ · Yalnızca yaklaşan fikstür ve geçmiş gol verisi */
+/* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
+let sixPlusMarketView="all",sixPlusOddsAttempted=false;
+function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}
+function sixPlusRefreshOdds(){if(iddaaLoading)return;sixPlusOddsAttempted=true;iddaaBaslat(true);}
+function sixPlusMarketInfo(fixture){
+ if(!IDDAA_EVENTS.length)return {state:"unknown"};
+ const event=iddaaFindEventForFixture(fixture);
+ if(!event)return {state:"not-listed"};
+ const market=iddaaMarket(event,2,4);
+ if(!market||!Array.isArray(market.o))return {state:"closed"};
+ const aliases=["6+","6 +","6+ Gol","6 ve üzeri","6 veya daha fazla"];
+ const keys=aliases.map(iddaaNorm);
+ const selection=market.o.find(o=>keys.includes(iddaaNorm(o&&(o.n||o.name||o.no)||""))&&iddaaOdds(o));
+ return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
+}
+function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all";sixPlusRender();}
 function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
+ sixPlusEnsureOdds();
  const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(let i=0;i<fixtures.length;i++){

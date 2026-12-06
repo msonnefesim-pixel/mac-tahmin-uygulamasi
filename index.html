@@ -563,7 +563,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <h2>📊 Geçmiş Model Testi</h2>
  <div class="panel">
   <p>Son %25'lik ayrı test döneminde üç modeli karşılaştır. Hesaplama yalnızca test dönemini işler.</p>
-  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini hesapla</button>
+  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini aç / hesapla</button><button class="secondary" onclick="testleriHesapla(true)">♻ Veriler aynı olsa da yeniden hesapla</button>
   <div id="analizDurum" class="small"></div>
   <div id="donemAnalizleri"></div>
  </div>
@@ -3281,11 +3281,29 @@ function testResult(m,t){
   ["İkinci Yarı KG",num(m.ht_home)&&num(m.ht_away)?t.second:null,num(m.ht_home)&&num(m.ht_away)?Number(m.ft_home)>Number(m.ht_home)&&Number(m.ft_away)>Number(m.ht_away):null]
  ];
 }
-async function testleriHesapla(){
+async function testleriHesapla(force=false){
  if(analysisRunning)return;
  if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
- analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar hazırlanıyor...";
  const allRows=HISTORY.filter(m=>m.date&&num(m.ft_home)&&num(m.ft_away)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ // Aynı geçmiş veri ve aynı analiz sürümünde sonucu cihazdan aç; 16 bin maçı tekrar hesaplama.
+ let hash=2166136261;
+ for(const m of allRows){
+  const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
+  for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
+ }
+ const cacheFingerprint="v389-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV1";
+ if(!force){
+  try{
+   const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
+   if(saved&&saved.fingerprint===cacheFingerprint&&saved.html){
+    $("donemAnalizleri").innerHTML=saved.html;
+    $("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Geçmiş veri aynı";
+    return;
+   }
+  }catch(e){}
+ }
+ analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar hazırlanıyor...";
+
  const holdoutStart=Math.floor(allRows.length*.75),holdoutRows=allRows.slice(holdoutStart),calibrationRows=allRows.slice(Math.floor(allRows.length*.50),holdoutStart);
  const stats=new Map(),names=["1","X","2","3,5 Üst","6+ Gol","KG Var","İlk Yarı KG","İkinci Yarı KG"];
  names.forEach(n=>stats.set(n,[]));
@@ -3360,12 +3378,15 @@ async function testleriHesapla(){
    thresholds.forEach(th=>{const a=arr.filter(x=>x.p>=th/100),ok=a.filter(x=>x.ok).length;html+=`<tr><td>%${th}</td><td>${a.length}</td><td>${ok}</td><td>${success(a.length,ok)}</td></tr>`});
    html+="</table></div>";
   });
-  $("donemAnalizleri").innerHTML=html;$("analizDurum").textContent="Analiz tamamlandı. Bu sonuçlar geçmiş veri kapsamıyla sınırlıdır.";analysisRunning=false;
+  $("donemAnalizleri").innerHTML=html;
+  try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
+  $("analizDurum").textContent="Analiz tamamlandı ve bu cihazda saklandı. Sonraki açılışta aynı veri için yeniden hesaplanmaz.";analysisRunning=false;
  }
  setTimeout(calibrateBatch,10);
 }
 
 /* V388: Ağırlıklar orta dönem kalibrasyonunda öğrenilir, son dönem kör testte değerlendirilir; canlı tahmin motoru değiştirilmez. */
+/* V389: Dönem analizi sonucu geçmiş veri parmak iziyle cihazda saklanır; aynı veri tekrar hesaplanmaz. */
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;

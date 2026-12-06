@@ -3103,11 +3103,24 @@ function sixPlusRender(){
  }
  picks.sort((a,b)=>b.rankScore-a.rankScore||b.t.six-a.t.six||b.historyRate-a.historyRate);
  const shown=picks.slice(0,30);
+ const marketRows=shown.map(x=>({...x,market:sixPlusMarketInfo(x.m)}));
+ const openRows=marketRows.filter(x=>x.market.state==="open");
  goalArchiveSave("sixPlus",shown.map(x=>({m:x.m,probability:x.t.six})));goalArchiveUpdateTabs("sixPlus");
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
+ const marketStatus=$("sixPlusMarketStatus"),marketTabs=$("sixPlusMarketTabs");
+ if(marketTabs)marketTabs.querySelectorAll("button").forEach(b=>{const active=b.dataset.marketView===sixPlusMarketView;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
+ if(marketStatus){
+  if(!IDDAA_EVENTS.length)marketStatus.textContent="Resmî bülten henüz yüklenmedi. +6 oran kontrolü tamamlanınca liste otomatik güncellenecek.";
+  else marketStatus.textContent="İstatistiksel aday: "+shown.length+" · Resmî bültende +6 oranı açık: "+openRows.length+" · Oranı doğrulanmayan maçlar oynanabilir listesine alınmaz.";
+ }
  status.textContent=selectedDate+" · "+fixtures.length+" maç incelendi · "+picks.length+" yeterli verili aday · En fazla 30 maç gösterilir.";
  if(!shown.length){area.innerHTML="<div class='panel'>"+selectedDate+" tarihinde yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
- area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>6+ geçmişi · Ev: "+x.homeSix+"/"+x.homeSampleCount+" ("+(x.homeVenueUsed?"iç saha":"son lig maçları")+") · Dep: "+x.awaySix+"/"+x.awaySampleCount+" ("+(x.awayVenueUsed?"deplasman":"son lig maçları")+") · Birleşik: %"+(x.historyRate*100).toFixed(1)+"</div><div class='small'>Ev/deplasman model örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
+ const visible=sixPlusMarketView==="open"?openRows:marketRows;
+ if(!visible.length){
+  area.innerHTML="<div class='panel'>"+(sixPlusMarketView==="open"?(IDDAA_EVENTS.length?"Bu adaylar arasında resmî bültende oranı doğrulanmış açık +6 seçeneği bulunamadı. İstatistiksel potansiyeller diğer sekmede duruyor.":"Resmî bülten yüklenmeden oran açık/kapalı kararı verilemez."):"Gösterilecek aday bulunamadı.")+"</div>";
+  return;
+ }
+ area.innerHTML=visible.map((x,i)=>{const m=x.m,t=x.t,marketLabel=x.market.state==="open"?"💹 ORAN AÇIK · "+x.market.odd.toFixed(2):x.market.state==="unknown"?"⏳ ORAN KONTROLÜ BEKLENİYOR":x.market.state==="not-listed"?"BÜLTENDE MAÇ EŞLEŞMEDİ":"PİYASADA +6 ORANI YOK";const marketColor=x.market.state==="open"?"#7ee081":"#f5c400";return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small' style='margin-top:5px;color:"+marketColor+";font-weight:800'>"+marketLabel+"</div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>6+ geçmişi · Ev: "+x.homeSix+"/"+x.homeSampleCount+" ("+(x.homeVenueUsed?"iç saha":"son lig maçları")+") · Dep: "+x.awaySix+"/"+x.awaySampleCount+" ("+(x.awayVenueUsed?"deplasman":"son lig maçları")+") · Birleşik: %"+(x.historyRate*100).toFixed(1)+"</div><div class='small'>Ev/deplasman model örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
 /* V396 · İlk yarı 1,5 üst ve maç 3,5 üst aday listeleri */
 function goalListRender(type){
@@ -4354,6 +4367,7 @@ async function iddaaBaslat(force=false){
   if(activeTabName==="iyms"){const area=$("iymsMaclar");if(area)area.innerHTML="<div class='panel'>Resmî maç bülteni yüklenemediği için MBS ve ortak İY/MS senaryosu doğrulanamadı. Daha sonra yeniden dene.</div>";}
  }finally{
   iddaaLoading=false;
+  if(activeTabName==="sixPlus")sixPlusRender();
   const footballOddsButton=$("footballOddsRefresh");
   if(footballOddsButton){footballOddsButton.disabled=false;footballOddsButton.textContent="💹 Piyasa Verilerini Yenile"}
  }

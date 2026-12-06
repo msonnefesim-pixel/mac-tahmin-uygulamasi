@@ -3271,15 +3271,14 @@ async function testleriHesapla(){
  names.forEach(n=>stats.set(n,[]));
  const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0}};
  let i=0,eligible=0,excluded=0;
- const leagueStats=new Map(),leagueExcluded=new Map();
+ const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
- const countLeagueExcluded=m=>{const key=leagueKeyOf(m);leagueExcluded.set(key,(leagueExcluded.get(key)||0)+1)};
  function batch(){
   const end=Math.min(i+5,holdoutRows.length);
   for(;i<end;i++){
    const m=holdoutRows[i];let t;
-   try{t=predictFootball(m)}catch(_){excluded++;countLeagueExcluded(m);continue}
-   if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;countLeagueExcluded(m);continue}
+   try{t=predictFootball(m)}catch(_){excluded++;continue}
+   if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;continue}
    eligible++;
    const leagueKey=leagueKeyOf(m);
    if(!leagueStats.has(leagueKey))leagueStats.set(leagueKey,{label:leagueView(m),n:0,base:{brier:0,correct:0},recent:{brier:0,correct:0},ensemble:{brier:0,correct:0}});

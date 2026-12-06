@@ -528,6 +528,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
  </aside>
 </div>
 
@@ -559,13 +560,6 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   </div>
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
- </div>
- <h2>📊 Geçmiş Model Testi</h2>
- <div class="panel">
-  <p>Son %25'lik ayrı test döneminde üç modeli karşılaştır. Hesaplama yalnızca test dönemini işler.</p>
-  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini aç / hesapla</button><button class="secondary" onclick="testleriHesapla(true)">♻ Veriler aynı olsa da yeniden hesapla</button>
-  <div id="analizDurum" class="small"></div>
-  <div id="donemAnalizleri"></div>
  </div>
  <div class="home-section-heading">
   <div><span class="home-eyebrow">KİŞİSEL MAÇ LİSTEN</span><h2 class="home-section-title">Maçları keşfet</h2></div>
@@ -697,6 +691,17 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
     <div id="dailyScoreResults"></div>
    </div>
   </div>
+ </div>
+</section>
+
+<section id="periodAnalysisBolumu" class="hidden">
+ <h2>📊 GEÇMİŞ MODEL TESTİ</h2>
+ <div class="panel">
+  <p>Modelleri ayrı dönem doğrulamasıyla karşılaştır. Aynı geçmiş veri için kayıtlı sonuç açılır; yalnızca veri değişirse veya elle istersen yeniden hesaplanır.</p>
+  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini aç / hesapla</button>
+  <button class="secondary" onclick="testleriHesapla(true)">♻ Veriler aynı olsa da yeniden hesapla</button>
+  <div id="analizDurum" class="small"></div>
+  <div id="donemAnalizleri"></div>
  </div>
 </section>
 
@@ -2918,7 +2923,7 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
@@ -2947,6 +2952,7 @@ function sekmeAc(name){
   if(name==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(name==="nba"&&!nbaYuklendi&&!nbaLoading)nbaBaslat();
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
+  if(name==="periodAnalysis")testleriHesapla();
   if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
  },0);
  });
@@ -3387,6 +3393,7 @@ async function testleriHesapla(force=false){
 
 /* V388: Ağırlıklar orta dönem kalibrasyonunda öğrenilir, son dönem kör testte değerlendirilir; canlı tahmin motoru değiştirilmez. */
 /* V389: Dönem analizi sonucu geçmiş veri parmak iziyle cihazda saklanır; aynı veri tekrar hesaplanmaz. */
+/* V390: Geçmiş Model Testi ana ekrandan Gelişmiş Analizler içinde ayrı bölüme taşındı. */
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;

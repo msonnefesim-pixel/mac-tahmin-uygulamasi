@@ -4906,7 +4906,7 @@ function footballHeadToHeadHtml(home,away,date){
  if(!indexed){indexed=HISTORY.filter(m=>{const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);return mh&&ma&&[mh,ma].sort().join("|")===key&&num(m.ft_home)&&num(m.ft_away)});h2hHistoryIndex.set(key,indexed)}
  const unique=new Map();
  for(const m of [...supplied,...indexed]){
-  if(!m||!validHeadToHeadDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;
+  if(!m||isIsraeliLeagueMatch(m)||!validHeadToHeadDate(m.date,cutoff)||!num(m.ft_home)||!num(m.ft_away))continue;
   const rowKey=String(m.date).slice(0,10)+"|"+iddaaNorm(m.home)+"|"+iddaaNorm(m.away);
   if(!unique.has(rowKey))unique.set(rowKey,m);
  }

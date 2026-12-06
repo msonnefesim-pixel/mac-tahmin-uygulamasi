@@ -2994,8 +2994,8 @@ function sixPlusRender(){
   picks.push({m,t,historyCount,sampleCount,historyRate:historyCount/sampleCount});
  }
  picks.sort((a,b)=>b.t.six-a.t.six||b.historyRate-a.historyRate);
- const shown=picks.slice(0,20);
- status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" yeterli verili aday · En fazla 20 maç gösterilir.";
+ const shown=picks.slice(0,30);
+ status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" yeterli verili aday · En fazla 30 maç gösterilir.";
  if(!shown.length){area.innerHTML="<div class='panel'>Bu 7 günlük aralıkta yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
  area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>Son lig maçlarında 6+ gol: "+x.historyCount+"/"+x.sampleCount+" (%"+(x.historyRate*100).toFixed(1)+") · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }

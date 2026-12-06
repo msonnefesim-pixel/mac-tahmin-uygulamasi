@@ -712,7 +712,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <h2>⚽ +6 GOL ANALİZİ</h2>
   <div class="panel">
    <p>Önümüzdeki 7 gündeki maçlar, takım ve lig geçmişi kullanılarak 6 ve üzeri toplam gol ihtimaline göre sıralanır. Yalnızca yeterli geçmiş verisi bulunan maçlar gösterilir.</p>
-   <button type="button" class="secondary" onclick="sixPlusRender()">↻ Listeyi yeniden hesapla</button>
+   <label class="small" for="sixPlusDate" style="display:block;font-weight:700;margin:10px 0 5px">📅 Maç tarihi</label>
+   <input id="sixPlusDate" type="date" onchange="sixPlusRender()" style="width:100%;min-height:44px;margin-bottom:8px">
+   <button type="button" class="secondary" onclick="sixPlusRender()">↻ Seçili tarihi yenile</button>
    <div id="sixPlusStatus" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
    <div id="sixPlusMatches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
    <p class="small">Gösterilen yüzde model tahminidir; doğrulanmış başarı oranı veya garanti değildir. Geçmişte 6+ gol görülmesi, gelecek maçta da olacağı anlamına gelmez.</p>
@@ -723,7 +725,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <h2>⏱️ İLK YARI 1,5 ÜST ANALİZİ</h2>
   <div class="panel">
    <p>Önümüzdeki 7 gündeki maçlar, doğrulanmış ilk yarı sonuçları ve takım geçmişiyle değerlendirilir. Yalnızca yeterli devre verisi bulunan güçlü adaylar gösterilir.</p>
-   <button type="button" class="secondary" onclick="goalListRender('firstHalf15')">↻ Listeyi yeniden hesapla</button>
+   <label class="small" for="firstHalf15Date" style="display:block;font-weight:700;margin:10px 0 5px">📅 Maç tarihi</label>
+   <input id="firstHalf15Date" type="date" onchange="goalListRender('firstHalf15')" style="width:100%;min-height:44px;margin-bottom:8px">
+   <button type="button" class="secondary" onclick="goalListRender('firstHalf15')">↻ Seçili tarihi yenile</button>
    <div id="firstHalf15Status" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
    <div id="firstHalf15Matches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
    <p class="small">En fazla 10 maç gösterilir. Yeterli aday yoksa liste daha kısa kalır. Yüzdeler model tahminidir, garanti değildir.</p>
@@ -734,7 +738,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <h2>⚽ 3,5 ÜST ANALİZİ</h2>
   <div class="panel">
    <p>Önümüzdeki 7 gündeki maçlar, takım ve lig geçmişine dayalı toplam gol modeliyle değerlendirilir. Yalnızca yeterli verisi bulunan güçlü adaylar gösterilir.</p>
-   <button type="button" class="secondary" onclick="goalListRender('over35')">↻ Listeyi yeniden hesapla</button>
+   <label class="small" for="over35Date" style="display:block;font-weight:700;margin:10px 0 5px">📅 Maç tarihi</label>
+   <input id="over35Date" type="date" onchange="goalListRender('over35')" style="width:100%;min-height:44px;margin-bottom:8px">
+   <button type="button" class="secondary" onclick="goalListRender('over35')">↻ Seçili tarihi yenile</button>
    <div id="over35Status" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
    <div id="over35Matches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
    <p class="small">En fazla 20 maç gösterilir. Yeterli aday yoksa liste daha kısa kalır. Yüzdeler model tahminidir, garanti değildir.</p>
@@ -3006,7 +3012,7 @@ let sporTotoLoading=false;
 function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
- const start=today(),end=dateAdd(start,7),fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10);return d>=start&&d<=end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)}).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time)));
+ const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(let i=0;i<fixtures.length;i++){
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
@@ -3020,8 +3026,8 @@ function sixPlusRender(){
  }
  picks.sort((a,b)=>b.t.six-a.t.six||b.historyRate-a.historyRate);
  const shown=picks.slice(0,30);
- status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" yeterli verili aday · En fazla 30 maç gösterilir.";
- if(!shown.length){area.innerHTML="<div class='panel'>Bu 7 günlük aralıkta yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
+ status.textContent=selectedDate+" · "+fixtures.length+" maç incelendi · "+picks.length+" yeterli verili aday · En fazla 30 maç gösterilir.";
+ if(!shown.length){area.innerHTML="<div class='panel'>"+selectedDate+" tarihinde yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
  area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>Son lig maçlarında 6+ gol: "+x.historyCount+"/"+x.sampleCount+" (%"+(x.historyRate*100).toFixed(1)+") · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
 /* V396 · İlk yarı 1,5 üst ve maç 3,5 üst aday listeleri */
@@ -3033,8 +3039,8 @@ function goalListRender(type){
  const cfg=configs[type];if(!cfg)return;
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
- const start=today(),end=dateAdd(start,7);
- const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10);return d>=start&&d<=end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)}).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time)));
+ const dateInput=$(type==="firstHalf15"?"firstHalf15Date":"over35Date");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
+ const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(const m of fixtures){
   const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
@@ -3047,8 +3053,8 @@ function goalListRender(type){
  }
  picks.sort((a,b)=>b.probability-a.probability);
  const shown=picks.slice(0,cfg.limit);
- status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" yeterli verili aday · En fazla "+cfg.limit+" maç gösterilir.";
- if(!shown.length){area.innerHTML="<div class='panel'>Bu 7 günlük aralıkta yeterli geçmiş veriye ve model eşiğine sahip "+cfg.label+" adayı bulunamadı. Listeyi doldurmak için zayıf maç eklenmedi.</div>";return}
+ status.textContent=selectedDate+" · "+fixtures.length+" maç incelendi · "+picks.length+" yeterli verili aday · En fazla "+cfg.limit+" maç gösterilir.";
+ if(!shown.length){area.innerHTML="<div class='panel'>"+selectedDate+" tarihinde yeterli geçmiş veriye ve model eşiğine sahip "+cfg.label+" adayı bulunamadı. Listeyi doldurmak için zayıf maç eklenmedi.</div>";return}
  area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(x.probability*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>"+cfg.label+" model olasılığı · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+(cfg.needHalf?" · İlk yarı örneklemi: "+t.firstHalfSamples:"")+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
 function sporTotoEsc(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}

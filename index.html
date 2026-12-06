@@ -829,14 +829,30 @@ const countries={
  KOR:["🇰🇷","Güney Kore"],CHN:["🇨🇳","Çin"],AUS:["🇦🇺","Avustralya"],NZL:["🇳🇿","Yeni Zelanda"],
  IND:["🇮🇳","Hindistan"],IDN:["🇮🇩","Endonezya"],THA:["🇹🇭","Tayland"],MAS:["🇲🇾","Malezya"],
  KSA:["🇸🇦","Suudi Arabistan"],UAE:["🇦🇪","BAE"],QAT:["🇶🇦","Katar"],IRN:["🇮🇷","İran"],
- EGY:["🇪🇬","Mısır"],MAR:["🇲🇦","Fas"],TUN:["🇹🇳","Tunus"],RSA:["🇿🇦","Güney Afrika"]
+ EGY:["🇪🇬","Mısır"],MAR:["🇲🇦","Fas"],TUN:["🇹🇳","Tunus"],RSA:["🇿🇦","Güney Afrika"],
+ KAZ:["🇰🇿","Kazakistan"],MKD:["🇲🇰","Kuzey Makedonya"],HKG:["🇭🇰","Hong Kong"],
+ LVA:["🇱🇻","Letonya"],LTU:["🇱🇹","Litvanya"],TCD:["🇹🇩","Çad"],BHR:["🇧🇭","Bahreyn"],
+ SYR:["🇸🇾","Suriye"],JOR:["🇯🇴","Ürdün"],GRD:["🇬🇩","Grenada"],LBY:["🇱🇾","Libya"],
+ RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"]
 };
 function countryInfo(m){
  const raw=String(m.league_id||"").trim().toUpperCase();
  const code=raw.split(/[_.:\/-]/)[0];
- if(countries[code])return {flag:countries[code][0],name:countries[code][1]};
- const idAliases={"JAPAN":"JPN","NORWAY":"NOR","COLOMBIA":"COL","BOLIVIA":"BOL","UNITED-STATES":"USA","UNITED_STATES":"USA","UNITEDSTATES":"USA"};
- if(idAliases[code]&&countries[idAliases[code]])return {flag:countries[idAliases[code]][0],name:countries[idAliases[code]][1]};
+ const prefixAliases={IRE:"IRL",SAU:"KSA"};
+ const archiveAliases={
+  JAPAN:"JPN",NORWAY:"NOR",COLOMBIA:"COL",BOLIVIA:"BOL",UNITED_STATES:"USA",CHILE:"CHI",POLAND:"POL",
+  TURKEY:"TUR",SPAIN:"ESP",EGYPT:"EGY",CZECH_REPUBLIC:"CZE",NETHERLANDS:"NED",ITALY:"ITA",SWITZERLAND:"SUI",
+  BELGIUM:"BEL",SAUDI_ARABIA:"KSA",DENMARK:"DEN",ENGLAND:"ENG",BULGARIA:"BUL",SLOVENIA:"SVN",MEXICO:"MEX",
+  AUSTRIA:"AUT",INDONESIA:"IDN",RUSSIA:"RUS",SLOVAKIA:"SVK",KOREA_REPUBLIC:"KOR",SCOTLAND:"SCO",ROMANIA:"ROU",
+  ARGENTINA:"ARG",GREECE:"GRE",CROATIA:"CRO",SOUTH_AFRICA:"RSA",GERMANY:"GER",FRANCE:"FRA",PORTUGAL:"POR",
+  HUNGARY:"HUN",ISRAEL:"ISR",UKRAINE:"UKR",CYPRUS:"CYP",CHAD:"TCD",LATVIA:"LVA",MACEDONIA_FYR:"MKD",
+  LITHUANIA:"LTU",ECUADOR:"ECU",IRELAND_REPUBLIC:"IRL",URUGUAY:"URU",THAILAND:"THA",SWEDEN:"SWE",WALES:"WAL",
+  MOROCCO:"MAR",BAHRAIN:"BHR",SYRIA:"SYR",JORDAN:"JOR",SERBIA:"SRB",GRENADA:"GRD",LIBYA:"LBY",AUSTRALIA:"AUS",
+  AZERBAIJAN:"AZE",QATAR:"QAT",RWANDA:"RWA",HONG_KONG:"HKG",MALAYSIA:"MAS",KUWAIT:"KWT"
+ };
+ const archiveCode=raw.startsWith("ARCHIVE_")?archiveAliases[raw.slice(8)]:null;
+ const resolved=prefixAliases[code]||archiveCode||code;
+ if(countries[resolved])return {flag:countries[resolved][0],name:countries[resolved][1]};
  const rawCountry=String(m.country||m.country_name||m.country_code||m.countryCode||m.area||m.region||m.nation||m.nation_name||"").trim();
  if(rawCountry){
   const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya"};

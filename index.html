@@ -711,7 +711,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 <section id="sixPlusBolumu" class="hidden">
   <h2>⚽ +6 GOL ANALİZİ</h2>
   <div class="panel">
-   <p>Önümüzdeki 7 gündeki maçlar, takım ve lig geçmişi kullanılarak 6 ve üzeri toplam gol ihtimaline göre sıralanır. Yalnızca yeterli geçmiş verisi bulunan maçlar gösterilir.</p>
+   <p>Seçilen tarihteki maçlar, takım ve lig geçmişi kullanılarak değerlendirilir. Sıralama göstergesi model olasılığını (%70) ve iç saha/deplasman 6+ geçmişini (%30) birlikte dikkate alır; gösterilen model yüzdesi değiştirilmez.</p>
    <label class="small" for="sixPlusDate" style="display:block;font-weight:700;margin:10px 0 5px">📅 Maç tarihi</label>
    <input id="sixPlusDate" type="date" onchange="sixPlusRender()" style="width:100%;min-height:44px;margin-bottom:8px">
    <button type="button" class="secondary" onclick="sixPlusRender()">↻ Seçili tarihi yenile</button>
@@ -3019,16 +3019,24 @@ function sixPlusRender(){
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.quality==="Sınırlı"||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
-  const sixCount=rows=>rows.filter(x=>num(x.ft_home)&&num(x.ft_away)&&Number(x.ft_home)+Number(x.ft_away)>=6).length;
-  const sampleCount=homeRows.length+awayRows.length,historyCount=sixCount(homeRows)+sixCount(awayRows);
-  if(sampleCount<10)continue;
-  picks.push({m,t,historyCount,sampleCount,historyRate:historyCount/sampleCount});
+  const validRows=rows=>rows.filter(x=>Number.isFinite(Number(x.ft_home))&&Number.isFinite(Number(x.ft_away))&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);
+  const homeAll=validRows(homeRows),awayAll=validRows(awayRows);
+  const homeVenue=homeAll.filter(x=>sameTeamName(x.home,m.home)),awayVenue=awayAll.filter(x=>!sameTeamName(x.home,m.away));
+  const homeVenueUsed=homeVenue.length>=3,awayVenueUsed=awayVenue.length>=3;
+  const homeSample=homeVenueUsed?homeVenue:homeAll,awaySample=awayVenueUsed?awayVenue:awayAll;
+  if(homeSample.length<4||awaySample.length<4)continue;
+  const sixCount=rows=>rows.filter(x=>Number(x.ft_home)+Number(x.ft_away)>=6).length;
+  const homeSix=sixCount(homeSample),awaySix=sixCount(awaySample);
+  const homeRate=homeSix/homeSample.length,awayRate=awaySix/awaySample.length;
+  const historyRate=(homeRate+awayRate)/2,sampleCount=homeSample.length+awaySample.length;
+  const rankScore=t.six*.70+historyRate*.30;
+  picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore});
  }
- picks.sort((a,b)=>b.t.six-a.t.six||b.historyRate-a.historyRate);
+ picks.sort((a,b)=>b.rankScore-a.rankScore||b.t.six-a.t.six||b.historyRate-a.historyRate);
  const shown=picks.slice(0,30);
  status.textContent=selectedDate+" · "+fixtures.length+" maç incelendi · "+picks.length+" yeterli verili aday · En fazla 30 maç gösterilir.";
  if(!shown.length){area.innerHTML="<div class='panel'>"+selectedDate+" tarihinde yeterli geçmiş veriye ve model eşiğine sahip +6 gol adayı bulunamadı. Eşik düşürülerek zayıf maç eklenmedi.</div>";return}
- area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>Son lig maçlarında 6+ gol: "+x.historyCount+"/"+x.sampleCount+" (%"+(x.historyRate*100).toFixed(1)+") · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
+ area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>6+ geçmişi · Ev: "+x.homeSix+"/"+x.homeSampleCount+" ("+(x.homeVenueUsed?"iç saha":"son lig maçları")+") · Dep: "+x.awaySix+"/"+x.awaySampleCount+" ("+(x.awayVenueUsed?"deplasman":"son lig maçları")+") · Birleşik: %"+(x.historyRate*100).toFixed(1)+"</div><div class='small'>Ev/deplasman model örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
 /* V396 · İlk yarı 1,5 üst ve maç 3,5 üst aday listeleri */
 function goalListRender(type){

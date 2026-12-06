@@ -3116,7 +3116,7 @@ function sixPlusRender(){
  for(let i=0;i<fixtures.length;i++){
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
-  if(!t||t.fallbackModel||t.quality==="Sınırlı"||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
+  if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
   const validRows=rows=>rows.filter(x=>x.ft_home!==null&&x.ft_home!==undefined&&x.ft_home!==""&&x.ft_away!==null&&x.ft_away!==undefined&&x.ft_away!==""&&Number.isFinite(Number(x.ft_home))&&Number.isFinite(Number(x.ft_away))&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);
   const homeAll=validRows(homeRows),awayAll=validRows(awayRows);
@@ -3168,7 +3168,7 @@ function goalListRender(type){
  for(const m of fixtures){
   const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
-  if(!t||t.fallbackModel||t.quality==="Sınırlı"||t.homeSamples<5||t.awaySamples<5)continue;
+  if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5)continue;
   const probability=t[cfg.field];
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;

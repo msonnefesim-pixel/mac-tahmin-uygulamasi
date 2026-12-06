@@ -3019,7 +3019,7 @@ function sixPlusRender(){
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.quality==="Sınırlı"||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
-  const validRows=rows=>rows.filter(x=>Number.isFinite(Number(x.ft_home))&&Number.isFinite(Number(x.ft_away))&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);
+  const validRows=rows=>rows.filter(x=>x.ft_home!==null&&x.ft_home!==undefined&&x.ft_home!==""&&x.ft_away!==null&&x.ft_away!==undefined&&x.ft_away!==""&&Number.isFinite(Number(x.ft_home))&&Number.isFinite(Number(x.ft_away))&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);
   const homeAll=validRows(homeRows),awayAll=validRows(awayRows);
   const homeVenue=homeAll.filter(x=>sameTeamName(x.home,m.home)),awayVenue=awayAll.filter(x=>!sameTeamName(x.home,m.away));
   const homeVenueUsed=homeVenue.length>=3,awayVenueUsed=awayVenue.length>=3;

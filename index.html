@@ -835,6 +835,8 @@ function countryInfo(m){
  const raw=String(m.league_id||"").trim().toUpperCase();
  const code=raw.split(/[_.:\/-]/)[0];
  if(countries[code])return {flag:countries[code][0],name:countries[code][1]};
+ const idAliases={"JAPAN":"JPN","NORWAY":"NOR","COLOMBIA":"COL","BOLIVIA":"BOL","UNITED-STATES":"USA","UNITED_STATES":"USA","UNITEDSTATES":"USA"};
+ if(idAliases[code]&&countries[idAliases[code]])return {flag:countries[idAliases[code]][0],name:countries[idAliases[code]][1]};
  const rawCountry=String(m.country||m.country_name||m.area||m.region||"").trim();
  if(rawCountry){
   const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya"};
@@ -846,7 +848,9 @@ function countryInfo(m){
 }
 function leagueTR(s){
  const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A"};
- return map[s]||s||"Diğer";
+ const raw=String(s||"").trim(),countryOnly=new Set(["japan","norway","colombia","bolivia","united-states","united_states","united states"]);
+ if(countryOnly.has(raw.toLowerCase()))return "Lig adı doğrulanamadı";
+ return map[raw]||raw||"Diğer";
 }
 function leagueView(m){const c=countryInfo(m);return c.flag+" "+c.name+" · "+leagueTR(m.league)}
 function matchFiltersToggle(){const box=$("matchFilters"),btn=$("matchFiltersToggle");if(!box||!btn)return;const opening=box.classList.contains("hidden");box.classList.toggle("hidden",!opening);btn.setAttribute("aria-expanded",String(opening));btn.textContent=opening?"☰ Maç Takvimi Filtrelerini Gizle ▲":"☰ Maç Takvimi Filtrelerini Göster ▼";}
@@ -3295,9 +3299,9 @@ async function testleriHesapla(){
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   html+="</table><small>Üç model ve başarı eşikleri aynı "+eligible+" maçlık örneklemde karşılaştırıldı. Yeterli model geçmişi olmayan "+excluded+" maç dışarıda bırakıldı. Bu karşılaştırma otomatik model değişikliği yapmaz.</small></div>";
   const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
-  html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th></tr>";
-  reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td></tr>"});
-  if(!reliableLeagues.length)html+="<tr><td colspan='7'>30 veya daha fazla test maçı bulunan lig yok.</td></tr>";
+  html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
+  reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
+  if(!reliableLeagues.length)html+="<tr><td colspan='8'>30 veya daha fazla test maçı bulunan lig yok.</td></tr>";
   html+="</table><small>Toplam "+leagueRows.length+" lig grubu bulundu; "+reliableLeagues.length+" lig güvenilir karşılaştırma eşiğini geçti, "+smallLeagues+" ligde örneklem 30 maçın altında kaldı. Yeterli veri olmayan ligler başarı sıralamasına alınmadı.</small></div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:name==="İlk Yarı KG"?[30,40,50,60,70]:[30,40,50,60,70];

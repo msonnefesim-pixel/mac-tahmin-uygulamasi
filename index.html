@@ -888,6 +888,17 @@ const countries={
  SYR:["🇸🇾","Suriye"],JOR:["🇯🇴","Ürdün"],GRD:["🇬🇩","Grenada"],LBY:["🇱🇾","Libya"],
  RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"]
 };
+/* V401 · Yalnızca İsrail yerel liglerini filtrele; Avrupa kupalarındaki İsrail takımlarını dışlama */
+function isIsraeliLeagueMatch(m){
+ if(!m||typeof m!=="object")return false;
+ const countryFields=[m.country,m.country_name,m.country_code,m.countryCode,m.area,m.region,m.nation,m.nation_name,m.league_country,m.league_country_name,m.competition_country];
+ const isIsrael=v=>{const x=String(v??"").trim().toLocaleLowerCase("en").replace(/ı/g,"i");return x==="israel"||x==="israil"||x==="isr"||x==="il"||x==="state of israel"||x==="ישראל";};
+ if(countryFields.some(isIsrael))return true;
+ const lid=String(m.league_id??m.leagueId??"").trim().toUpperCase();
+ if(lid==="ISR"||lid.startsWith("ISR_")||lid.startsWith("ISR-")||lid.startsWith("ISR:")||lid==="ARCHIVE_ISRAEL")return true;
+ const leagueText=[m.league,m.league_name,m.competition,m.competition_name].filter(Boolean).join(" ").toLocaleLowerCase("en").replace(/ı/g,"i");
+ return /(^|[\s·|,(/-])israel([\s·|,)/-]|$)/i.test(leagueText)||/israeli (premier|national|league|division)/i.test(leagueText);
+}
 function countryInfo(m){
  const raw=String(m.league_id||"").trim().toUpperCase();
  const code=raw.split(/[_.:\/-]/)[0];
@@ -2690,7 +2701,7 @@ async function baslat(force=false){
    finally{clearTimeout(timeout)}
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
-  FIXTURES=data.fixtures;HISTORY=data.history;H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;
+  FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;
   $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
   predictionCache.clear();
   $("durum").textContent="Maç takvimi hazırlanıyor...";await footballYield();
@@ -4336,10 +4347,12 @@ async function iddaaBaslat(force=false){
   iddaaSourceUpdatedAt=String(payload.updated_at||"");
   const events=Array.isArray(payload.events)?payload.events:[];
   const comps=Array.isArray(payload.competitions)?payload.competitions:[];
+  const israeliCompetitionIds=new Set(comps.filter(c=>isIsraeliLeagueMatch(c)).map(c=>String(c.i??c.cid??c.id??"")));
+  const filteredEvents=events.filter(e=>!isIsraeliLeagueMatch(e)&&!israeliCompetitionIds.has(String(e.ci??"")));
   if(payload.updated_at)iddaaUpdated=new Date(payload.updated_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-  if(!events.length)throw new Error("Bültende okunabilir etkinlik bulunamadı.");
+  if(!filteredEvents.length)throw new Error("Bültende okunabilir etkinlik bulunamadı.");
   // Maç listesini önce hazırla ve ekrana bas; ağır oran hareketi taraması arkada sürsün.
-  IDDAA_EVENTS=events;IDDAA_INDEX=new Map();IDDAA_BY_DATE=new Map();IDDAA_MATCH_CACHE=new Map();IDDAA_COMPETITIONS=new Map();
+  IDDAA_EVENTS=filteredEvents;IDDAA_INDEX=new Map();IDDAA_BY_DATE=new Map();IDDAA_MATCH_CACHE=new Map();IDDAA_COMPETITIONS=new Map();
   comps.forEach(c=>{if(c)IDDAA_COMPETITIONS.set(String(c.i??c.cid??c.id),c);if(c&&c.cid)IDDAA_COMPETITIONS.set(String(c.cid),c)});
   for(let i=0;i<IDDAA_EVENTS.length;i++){
    const e=IDDAA_EVENTS[i],date=iddaaDateKey(e),key=iddaaEventKey(date,e.hn,e.an);
@@ -4354,11 +4367,11 @@ async function iddaaBaslat(force=false){
   iddaaTarihleriHazirla();
   iddaaListele();
   if(activeTabName==="betTrends")betTrendsRender();
-  status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+events.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
+  status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+filteredEvents.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   const calculateOddsMovement=()=>{
-   recordIddaaOddsMovement(events).then(movedMarkets=>{
+   recordIddaaOddsMovement(filteredEvents).then(movedMarkets=>{
     if(iddaaSourceUpdatedAt===String(payload.updated_at||"")){
-     status.innerHTML="<span class='good'>Sunucu oran bülteni hazır.</span> · "+events.length+" etkinlik · Oran hareketi karşılaştırılan market: "+movedMarkets+" · Kaynak okuma: "+iddaaUpdated;
+     status.innerHTML="<span class='good'>Sunucu oran bülteni hazır.</span> · "+filteredEvents.length+" etkinlik · Oran hareketi karşılaştırılan market: "+movedMarkets+" · Kaynak okuma: "+iddaaUpdated;
      if(activeTabName==="iddaa")iddaaListele(false);
     }
    }).catch(err=>console.warn("Oran hareketleri arka plan hesabı:",err));

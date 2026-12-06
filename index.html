@@ -3271,24 +3271,35 @@ async function testleriHesapla(){
  names.forEach(n=>stats.set(n,[]));
  const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0}};
  let i=0,eligible=0,excluded=0;
+ const leagueStats=new Map(),leagueExcluded=new Map();
+ const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
+ const countLeagueExcluded=m=>{const key=leagueKeyOf(m);leagueExcluded.set(key,(leagueExcluded.get(key)||0)+1)};
  function batch(){
   const end=Math.min(i+5,holdoutRows.length);
   for(;i<end;i++){
    const m=holdoutRows[i];let t;
-   try{t=predictFootball(m)}catch(_){excluded++;continue}
-   if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;continue}
+   try{t=predictFootball(m)}catch(_){excluded++;countLeagueExcluded(m);continue}
+   if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;countLeagueExcluded(m);continue}
    eligible++;
+   const leagueKey=leagueKeyOf(m);
+   if(!leagueStats.has(leagueKey))leagueStats.set(leagueKey,{label:leagueView(m),n:0,base:{brier:0,correct:0},recent:{brier:0,correct:0},ensemble:{brier:0,correct:0}});
+   const leagueStat=leagueStats.get(leagueKey);leagueStat.n++;
    const results=testResult(m,t);if(!results)continue;
    results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
    const actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
-   ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2);modelScores[k].brier+=score;modelScores[k].n++;if(["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual)modelScores[k].correct++});
+   ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2),correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores[k].brier+=score;modelScores[k].n++;modelScores[k].correct+=correct;leagueStat[k].brier+=score;leagueStat[k].correct+=correct});
   }
   $("analizDurum").textContent="İşleniyor: "+i+" / "+holdoutRows.length+" maç";
   if(i<holdoutRows.length){setTimeout(batch,0);return}
   if(!eligible){$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
-  html+="</table><small>Üç model ve başarı eşikleri aynı "+eligible+" maçlık örneklemde karşılaştırıldı. Yeterli model geçmişi olmayan "+excluded+" maç dışarıda bırakıldı. Bu karşılaştırma otomatik model değişikliği yapmaz.</small></div><h3>Geçmiş başarı eşikleri</h3>";
+  html+="</table><small>Üç model ve başarı eşikleri aynı "+eligible+" maçlık örneklemde karşılaştırıldı. Yeterli model geçmişi olmayan "+excluded+" maç dışarıda bırakıldı. Bu karşılaştırma otomatik model değişikliği yapmaz.</small></div>";
+  const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
+  html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th></tr>";
+  reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td></tr>"});
+  if(!reliableLeagues.length)html+="<tr><td colspan='7'>30 veya daha fazla test maçı bulunan lig yok.</td></tr>";
+  html+="</table><small>Toplam "+leagueRows.length+" lig grubu bulundu; "+reliableLeagues.length+" lig güvenilir karşılaştırma eşiğini geçti, "+smallLeagues+" ligde örneklem 30 maçın altında kaldı. Yeterli veri olmayan ligler başarı sıralamasına alınmadı.</small></div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:name==="İlk Yarı KG"?[30,40,50,60,70]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;

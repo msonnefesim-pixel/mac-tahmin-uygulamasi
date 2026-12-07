@@ -3120,6 +3120,9 @@ function goalArchiveRenderWins(type,area){
 
 /* V408 · İY KG, 2. yarı KG ve 4,5 üst analizleri */
 /* V409 · Futbol verisi yenilenirken analiz listelerini koru */
+/* V410 · Altı gol analizinde maç başlangıç saatine göre ortak sıralama */
+function goalKickoffMinutes(value){const match=String(value||"").trim().match(/^(\\d{1,2}):(\\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440}
+function goalKickoffCompare(a,b){return goalKickoffMinutes(a?.m?.time??a?.time)-goalKickoffMinutes(b?.m?.time??b?.time)}
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
 let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;
 function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}
@@ -3162,7 +3165,7 @@ function sixPlusRender(){
   const rankScore=t.six*.70+historyRate*.30;
   picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore});
  }
- picks.sort((a,b)=>b.rankScore-a.rankScore||b.t.six-a.t.six||b.historyRate-a.historyRate);
+ picks.sort((a,b)=>goalKickoffCompare(a,b)||b.rankScore-a.rankScore||b.t.six-a.t.six);
  const shown=picks.slice(0,30);
  const marketRows=shown.map(x=>({...x,market:sixPlusMarketInfo(x.m)}));
  const openRows=marketRows.filter(x=>x.market.state==="open");
@@ -3222,7 +3225,7 @@ function goalListRender(type){
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
   picks.push({m,t,probability,market:["firstHalfBtts","secondHalfBtts","over45"].includes(type)?{state:"model"}:goalMarketInfo(m,type)});
  }
- picks.sort((a,b)=>b.probability-a.probability);
+ picks.sort((a,b)=>goalKickoffCompare(a,b)||b.probability-a.probability);
  const shown=picks.slice(0,cfg.limit);
  goalArchiveSave(type,shown.map(x=>({m:x.m,probability:x.probability})));goalArchiveUpdateTabs(type);
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
@@ -4837,7 +4840,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=380",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=410",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

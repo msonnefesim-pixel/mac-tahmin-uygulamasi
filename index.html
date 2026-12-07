@@ -3119,6 +3119,7 @@ function goalArchiveRenderWins(type,area){
 }
 
 /* V408 · İY KG, 2. yarı KG ve 4,5 üst analizleri */
+/* V409 · Futbol verisi yenilenirken analiz listelerini koru */
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
 let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;
 function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}
@@ -3138,6 +3139,7 @@ function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all"
 function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
+ if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  sixPlusEnsureOdds();
  const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
@@ -3205,6 +3207,7 @@ function goalListRender(type){
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
  if(["firstHalf15","over35"].includes(type)&&!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
+ if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));

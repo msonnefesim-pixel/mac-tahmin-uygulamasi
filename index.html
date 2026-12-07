@@ -3153,7 +3153,11 @@ function sixPlusRender(){
  const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(let i=0;i<fixtures.length;i++){
-  const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
+  const m=fixtures[i];
+  // +6 oran görünümünde yalnızca bültende açık seçeneği olan maçları modelle.
+  const earlyMarket=sixPlusMarketView==="open"&&IDDAA_EVENTS.length?sixPlusMarketInfo(m):null;
+  if(earlyMarket&&earlyMarket.state!=="open")continue;
+  const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
@@ -3168,11 +3172,11 @@ function sixPlusRender(){
   const homeRate=homeSix/homeSample.length,awayRate=awaySix/awaySample.length;
   const historyRate=(homeRate+awayRate)/2,sampleCount=homeSample.length+awaySample.length;
   const rankScore=t.six*.70+historyRate*.30;
-  picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore});
+  picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore,market:earlyMarket});
  }
  picks.sort((a,b)=>goalKickoffCompare(a,b)||b.rankScore-a.rankScore||b.t.six-a.t.six);
  const shown=picks.slice(0,30);
- const marketRows=shown.map(x=>({...x,market:sixPlusMarketInfo(x.m)}));
+ const marketRows=shown.map(x=>({...x,market:x.market||sixPlusMarketInfo(x.m)}));
  const openRows=marketRows.filter(x=>x.market.state==="open");
  goalArchiveSave("sixPlus",shown.map(x=>({m:x.m,probability:x.t.six})));goalArchiveUpdateTabs("sixPlus");
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
@@ -3229,6 +3233,8 @@ function goalListRender(type){
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(const m of fixtures){
+  // Önce açık oranı doğrula; oranı olmayan maçlarda pahalı model hesabını çalıştırma.
+  const market=goalMarketInfo(m,type);if(market.state!=="open")continue;
   const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5)continue;
@@ -3237,7 +3243,7 @@ function goalListRender(type){
   if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=totalOver45(t.expectedHome,t.expectedAway);
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
-  const market=goalMarketInfo(m,type);if(market.state!=="open")continue;picks.push({m,t,probability,market});
+  picks.push({m,t,probability,market});
  }
  picks.sort((a,b)=>goalKickoffCompare(a,b)||b.probability-a.probability);
  const shown=picks.slice(0,cfg.limit);

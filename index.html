@@ -1074,6 +1074,7 @@ function teamGoals(matches,team,scored){
  }));
 }
 // Gol marketleri: Poisson dağılımından hesaplanır; eşik ve seçim kriterleri değişmez.
+function totalOver45(homeLambda,awayLambda){let below=0;for(let h=0;h<=4;h++)for(let a=0;a<=4-h;a++)below+=poisson(h,homeLambda)*poisson(a,awayLambda);return Math.max(0,Math.min(1,1-below));}
 function totalOver35(homeLambda,awayLambda){
  let under=0;
  for(let h=0;h<=3;h++)for(let a=0;a<=3-h;a++)under+=poisson(h,homeLambda)*poisson(a,awayLambda);
@@ -3042,7 +3043,7 @@ let sporTotoPicks={};
 let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
-const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over35:"picks"};
+const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
 let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null;
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
@@ -3105,6 +3106,7 @@ function goalArchiveRenderWins(type,area){
  area.innerHTML=html;
 }
 
+/* V408 · İY KG, 2. yarı KG ve 4,5 üst analizleri */
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
 let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;
 function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}

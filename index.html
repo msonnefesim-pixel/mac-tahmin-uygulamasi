@@ -3208,7 +3208,7 @@ function goalArchiveRenderWins(type,area){
 function goalKickoffMinutes(value){const match=String(value||"").trim().match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440}
 function goalKickoffCompare(a,b){return goalKickoffMinutes(a?.m?.time??a?.time)-goalKickoffMinutes(b?.m?.time??b?.time)}
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
-let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;
+let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false,sixPlusRenderSeq=0;
 function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}
 function sixPlusRefreshOdds(){if(iddaaLoading)return;sixPlusOddsAttempted=true;iddaaBaslat(true);}
 function sixPlusMarketInfo(fixture){
@@ -3223,15 +3223,17 @@ function sixPlusMarketInfo(fixture){
  return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
 }
 function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all";sixPlusRender();}
-function sixPlusRender(){
+async function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
  if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  sixPlusEnsureOdds();
+ const renderSeq=++sixPlusRenderSeq;
  const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(let i=0;i<fixtures.length;i++){
+  if(i>0&&i%3===0){status.textContent=selectedDate+" · "+i+"/"+fixtures.length+" maç analiz edildi...";await new Promise(resolve=>setTimeout(resolve,0));if(renderSeq!==sixPlusRenderSeq)return;}
   const m=fixtures[i];
   // +6 oran görünümünde yalnızca bültende açık seçeneği olan maçları modelle.
   const earlyMarket=sixPlusMarketView==="open"&&IDDAA_EVENTS.length?sixPlusMarketInfo(m):null;
@@ -3253,6 +3255,7 @@ function sixPlusRender(){
   const rankScore=t.six*.70+historyRate*.30;
   picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore,market:earlyMarket});
  }
+ if(renderSeq!==sixPlusRenderSeq)return;
  picks.sort((a,b)=>goalKickoffCompare(a,b)||b.rankScore-a.rankScore||b.t.six-a.t.six);
  const shown=picks.slice(0,30);
  const marketRows=shown.map(x=>({...x,market:x.market||sixPlusMarketInfo(x.m)}));

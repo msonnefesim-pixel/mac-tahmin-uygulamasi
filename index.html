@@ -1141,7 +1141,9 @@ function halfGoalLambdas(home,away,match,period){
  const smooth=values=>(values.reduce((sum,x)=>sum+x,0)+avgLeague*4)/(values.length+4);
  const homeAttack=smooth(e.map(m=>get(m,home,true))),homeDefence=smooth(e.map(m=>get(m,home,false)));
  const awayAttack=smooth(d.map(m=>get(m,away,true))),awayDefence=smooth(d.map(m=>get(m,away,false)));
- return {home:Math.max(.03,homeAttack*awayDefence/avgLeague),away:Math.max(.03,awayAttack*homeDefence/avgLeague),samples:Math.min(e.length,d.length),leagueSamples:baselineSamples,source:baselineSource};
+ const baseHome=Math.max(.03,homeAttack*awayDefence/avgLeague),baseAway=Math.max(.03,awayAttack*homeDefence/avgLeague);
+ const h2h=blendHeadToHeadHalfGoals(baseHome,baseAway,home,away,match.date,period);
+ return {home:h2h.home,away:h2h.away,samples:Math.min(e.length,d.length),headToHeadSamples:h2h.samples,leagueSamples:baselineSamples,source:baselineSource};
 }
 function halfPrediction(home,away,match,period){
  const e=previousLeagueMatches(home,match.league_id,match.date,10).filter(m=>num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away));
@@ -1155,8 +1157,10 @@ function halfPrediction(home,away,match,period){
  };
  const league=leaguePrefix.get(String(match.league_id)),leagueEnd=league?lowerDate(league.arr,match.date):0,leagueCount=league?league.halfCount[leagueEnd]:0,goalPrefix=period==="first"?league?.firstGoals:league?.secondGoals;
  const avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0;if(!avgLeague)return null;
- const lh=avg(e.map(m=>get(m,home,true)))*avg(d.map(m=>get(m,away,false)))/avgLeague;
- const la=avg(d.map(m=>get(m,away,true)))*avg(e.map(m=>get(m,home,false)))/avgLeague;
+ let lh=avg(e.map(m=>get(m,home,true)))*avg(d.map(m=>get(m,away,false)))/avgLeague;
+ let la=avg(d.map(m=>get(m,away,true)))*avg(e.map(m=>get(m,home,false)))/avgLeague;
+ const h2h=blendHeadToHeadHalfGoals(lh,la,home,away,match.date,period);
+ lh=h2h.home;la=h2h.away;
  return btts(lh,la);
 }
 function weightedTeamGoals(matches,team,scored){
@@ -1205,6 +1209,34 @@ function blendHeadToHeadGoals(homeLambda,awayLambda,home,away,date){
  if(!h2h)return {home:homeLambda,away:awayLambda,samples:0,weight:0};
  const w=h2h.weight;
  return {home:Math.max(.05,homeLambda*(1-w)+h2h.home*w),away:Math.max(.05,awayLambda*(1-w)+h2h.away*w),samples:h2h.samples,weight:w};
+}
+function blendHeadToHeadHalfGoals(homeLambda,awayLambda,home,away,date,period){
+ const h=iddaaNorm(home),a=iddaaNorm(away);
+ if(!h||!a)return {home:homeLambda,away:awayLambda,samples:0};
+ const key=[h,a].sort().join("|"),supplied=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key]:[];
+ let indexed=h2hHistoryIndex.get(key);
+ if(!indexed){indexed=HISTORY.filter(m=>{const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);return mh&&ma&&[mh,ma].sort().join("|")===key;});h2hHistoryIndex.set(key,indexed);}
+ const unique=new Map();
+ for(const m of [...supplied,...indexed]){
+  if(!m||isIsraeliLeagueMatch(m)||!validHeadToHeadDate(m.date,date)||!num(m.ht_home)||!num(m.ht_away)||!num(m.ft_home)||!num(m.ft_away))continue;
+  const hh=Number(m.ht_home),ha=Number(m.ht_away),fh=Number(m.ft_home),fa=Number(m.ft_away);
+  if(hh<0||ha<0||fh<hh||fa<ha)continue;
+  const rowKey=String(m.date).slice(0,10)+"|"+iddaaNorm(m.home)+"|"+iddaaNorm(m.away);
+  if(!unique.has(rowKey))unique.set(rowKey,m);
+ }
+ const rows=[...unique.values()].sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,10);
+ if(rows.length<3)return {home:homeLambda,away:awayLambda,samples:0};
+ let hg=0,ag=0,total=0;
+ rows.forEach((m,i)=>{
+  const w=Math.pow(.92,i),isHome=iddaaNorm(m.home)===h;
+  const ownFirst=Number(isHome?m.ht_home:m.ht_away),oppFirst=Number(isHome?m.ht_away:m.ht_home);
+  const own=period==="first"?ownFirst:Number(isHome?m.ft_home:m.ft_away)-ownFirst;
+  const opp=period==="first"?oppFirst:Number(isHome?m.ft_away:m.ft_home)-oppFirst;
+  hg+=own*w;ag+=opp*w;total+=w;
+ });
+ if(!total)return {home:homeLambda,away:awayLambda,samples:0};
+ const weight=Math.min(.18,rows.length*.02);
+ return {home:Math.max(.03,homeLambda*(1-weight)+(hg/total)*weight),away:Math.max(.03,awayLambda*(1-weight)+(ag/total)*weight),samples:rows.length};
 }
 function predictFootballFallback(m,home,away,league){
  // Beş maç eşiği dolmadığında mevcut az sayıdaki geçmiş maçı lig ortalamasıyla dengeler.
@@ -4908,7 +4940,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=416",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=417",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

@@ -2829,6 +2829,7 @@ function surprizArsivHtml(){
  html+="<div class='small' style='padding-top:8px'>Genel: "+done+" sonuç · "+won+" doğru · "+lost+" yanlış · "+(rows.length-done-lost-won)+" bekleyen</div><div class='small'>İlk yarı: "+firstWon+" / "+firstDone+" doğru · Maç sonu: "+fullWon+" / "+fullDone+" doğru</div></div>";
  return html;
 }
+/* V407 · Eksik Sürpriz Avcısı listesi 30 dakikada bir yeniden taransın */
 /* V406 · Sürpriz Avcısı pazartesi 12:00 ve perşembe 22:00 yenileme */
 /* V405 · Haftalık Sürpriz Avcısı pazartesi 12:00 yenileme */
 /* V404 · Sürpriz Avcısı ilk yarı ve maç sonu ayrımı */
@@ -2845,10 +2846,11 @@ function surprizAvcisiRender(force=false){
   const d=String(m.date||"").slice(0,10);
   return d>=today()&&!macBasladiMi(m);
  }):[];
- // On aktif seçim zaten varsa haftalık sabit listeyi değiştirme.
- // Maçlar başladıkça boşalan kontenjanlar yeni uygun adaylarla tamamlanır.
+ // On aktif seçim varsa sabit tut; 10'dan azsa 30 dakikada bir yeniden tara.
+ // Böylece ilk taramada az aday çıkarsa yeni/verisi tamamlanan maçlar listeye eklenebilir.
+ const scanFresh=!!(saved&&Number(saved.createdAt)>0&&Date.now()-Number(saved.createdAt)<30*60*1000);
  if(saved&&saved.weekStart===range.start&&saved.cycle===range.cycle&&
-    (savedActive.length>=10||(saved.scanComplete===true&&savedActive.length===saved.items.length))){
+    (savedActive.length>=10||(saved.scanComplete===true&&savedActive.length===saved.items.length&&scanFresh))){
   // Aynı haftanın taraması tamamlandıysa, maçlardan biri başlayana kadar
   // yüzlerce karşılaşmayı ve marketi tekrar hesaplama.
   surprizBultenGoster(saved,range,rangeEl,status,cards);
@@ -2954,7 +2956,7 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
   const d=String(m.date||"").slice(0,10);
   return d>=today()&&!macBasladiMi(m);
  });
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi-pazar maçları · Her pazartesi 12:00’de yenilenir";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi 12:00 ve perşembe 22:00’de yenilenir";
  status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+activeSelected.length+" aktif aday · Bülten sabitlendi";
  const currentHtml=!activeSelected.length?"<div class='surprise-empty'>Bu haftanın sabit seçimlerinde başlayacak maç kalmadı. Eski seçimlerin skorları sonuç arşivinde korunuyor.</div>":activeSelected.map((x,i)=>{
   const m=x.m;

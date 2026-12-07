@@ -3121,7 +3121,7 @@ function goalArchiveRenderWins(type,area){
 /* V408 · İY KG, 2. yarı KG ve 4,5 üst analizleri */
 /* V409 · Futbol verisi yenilenirken analiz listelerini koru */
 /* V410 · Altı gol analizinde maç başlangıç saatine göre ortak sıralama */
-function goalKickoffMinutes(value){const match=String(value||"").trim().match(/^(\\d{1,2}):(\\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440}
+function goalKickoffMinutes(value){const match=String(value||"").trim().match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440}
 function goalKickoffCompare(a,b){return goalKickoffMinutes(a?.m?.time??a?.time)-goalKickoffMinutes(b?.m?.time??b?.time)}
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
 let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;

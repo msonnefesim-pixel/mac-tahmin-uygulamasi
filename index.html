@@ -3076,18 +3076,21 @@ function goalArchiveOutcome(rec,results){
  const total=result.ftHome+result.ftAway;
  if(rec.type==="sixPlus")return total>=6;
  if(rec.type==="over35")return total>=4;
- if(rec.type==="firstHalf15"){
+ if(["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(rec.type)){
   if(result.htHome===null||result.htAway===null||result.htHome>result.ftHome||result.htAway>result.ftAway)return null;
-  return result.htHome+result.htAway>=2;
+  if(rec.type==="firstHalf15")return result.htHome+result.htAway>=2;
+  if(rec.type==="firstHalfBtts")return result.htHome>0&&result.htAway>0;
+  return result.ftHome-result.htHome>0&&result.ftAway-result.htAway>0;
  }
+ if(rec.type==="over45")return total>=5;
  return null;
 }
 function goalArchiveUpdateTabs(type){
  const rows=goalArchiveRead().filter(r=>r.type===type),results=goalArchiveGetResults();
  const count=rows.filter(r=>goalArchiveOutcome(r,results)===true).length;
- const el=$(type==="sixPlus"?"sixPlusWinsCount":type==="firstHalf15"?"firstHalf15WinsCount":"over35WinsCount");
+ const el=$(type==="sixPlus"?"sixPlusWinsCount":type==="firstHalf15"?"firstHalf15WinsCount":type==="over35"?"over35WinsCount":type==="firstHalfBtts"?"firstHalfBttsWinsCount":type==="secondHalfBtts"?"secondHalfBttsWinsCount":"over45WinsCount");
  if(el)el.textContent=String(count);
- const tabs=$(type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":"over35ViewTabs");
+ const tabs=$(type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs");
  if(tabs)tabs.querySelectorAll("button").forEach(b=>{const active=b.dataset.view===goalArchiveViews[type];b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
 }
 function goalArchiveSetView(type,view){
@@ -3096,12 +3099,12 @@ function goalArchiveSetView(type,view){
  if(type==="sixPlus")sixPlusRender();else goalListRender(type);
 }
 function goalArchiveRenderWins(type,area){
- const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over35:"3,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
+ const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
  const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:results.get(successFixtureId(r))})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
  goalArchiveUpdateTabs(type);
  let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
  if(!wins.length)html+="<div class='panel'>Henüz doğrulanmış tutan maç yok. Sonuç verileri geldikçe burada görünecek.</div>";
- else html+=wins.map(x=>{const r=x.r,z=x.score,score=type==="firstHalf15"?"İY "+z.htHome+"-"+z.htAway+" · MS "+z.ftHome+"-"+z.ftAway:"MS "+z.ftHome+"-"+z.ftAway;return "<article class='panel' style='margin:8px 0;padding:12px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(r.home)+" – "+liveEsc(r.away)+"</b><b class='success-good'>✓ TUTTU</b></div><div class='small'>"+liveEsc(r.date)+" · "+liveEsc(r.league||"Lig bilgisi yok")+" · "+score+"</div><div class='small'>Tahmin anındaki model olasılığı: %"+(r.probability*100).toFixed(1)+"</div></article>"}).join("");
+ else html+=wins.map(x=>{const r=x.r,z=x.score,score=["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(type)?"İY "+z.htHome+"-"+z.htAway+" · MS "+z.ftHome+"-"+z.ftAway:"MS "+z.ftHome+"-"+z.ftAway;return "<article class='panel' style='margin:8px 0;padding:12px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(r.home)+" – "+liveEsc(r.away)+"</b><b class='success-good'>✓ TUTTU</b></div><div class='small'>"+liveEsc(r.date)+" · "+liveEsc(r.league||"Lig bilgisi yok")+" · "+score+"</div><div class='small'>Tahmin anındaki model olasılığı: %"+(r.probability*100).toFixed(1)+"</div></article>"}).join("");
  if(!rows.length)html="<div class='panel'>Henüz arşivlenmiş tahmin yok. Tahminler sekmesinde gösterilen maçlar bundan sonra otomatik kaydedilecek.</div>";
  area.innerHTML=html;
 }

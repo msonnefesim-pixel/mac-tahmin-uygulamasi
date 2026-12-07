@@ -816,7 +816,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <div id="surpriseStatus" class="small" aria-live="polite">Veriler hazırlanıyor...</div>
  </div>
  <div id="surpriseCards"></div>
- <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; bülten oluşturulduktan sonra pazartesi gecesine kadar maç eklenmez veya çıkarılmaz.</p>
+ <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; haftalık bülten her pazartesi 12:00’de yenilenir.</p>
 </section>
 
 
@@ -2733,11 +2733,13 @@ async function baslat(force=false){
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- // Haftalık sabit bülten salı günü başlar; salı-pazar maçlarını kapsar.
- const day=start.getDay(),offset=day===2?0:day===3?-1:day===4?-2:day===5?-3:day===6?-4:day===0?-5:-6;
+ // Yeni sabit bülten pazartesi 12:00'de yenilenir; pazartesi-pazar maçlarını kapsar.
+ const day=start.getDay();
+ let offset=day===0?-6:1-day;
+ if(day===1&&now.getHours()<12)offset=-7;
  start.setDate(start.getDate()+offset);
- const end=new Date(start);end.setDate(end.getDate()+5);
- const expire=new Date(start);expire.setDate(expire.getDate()+6);
+ const end=new Date(start);end.setDate(end.getDate()+6);
+ const expire=new Date(start);expire.setDate(expire.getDate()+7);
  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  return {start:fmt(start),end:fmt(end),expire:fmt(expire)};
 }
@@ -2824,13 +2826,14 @@ function surprizArsivHtml(){
  html+="<div class='small' style='padding-top:8px'>Genel: "+done+" sonuç · "+won+" doğru · "+lost+" yanlış · "+(rows.length-done-lost-won)+" bekleyen</div><div class='small'>İlk yarı: "+firstWon+" / "+firstDone+" doğru · Maç sonu: "+fullWon+" / "+fullDone+" doğru</div></div>";
  return html;
 }
+/* V405 · Haftalık Sürpriz Avcısı pazartesi 12:00 yenileme */
 /* V404 · Sürpriz Avcısı ilk yarı ve maç sonu ayrımı */
 function surprizAvcisiRender(force=false){
  const rangeEl=$("surpriseRange"),status=$("surpriseStatus"),cards=$("surpriseCards");
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
- const weeklyKey="yapaycinSurpriseWeeklyV4";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi-pazar maçları · Her pazartesi 12:00’de yenilenir";
+ const weeklyKey="yapaycinSurpriseWeeklyV5";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
  const savedActive=saved&&saved.weekStart===range.start&&Array.isArray(saved.items)?saved.items.filter(x=>{
@@ -2861,10 +2864,10 @@ function surprizAvcisiRender(force=false){
   cGetIYMS().then(()=>{if(activeTabName==="surprise")surprizAvcisiRender()}).catch(()=>{});
   return;
  }
- const todayDay=new Date().getDay();
- if(![2,3,4,5,6,0].includes(todayDay)){
-  status.textContent="Bu haftanın sabit bülteni henüz oluşturulmadı. Yeni tarama salı günü yapılacak.";
-  cards.innerHTML="<div class='surprise-empty'>Bülten salı günü, oran ve geçmiş veriler hazır olduğunda tek seferde hazırlanır. Salı-pazar maçlarını kapsar ve pazartesi gecesine kadar değişmeden kalır.</div>"+surprizArsivHtml();
+ const refreshNow=new Date(),todayDay=refreshNow.getDay();
+ if(todayDay===1&&refreshNow.getHours()<12){
+  status.textContent="Bu haftanın sabit bülteni henüz oluşturulmadı. Yeni bülten pazartesi 12:00’de hazırlanacak.";
+  cards.innerHTML="<div class='surprise-empty'>Bülten pazartesi 12:00’de, oran ve geçmiş veriler hazır olduğunda hazırlanır. Pazartesi-pazar maçlarını kapsar.</div>"+surprizArsivHtml();
   return;
  }
  const fixtures=FIXTURES.filter(m=>{
@@ -2947,7 +2950,7 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
   const d=String(m.date||"").slice(0,10);
   return d>=today()&&!macBasladiMi(m);
  });
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi-pazar maçları · Her pazartesi 12:00’de yenilenir";
  status.textContent=(snapshot.scannedCount||0)+" maç tarandı · "+activeSelected.length+" aktif aday · Bülten sabitlendi";
  const currentHtml=!activeSelected.length?"<div class='surprise-empty'>Bu haftanın sabit seçimlerinde başlayacak maç kalmadı. Eski seçimlerin skorları sonuç arşivinde korunuyor.</div>":activeSelected.map((x,i)=>{
   const m=x.m;

@@ -3221,7 +3221,7 @@ function goalArchiveSetView(type,view){
 }
 function goalArchiveRenderWins(type,area){
  const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
- const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:results.get(successFixtureId(r))})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
+ const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:goalArchiveResultFor(r,results)})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
  goalArchiveUpdateTabs(type);
  let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
  if(!wins.length)html+="<div class='panel'>Henüz doğrulanmış tutan maç yok. Sonuç verileri geldikçe burada görünecek.</div>";
@@ -3230,6 +3230,7 @@ function goalArchiveRenderWins(type,area){
  area.innerHTML=html;
 }
 
+/* V426 · Tutan maç kartında sonuç eşleştirme tutarlılığı */
 /* V408 · İY KG, 2. yarı KG ve 4,5 üst analizleri */
 /* V409 · Futbol verisi yenilenirken analiz listelerini koru */
 /* V410 · Altı gol analizinde maç başlangıç saatine göre ortak sıralama */

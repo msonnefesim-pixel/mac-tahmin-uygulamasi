@@ -531,6 +531,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('firstHalf15')"><b>⏱️ İlk Yarı 1,5 Üst</b><small>İlk yarıda en az 2 gol beklenen maçlar · En fazla 10</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over25')"><b>⚽ 2,5 Üst</b><small>Maçta en az 3 gol beklenen karşılaşmalar · En fazla 20</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over35')"><b>⚽ 3,5 Üst</b><small>Maçta en az 4 gol beklenen karşılaşmalar · En fazla 20</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen(&quot;firstHalfBtts&quot;)"><b>⏱️ İY KG Var</b><small>İlk yarıda iki takımın da gol atma adayları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen(&quot;secondHalfBtts&quot;)"><b>⏱️ 2. Yarı KG Var</b><small>İkinci yarıda iki takımın da gol atma adayları</small></button>
@@ -741,6 +742,9 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    <p class="small">En fazla 10 maç gösterilir. Yeterli aday yoksa liste daha kısa kalır. Yüzdeler model tahminidir, garanti değildir.</p>
   </div>
  </section>
+
+ <section id="over25Bolumu" class="hidden">
+<h2>⚽ 2,5 ÜST ANALİZİ</h2><div class="panel"><p>Maçta en az 3 gol olasılığı, takım geçmişi ve Poisson gol modeliyle değerlendirilir. Yalnızca yeterli geçmiş verisi ve resmî açık 2,5 üst oranı bulunan maçlar gösterilir.</p><label for="over25Date">📅 Maç tarihi</label><input id="over25Date" type="date" onchange="goalListRender(\u0022over25\u0022)"><button type="button" onclick="goalListRender(\u0022over25\u0022)">↻ Yenile</button><div id="over25ViewTabs"><button onclick="goalArchiveSetView(\u0022over25\u0022,\u0022picks\u0022)">📋 Tahminler</button><button onclick="goalArchiveSetView(\u0022over25\u0022,\u0022wins\u0022)">🏆 Tutanlar (<span id="over25WinsCount">0</span>)</button></div><div id="over25Status" class="small">Fikstür verileri bekleniyor...</div><div id="over25Matches"></div><p class="small">En fazla 20 maç gösterilir. Yeterli aday yoksa liste kısa kalır. Yüzdeler model tahminidir, garanti değildir.</p></div></section>
 
  <section id="over35Bolumu" class="hidden">
   <h2>⚽ 3,5 ÜST ANALİZİ</h2>
@@ -3008,7 +3012,7 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
@@ -3052,7 +3056,7 @@ let sporTotoPicks={};
 let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
-const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
+const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over25:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
 let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null;
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
@@ -3084,6 +3088,7 @@ function goalArchiveOutcome(rec,results){
  const result=results.get(successFixtureId(rec));if(!result)return null;
  const total=result.ftHome+result.ftAway;
  if(rec.type==="sixPlus")return total>=6;
+ if(rec.type==="over25")return total>=3;
  if(rec.type==="over35")return total>=4;
  if(["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(rec.type)){
   if(result.htHome===null||result.htAway===null||result.htHome>result.ftHome||result.htAway>result.ftAway)return null;
@@ -3097,9 +3102,9 @@ function goalArchiveOutcome(rec,results){
 function goalArchiveUpdateTabs(type){
  const rows=goalArchiveRead().filter(r=>r.type===type),results=goalArchiveGetResults();
  const count=rows.filter(r=>goalArchiveOutcome(r,results)===true).length;
- const el=$(type==="sixPlus"?"sixPlusWinsCount":type==="firstHalf15"?"firstHalf15WinsCount":type==="over35"?"over35WinsCount":type==="firstHalfBtts"?"firstHalfBttsWinsCount":type==="secondHalfBtts"?"secondHalfBttsWinsCount":"over45WinsCount");
+ const el=$(type==="sixPlus"?"sixPlusWinsCount":type==="firstHalf15"?"firstHalf15WinsCount":type==="over25"?"over25WinsCount":type==="over35"?"over35WinsCount":type==="firstHalfBtts"?"firstHalfBttsWinsCount":type==="secondHalfBtts"?"secondHalfBttsWinsCount":"over45WinsCount");
  if(el)el.textContent=String(count);
- const tabs=$(type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs");
+ const tabs=$(type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over25"?"over25ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs");
  if(tabs)tabs.querySelectorAll("button").forEach(b=>{const active=b.dataset.view===goalArchiveViews[type];b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
 }
 function goalArchiveSetView(type,view){
@@ -3108,7 +3113,7 @@ function goalArchiveSetView(type,view){
  if(type==="sixPlus")sixPlusRender();else goalListRender(type);
 }
 function goalArchiveRenderWins(type,area){
- const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
+ const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
  const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:results.get(successFixtureId(r))})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
  goalArchiveUpdateTabs(type);
  let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
@@ -3188,12 +3193,14 @@ function sixPlusRender(){
 }
 /* V403 · İY 1,5 Üst ve 3,5 Üst kartlarında resmî oran durumunu göster */
 /* V411 · Beş gol analizinde yalnızca ilgili açık resmî piyasa oranı olan maçları göster */
+/* V412 · 2,5 üst sekmesi eklendi; oranlı adaylar, arşiv ve otomatik yenileme */
 function goalMarketInfo(fixture,type){
  if(!IDDAA_EVENTS.length)return {state:"unknown"};
  const event=iddaaFindEventForFixture(fixture);
  if(!event)return {state:"not-listed"};
  let market=null,aliases=["Var","Evet","Yes","Karşılıklı Gol Var"];
  if(type==="firstHalf15") {market=iddaaMarketLine(event,2,60,"1.5");aliases=["Üst","Over","Üst 1.5","Over 1.5"];}
+ else if(type==="over25") {market=iddaaMarketLine(event,2,101,"2.5");aliases=["Üst","Over","Üst 2.5","Over 2.5"];}
  else if(type==="over35") {market=iddaaMarketLine(event,2,101,"3.5");aliases=["Üst","Over","Üst 3.5","Over 3.5"];}
  else if(type==="over45") {market=iddaaMarketLine(event,2,101,"4.5");aliases=["Üst","Over","Üst 4.5","Over 4.5"];}
  else if(type==="firstHalfBtts") market=iddaaMarket(event,2,720)||iddaaMarket(event,2,69);
@@ -3206,6 +3213,7 @@ function goalMarketInfo(fixture,type){
 function goalListRender(type){
  const configs={
   firstHalf15:{status:"firstHalf15Status",area:"firstHalf15Matches",field:"firstOver15",limit:10,min:.30,label:"İlk yarı 1,5 üst",needHalf:true},
+  over25:{status:"over25Status",area:"over25Matches",field:"over25",limit:20,min:.45,label:"2,5 üst",needHalf:false},
   over35:{status:"over35Status",area:"over35Matches",field:"over35",limit:20,min:.35,label:"3,5 üst",needHalf:false},
   firstHalfBtts:{status:"firstHalfBttsStatus",area:"firstHalfBttsMatches",field:"first",limit:10,min:.35,label:"İY KG Var",needHalf:true},
   secondHalfBtts:{status:"secondHalfBttsStatus",area:"secondHalfBttsMatches",field:"second",limit:10,min:.35,label:"2. Yarı KG Var",needHalf:true},
@@ -3217,7 +3225,7 @@ function goalListRender(type){
  if(!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
  if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
- const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
+ const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over25"?"over25Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(const m of fixtures){
@@ -3225,6 +3233,7 @@ function goalListRender(type){
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5)continue;
   let probability=cfg.field==="over45"?null:t[cfg.field];
+  if(cfg.field==="over25"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=t.over25;
   if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=totalOver45(t.expectedHome,t.expectedAway);
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
@@ -4458,6 +4467,7 @@ async function iddaaBaslat(force=false){
   iddaaLoading=false;
   if(activeTabName==="sixPlus")sixPlusRender();
   if($("firstHalf15Matches"))goalListRender("firstHalf15");
+  if($("over25Matches"))goalListRender("over25");
   if($("over35Matches"))goalListRender("over35");
   const footballOddsButton=$("footballOddsRefresh");
   if(footballOddsButton){footballOddsButton.disabled=false;footballOddsButton.textContent="💹 Piyasa Verilerini Yenile"}

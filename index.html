@@ -2677,7 +2677,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%1000===0){progress(i,HISTORY.length);await footballYield()}
+  if(i&&i%400===0){progress(i,HISTORY.length);await footballYield()}
  }
  progress(HISTORY.length,HISTORY.length);
 }
@@ -2725,6 +2725,7 @@ async function baslat(force=false){
   footballIndexesReady=true;
   // Skor sekmesi geçmiş indeksler kurulurken açılmış olabilir; hazır olunca yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
+  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set()}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
@@ -3043,7 +3044,7 @@ function sekmeAc(name){
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
   if(name==="periodAnalysis")testleriHesapla();
    if(name==="sixPlus")sixPlusRender();
-  if(["firstHalf15","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
+  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
   if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
  },0);
  });
@@ -4438,7 +4439,7 @@ async function iddaaBaslat(force=false){
   iddaaTarihleriHazirla();
   iddaaListele();
   if(activeTabName==="betTrends")betTrendsRender();
-  if(["firstHalf15","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
+  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
   status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+filteredEvents.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   const calculateOddsMovement=()=>{
    recordIddaaOddsMovement(filteredEvents).then(movedMarkets=>{

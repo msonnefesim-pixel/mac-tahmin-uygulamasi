@@ -2557,13 +2557,13 @@ function listele(){
  if(!source.length){macAlan.textContent="Seçilen tarihlerde "+(past?"kayıtlı geçmiş maç":"gösterilecek maç")+" bulunamadı.";ozetAlan.innerHTML="";return}
  const list=[];
  let i=0;
- // Geçmiş günlerde tahmin hesaplanmadığı için kayıtları daha büyük gruplarla hazırla.
- const prepareSize=past?100:8;
+ // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
+ const firstPaintSize=past?100:4,prepareSize=past?100:16;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
   if(token!==listRenderToken)return;
-  const stop=Math.min(i+prepareSize,source.length);
+  const stop=Math.min(i+(previewShown?prepareSize:firstPaintSize),source.length);
   for(;i<stop;i++){
    const m=source[i],matchPast=String(m.date||"").slice(0,10)<today();
    try{
@@ -2607,7 +2607,7 @@ function listele(){
     if(!progress){progress=document.createElement("div");progress.className="small";macAlan.appendChild(progress)}
     progress.textContent="Diğer maçların analizleri hazırlanıyor... "+i+" / "+source.length;
    }else macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+i+" / "+source.length;
-   setTimeout(prepareBatch,16);return
+   setTimeout(prepareBatch,previewShown?12:0);return
   }
   if(token!==listRenderToken)return;
   const kickoffMinutes=value=>{const match=String(value||"").match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440};
@@ -2621,8 +2621,8 @@ function listele(){
   const count=list.filter(x=>x.rank>=0).length;
   ozetAlan.innerHTML=past?"":`<div class="summary-item"><span class="summary-number">${list.length}</span><span class="summary-label">Toplam maç</span></div><div class="summary-item"><span class="summary-number">${count}</span><span class="summary-label">Tahmin üretilen</span></div><div class="summary-item"><span class="summary-number">${list.length-count}</span><span class="summary-label">Tahmin bulunmayan</span></div>`;
   if(!list.length){macAlan.textContent=past?"Seçilen tarihlerde kayıtlı geçmiş maç bulunamadı.":"Seçilen tarihlerde gösterilecek maç bulunamadı.";return}
-  macAlan.innerHTML="";
-  matchRenderState={token,list,renderIndex:0,last:"",past};
+  // İlk ekrana çizilen maçları silip yeniden üretme; kaldığı yerden devam et.
+  matchRenderState={token,list,renderIndex:previewCount,last:previewLastDate,past};
   maclariDevamEttir();
  }
  prepareBatch();
@@ -4940,7 +4940,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=417",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=418",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

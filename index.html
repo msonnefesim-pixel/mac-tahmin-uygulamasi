@@ -2800,8 +2800,9 @@ async function baslat(force=false){
   $("durum").textContent="Takım, lig ve geçmiş maç indeksleri hazırlanıyor...";await footballYield();
   await buildIndexesAsync();
   footballIndexesReady=true;
-  // Skor sekmesi geçmiş indeksler kurulurken açılmış olabilir; hazır olunca yenile.
+  // V420: Veri indeksleri hazır olduğunda açık gol analiz sekmelerini de otomatik yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
+  if(activeTabName==="sixPlus")sixPlusRender();
   if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set()}

@@ -811,12 +811,12 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <details><summary>Bilgilendirmeyi oku</summary><p>Futbol karşılaşmalarının sonucu; sakatlık, kadro tercihi, oyun içi gelişmeler ve öngörülemeyen birçok etkene bağlıdır. Gösterilen oranlar ve olasılıklar değişebilir. Yalnızca kendi değerlendirmeni yaparak ve sorumlu davranarak karar ver.</p></details>
  </div>
  <div class="panel">
-  <div class="surprise-head"><b>🔎 Haftalık Sürpriz Bülteni</b><span class="small">Cuma – Pazartesi gecesi</span></div>
+  <div class="surprise-head"><b>🔎 Haftalık Sürpriz Bülteni</b><span class="small">Pazartesi 12:00 · Perşembe 22:00 yenileme</span></div>
   <div id="surpriseRange" class="small">Haftalık bülten hazırlanıyor...</div>
   <div id="surpriseStatus" class="small" aria-live="polite">Veriler hazırlanıyor...</div>
  </div>
  <div id="surpriseCards"></div>
- <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; haftalık bülten her pazartesi 12:00’de yenilenir.</p>
+ <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; bülten pazartesi 12:00 ve perşembe 22:00’de yenilenir.</p>
 </section>
 
 
@@ -2733,15 +2733,18 @@ async function baslat(force=false){
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- // Yeni sabit bülten pazartesi 12:00'de yenilenir; pazartesi-pazar maçlarını kapsar.
+ // Bülten pazartesi 12:00 ve perşembe 22:00'de yenilenir; maç aralığı pazartesi-pazar kalır.
  const day=start.getDay();
  let offset=day===0?-6:1-day;
- if(day===1&&now.getHours()<12)offset=-7;
+ const mondayBeforeNoon=day===1&&now.getHours()<12;
+ if(mondayBeforeNoon)offset=-7;
+ const thursdayRefresh=day>4||(day===4&&(now.getHours()>22||(now.getHours()===22&&now.getMinutes()>=0)))||mondayBeforeNoon;
+ const cycle=thursdayRefresh?"thu":"mon";
  start.setDate(start.getDate()+offset);
  const end=new Date(start);end.setDate(end.getDate()+6);
  const expire=new Date(start);expire.setDate(expire.getDate()+7);
  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- return {start:fmt(start),end:fmt(end),expire:fmt(expire)};
+ return {start:fmt(start),end:fmt(end),expire:fmt(expire),cycle};
 }
 function surprizIYMSOlasiliklari(m,rows){
  if(!rows||!rows.length)return [];
@@ -2826,24 +2829,25 @@ function surprizArsivHtml(){
  html+="<div class='small' style='padding-top:8px'>Genel: "+done+" sonuç · "+won+" doğru · "+lost+" yanlış · "+(rows.length-done-lost-won)+" bekleyen</div><div class='small'>İlk yarı: "+firstWon+" / "+firstDone+" doğru · Maç sonu: "+fullWon+" / "+fullDone+" doğru</div></div>";
  return html;
 }
+/* V406 · Sürpriz Avcısı pazartesi 12:00 ve perşembe 22:00 yenileme */
 /* V405 · Haftalık Sürpriz Avcısı pazartesi 12:00 yenileme */
 /* V404 · Sürpriz Avcısı ilk yarı ve maç sonu ayrımı */
 function surprizAvcisiRender(force=false){
  const rangeEl=$("surpriseRange"),status=$("surpriseStatus"),cards=$("surpriseCards");
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
- rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi-pazar maçları · Her pazartesi 12:00’de yenilenir";
- const weeklyKey="yapaycinSurpriseWeeklyV5";
+ rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Pazartesi 12:00 ve perşembe 22:00’de yenilenir";
+ const weeklyKey="yapaycinSurpriseWeeklyV6";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
- const savedActive=saved&&saved.weekStart===range.start&&Array.isArray(saved.items)?saved.items.filter(x=>{
+ const savedActive=saved&&saved.weekStart===range.start&&saved.cycle===range.cycle&&Array.isArray(saved.items)?saved.items.filter(x=>{
   const m=x&&x.m;if(!m)return false;
   const d=String(m.date||"").slice(0,10);
   return d>=today()&&!macBasladiMi(m);
  }):[];
  // On aktif seçim zaten varsa haftalık sabit listeyi değiştirme.
  // Maçlar başladıkça boşalan kontenjanlar yeni uygun adaylarla tamamlanır.
- if(saved&&saved.weekStart===range.start&&
+ if(saved&&saved.weekStart===range.start&&saved.cycle===range.cycle&&
     (savedActive.length>=10||(saved.scanComplete===true&&savedActive.length===saved.items.length))){
   // Aynı haftanın taraması tamamlandıysa, maçlardan biri başlayana kadar
   // yüzlerce karşılaşmayı ve marketi tekrar hesaplama.
@@ -2936,7 +2940,7 @@ function surprizAvcisiRender(force=false){
  const preservedKeys=new Set(savedActive.map(x=>[x.m.date,x.m.home,x.m.away].join("|")));
  const refill=freshSelected.filter(x=>!preservedKeys.has([x.m.date,x.m.home,x.m.away].join("|")));
  const selected=[...savedActive,...refill].slice(0,10);
- const snapshot={weekStart:range.start,weekEnd:range.end,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,scanComplete:true,items:selected};
+ const snapshot={weekStart:range.start,weekEnd:range.end,cycle:range.cycle,expires:range.expire,createdAt:Date.now(),scannedCount:fixtures.length,scanComplete:true,items:selected};
  try{localStorage.setItem(weeklyKey,JSON.stringify(snapshot))}catch(e){}
  surprizArsivKaydet(selected);
  surprizBultenGoster(snapshot,range,rangeEl,status,cards);

@@ -2558,7 +2558,7 @@ function listele(){
  const list=[];
  let i=0;
  // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
- const firstPaintSize=past?100:4,prepareSize=past?100:16;
+ const firstPaintSize=past?100:4,prepareSize=past?100:8;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
@@ -2607,7 +2607,7 @@ function listele(){
     if(!progress){progress=document.createElement("div");progress.className="small";macAlan.appendChild(progress)}
     progress.textContent="Diğer maçların analizleri hazırlanıyor... "+i+" / "+source.length;
    }else macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+i+" / "+source.length;
-   setTimeout(prepareBatch,previewShown?12:0);return
+   setTimeout(prepareBatch,16);return
   }
   if(token!==listRenderToken)return;
   const kickoffMinutes=value=>{const match=String(value||"").match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440};
@@ -4940,7 +4940,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=418",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=419",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

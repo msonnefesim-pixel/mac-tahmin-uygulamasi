@@ -3516,6 +3516,23 @@ function sporTotoPuanDurumuDestegi(fixture,p){
  const note="AG/YG desteği · "+fixture.league+" · "+fixture.home+" "+home.goalsFor+"/"+home.goalsAgainst+" ("+home.played+" maç) · "+fixture.away+" "+away.goalsFor+"/"+away.goalsAgainst+" ("+away.played+" maç)";
  return {...p,one:(p.one*.72+adjusted.one*.28)/total,draw:(p.draw*.72+adjusted.draw*.28)/total,two:(p.two*.72+adjusted.two*.28)/total,standingsNote:note,standingsUsed:true};
 }
+function sporTotoBeraberlikKalibrasyonu(fixture,p,valid){
+ if(!p||!Array.isArray(valid)||!valid.length)return p;
+ // Yalnızca maç tarihinden önce oynanmış doğrulanmış sonuçlar kullanılır.
+ // Yeterli lig örneği varsa lig oranı, yoksa genel geçmiş oranı esas alınır.
+ let sample=valid,draws=0;
+ if(fixture&&fixture.league_id){
+  const leagueRows=valid.filter(x=>String(x.league_id||"")===String(fixture.league_id));
+  if(leagueRows.length>=40)sample=leagueRows;
+ }
+ for(const x of sample)if(Number(x.ft_home)===Number(x.ft_away))draws++;
+ // Küçük örneklemlerde aşırı tepkiyi önlemek için %25 öncül oranla yumuşat.
+ const historicalRate=(draws+5)/(sample.length+20);
+ const modelDraw=Math.max(0,Math.min(1,Number(p.draw)||0));
+ const calibratedDraw=Math.max(.01,Math.min(.65,modelDraw*.78+historicalRate*.22));
+ const nonDraw=Math.max(.0001,1-modelDraw),scale=(1-calibratedDraw)/nonDraw;
+ return {...p,one:p.one*scale,draw:calibratedDraw,two:p.two*scale,drawCalibrationRate:historicalRate,drawCalibrationSamples:sample.length};
+}
 function sporTotoTahmin(m){
  if(!Array.isArray(HISTORY)||HISTORY.length<20)return null;
  const cutoff=String(m.date||"9999-12-31").slice(0,10);
@@ -3526,7 +3543,7 @@ function sporTotoTahmin(m){
  // aşağıdaki doğrulanmış takım geçmişi (tüm ligler) modeli kullanılır.
  if(sameFixture){
   const p=predictFootball(sameFixture);
-  if(p&&!p.fallbackModel)return sporTotoPuanDurumuDestegi(sameFixture,p);
+  if(p&&!p.fallbackModel)return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,p),valid);
  }
  const home=sporTotoTeamHistory(m.home,m.date),away=sporTotoTeamHistory(m.away,m.date);
  const globalHome=valid.reduce((s,x)=>s+Number(x.ft_home),0)/valid.length;
@@ -3549,7 +3566,7 @@ function sporTotoTahmin(m){
  }
  const samples=Math.min(home.length,away.length);
  const result={one:p.one,draw:p.draw,two:p.two,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,quality:samples>=8?"İyi":samples>=5?"Sınırlı":"Düşük",fallback:samples<5};
- return sporTotoPuanDurumuDestegi(sameFixture,result);
+ return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,result),valid);
 }
 let sporTotoMixedCoupons=[];
 function sporTotoKarIsikKuponOlustur(){

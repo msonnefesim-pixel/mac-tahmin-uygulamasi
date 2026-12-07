@@ -2999,7 +2999,7 @@ function analysisMenuOpen(name){
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
 function sekmeAc(name){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over35:"over35Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  activeTabName=name;
@@ -3030,7 +3030,7 @@ function sekmeAc(name){
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
   if(name==="periodAnalysis")testleriHesapla();
    if(name==="sixPlus")sixPlusRender();
-  if(name==="firstHalf15"||name==="over35")goalListRender(name);
+  if(["firstHalf15","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
   if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
  },0);
  });
@@ -3187,21 +3187,25 @@ function goalMarketInfo(fixture,type){
 function goalListRender(type){
  const configs={
   firstHalf15:{status:"firstHalf15Status",area:"firstHalf15Matches",field:"firstOver15",limit:10,min:.30,label:"İlk yarı 1,5 üst",needHalf:true},
-  over35:{status:"over35Status",area:"over35Matches",field:"over35",limit:20,min:.35,label:"3,5 üst",needHalf:false}
+  over35:{status:"over35Status",area:"over35Matches",field:"over35",limit:20,min:.35,label:"3,5 üst",needHalf:false},
+  firstHalfBtts:{status:"firstHalfBttsStatus",area:"firstHalfBttsMatches",field:"first",limit:10,min:.35,label:"İY KG Var",needHalf:true},
+  secondHalfBtts:{status:"secondHalfBttsStatus",area:"secondHalfBttsMatches",field:"second",limit:10,min:.35,label:"2. Yarı KG Var",needHalf:true},
+  over45:{status:"over45Status",area:"over45Matches",field:"over45",limit:20,min:.25,label:"4,5 üst",needHalf:false}
  };
  const cfg=configs[type];if(!cfg)return;
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
  if(!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
- const dateInput=$(type==="firstHalf15"?"firstHalf15Date":"over35Date");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
+ const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
  for(const m of fixtures){
   const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5)continue;
-  const probability=t[cfg.field];
+  let probability=cfg.field==="over45"?null:t[cfg.field];
+  if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=totalOver45(t.expectedHome,t.expectedAway);
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
   picks.push({m,t,probability,market:goalMarketInfo(m,type)});

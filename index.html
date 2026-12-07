@@ -4572,9 +4572,12 @@ async function iddaaBaslat(force=false){
  }finally{
   iddaaLoading=false;
   if(activeTabName==="sixPlus")sixPlusRender();
-  if($("firstHalf15Matches"))goalListRender("firstHalf15");
-  if($("over25Matches"))goalListRender("over25");
-  if($("over35Matches"))goalListRender("over35");
+  // V422: Oran bülteni tamamlandığında altı gol analiz sekmesinin tamamını
+  // kontrol et; goalListRender yalnızca açık olan sekmeyi çizer.
+  for(const type of ["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"]){
+   const config={firstHalf15:"firstHalf15Matches",over25:"over25Matches",over35:"over35Matches",firstHalfBtts:"firstHalfBttsMatches",secondHalfBtts:"secondHalfBttsMatches",over45:"over45Matches"};
+   if($(config[type]))goalListRender(type);
+  }
   const footballOddsButton=$("footballOddsRefresh");
   if(footballOddsButton){footballOddsButton.disabled=false;footballOddsButton.textContent="💹 Piyasa Verilerini Yenile"}
  }
@@ -4772,6 +4775,7 @@ function halfBothJointPrediction(home,away,match,firstModelProbability,secondMod
  const p=blended.map(v=>v/sum);
  return {no_no:p[0],no_yes:p[1],yes_no:p[2],yes_yes:p[3],first:p[2]+p[3],second:p[1]+p[3],samples:Math.min(homeRows.length,awayRows.length),empiricalYesYes:empirical[3]};
 }
+/* V422 · Altı gol analiz sekmesinde oran sonrası tutarlı yenileme */
 /* V421 · Evet/Evet analizinde mobil cihazlar için küçük işlem dilimleri */
 /* HER İKİ YARI KG ÖZEL KUPONLARI */
 function halfBothArchive(){try{return JSON.parse(localStorage.getItem("yapaycinHalfBothCouponsV1")||"null")}catch(e){return null}}

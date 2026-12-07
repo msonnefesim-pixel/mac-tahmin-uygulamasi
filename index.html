@@ -3149,7 +3149,7 @@ let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
 const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over25:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
-let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null;
+let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null;
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
 function goalArchiveId(r){return String(r.type)+"|"+successFixtureId(r)}
@@ -3166,18 +3166,33 @@ function goalArchiveSave(type,items){
 }
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
- const map=new Map();
+ const map=new Map(),teamIndex=new Map();
  for(const m of HISTORY){
   if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
   const date=String(m.date||"").slice(0,10);if(!date)continue;
   const id=successFixtureId({date,home:m.home,away:m.away});
   if(!id||id.endsWith("||"))continue;
-  map.set(id,{ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null});
+  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date};
+  map.set(id,result);
+  const pair=successNorm(m.home)+"|"+successNorm(m.away);
+  if(!teamIndex.has(pair))teamIndex.set(pair,[]);
+  teamIndex.get(pair).push(result);
  }
- goalArchiveHistorySource=HISTORY;goalArchiveHistoryIndex=map;return map;
+ goalArchiveHistorySource=HISTORY;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;return map;
+}
+function goalArchiveResultFor(rec,results){
+ const exact=results.get(successFixtureId(rec));if(exact)return exact;
+ // Sağlayıcı maç tarihini saat dilimi nedeniyle bir gün farklı kaydetmiş olabilir.
+ // Yalnızca aynı ev/deplasman eşleşmesinde tek bir ±1 gün sonucu varsa kullan.
+ const pair=successNorm(rec.home)+"|"+successNorm(rec.away),rows=goalArchiveHistoryTeamIndex?.get(pair)||[];
+ const target=Date.parse(String(rec.date||"").slice(0,10)+"T00:00:00Z");
+ if(!Number.isFinite(target))return null;
+ const candidates=rows.filter(r=>Math.abs(Date.parse(r.date+"T00:00:00Z")-target)<=86400000);
+ if(candidates.length!==1)return null;
+ return candidates[0];
 }
 function goalArchiveOutcome(rec,results){
- const result=results.get(successFixtureId(rec));if(!result)return null;
+ const result=goalArchiveResultFor(rec,results);if(!result)return null;
  const total=result.ftHome+result.ftAway;
  if(rec.type==="sixPlus")return total>=6;
  if(rec.type==="over25")return total>=3;

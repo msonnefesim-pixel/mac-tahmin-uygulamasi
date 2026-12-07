@@ -3091,7 +3091,7 @@ function goalArchiveRenderWins(type,area){
 }
 
 /* V400 · +6 potansiyel tahminini resmî açık +6 piyasasından ayır */
-let sixPlusMarketView="all",sixPlusOddsAttempted=false;
+let sixPlusMarketView="all",sixPlusOddsAttempted=false,goalOddsAttempted=false;
 function sixPlusEnsureOdds(){if(!IDDAA_EVENTS.length&&!iddaaLoading&&!sixPlusOddsAttempted){sixPlusOddsAttempted=true;iddaaBaslat();}}
 function sixPlusRefreshOdds(){if(iddaaLoading)return;sixPlusOddsAttempted=true;iddaaBaslat(true);}
 function sixPlusMarketInfo(fixture){
@@ -3152,7 +3152,18 @@ function sixPlusRender(){
  }
  area.innerHTML=visible.map((x,i)=>{const m=x.m,t=x.t,marketLabel=x.market.state==="open"?"💹 ORAN AÇIK · "+x.market.odd.toFixed(2):x.market.state==="unknown"?"⏳ ORAN KONTROLÜ BEKLENİYOR":x.market.state==="not-listed"?"BÜLTENDE MAÇ EŞLEŞMEDİ":"PİYASADA +6 ORANI YOK";const marketColor=x.market.state==="open"?"#7ee081":"#f5c400";return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(t.six*100).toFixed(1)+"</b></div><div class='small' style='margin-top:5px;color:"+marketColor+";font-weight:800'>"+marketLabel+"</div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>Modelin 6+ gol olasılığı · Beklenen toplam gol: "+(Number(t.expectedHome+t.expectedAway)).toFixed(2)+"</div><div class='small'>6+ geçmişi · Ev: "+x.homeSix+"/"+x.homeSampleCount+" ("+(x.homeVenueUsed?"iç saha":"son lig maçları")+") · Dep: "+x.awaySix+"/"+x.awaySampleCount+" ("+(x.awayVenueUsed?"deplasman":"son lig maçları")+") · Birleşik: %"+(x.historyRate*100).toFixed(1)+"</div><div class='small'>Ev/deplasman model örneklemi: "+t.homeSamples+"/"+t.awaySamples+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
-/* V396 · İlk yarı 1,5 üst ve maç 3,5 üst aday listeleri */
+/* V403 · İY 1,5 Üst ve 3,5 Üst kartlarında resmî oran durumunu göster */
+function goalMarketInfo(fixture,type){
+ if(!IDDAA_EVENTS.length)return {state:"unknown"};
+ const event=iddaaFindEventForFixture(fixture);
+ if(!event)return {state:"not-listed"};
+ const market=type==="over35"?iddaaMarketLine(event,2,101,"3.5"):iddaaMarketLine(event,2,60,"1.5");
+ if(!market||!Array.isArray(market.o))return {state:"closed"};
+ const aliases=type==="over35"?["Üst","Over","Üst 3.5","Over 3.5"]:["Üst","Over","Üst 1.5","Over 1.5"];
+ const keys=aliases.map(iddaaNorm);
+ const selection=market.o.find(o=>keys.includes(iddaaNorm(o&&(o.n||o.name||o.no)||""))&&iddaaOdds(o));
+ return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
+}
 function goalListRender(type){
  const configs={
   firstHalf15:{status:"firstHalf15Status",area:"firstHalf15Matches",field:"firstOver15",limit:10,min:.30,label:"İlk yarı 1,5 üst",needHalf:true},
@@ -3161,6 +3172,7 @@ function goalListRender(type){
  const cfg=configs[type];if(!cfg)return;
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
+ if(!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const dateInput=$(type==="firstHalf15"?"firstHalf15Date":"over35Date");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
@@ -3172,7 +3184,7 @@ function goalListRender(type){
   const probability=t[cfg.field];
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
-  picks.push({m,t,probability});
+  picks.push({m,t,probability,market:goalMarketInfo(m,type)});
  }
  picks.sort((a,b)=>b.probability-a.probability);
  const shown=picks.slice(0,cfg.limit);
@@ -3180,7 +3192,7 @@ function goalListRender(type){
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
  status.textContent=selectedDate+" · "+fixtures.length+" maç incelendi · "+picks.length+" yeterli verili aday · En fazla "+cfg.limit+" maç gösterilir.";
  if(!shown.length){area.innerHTML="<div class='panel'>"+selectedDate+" tarihinde yeterli geçmiş veriye ve model eşiğine sahip "+cfg.label+" adayı bulunamadı. Listeyi doldurmak için zayıf maç eklenmedi.</div>";return}
- area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t;return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(x.probability*100).toFixed(1)+"</b></div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>"+cfg.label+" model olasılığı · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+(cfg.needHalf?" · İlk yarı örneklemi: "+t.firstHalfSamples:"")+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
+ area.innerHTML=shown.map((x,i)=>{const m=x.m,t=x.t,marketLabel=x.market.state==="open"?"💹 ORAN AÇIK · "+x.market.odd.toFixed(2):x.market.state==="unknown"?"⏳ ORAN KONTROLÜ BEKLENİYOR":x.market.state==="not-listed"?"BÜLTENDE MAÇ EŞLEŞMEDİ":"PİYASADA İLGİLİ ORAN AÇIK DEĞİL",marketColor=x.market.state==="open"?"#7ee081":"#f5c400";return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(x.probability*100).toFixed(1)+"</b></div><div class='small' style='margin-top:5px;color:"+marketColor+";font-weight:800'>"+marketLabel+"</div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>"+cfg.label+" model olasılığı · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+(cfg.needHalf?" · İlk yarı örneklemi: "+t.firstHalfSamples:"")+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>"}).join("");
 }
 function sporTotoEsc(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function sporTotoIlkMacBasladi(data){
@@ -4400,6 +4412,8 @@ async function iddaaBaslat(force=false){
  }finally{
   iddaaLoading=false;
   if(activeTabName==="sixPlus")sixPlusRender();
+  if($("firstHalf15Matches"))goalListRender("firstHalf15");
+  if($("over35Matches"))goalListRender("over35");
   const footballOddsButton=$("footballOddsRefresh");
   if(footballOddsButton){footballOddsButton.disabled=false;footballOddsButton.textContent="💹 Piyasa Verilerini Yenile"}
  }

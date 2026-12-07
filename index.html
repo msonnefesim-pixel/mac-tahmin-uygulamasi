@@ -2677,7 +2677,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%400===0){progress(i,HISTORY.length);await footballYield()}
+  if(i&&i%1000===0){progress(i,HISTORY.length);await footballYield()}
  }
  progress(HISTORY.length,HISTORY.length);
 }

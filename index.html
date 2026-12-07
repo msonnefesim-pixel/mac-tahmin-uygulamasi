@@ -2830,7 +2830,7 @@ function surprizAvcisiRender(force=false){
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
  rangeEl.textContent="Haftalık bülten: "+range.start+" – "+range.end+" · Salı-pazar maçları · Sabit liste, pazartesi gecesine kadar";
- const weeklyKey="yapaycinSurpriseWeeklyV3";
+ const weeklyKey="yapaycinSurpriseWeeklyV4";
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(weeklyKey)||"null")}catch(e){}
  const savedActive=saved&&saved.weekStart===range.start&&Array.isArray(saved.items)?saved.items.filter(x=>{

@@ -1163,6 +1163,49 @@ function weightedTeamGoals(matches,team,scored){
  // previousMatches en yeni maçı ilk sırada döndürür; yakın maçlara daha yüksek ağırlık ver.
  let total=0,weight=0;for(let i=0;i<matches.length;i++){const m=matches[i],home=sameTeamName(m.home,team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,i);total+=(scored?own:opp)*w;weight+=w}return weight?total/weight:0;
 }
+// V416: Doğrulanmış ikili rekabet geçmişini ana gol modeline sınırlı ağırlıkla ekle.
+const headToHeadGoalRateCache=new Map();
+function headToHeadGoalRates(home,away,date){
+ const h=iddaaNorm(home),a=iddaaNorm(away);
+ if(!h||!a)return null;
+ const key=[h,a].sort().join("|"),cacheKey=key+"|"+String(date||"");
+ if(headToHeadGoalRateCache.has(cacheKey))return headToHeadGoalRateCache.get(cacheKey);
+ const supplied=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key]:[];
+ let indexed=h2hHistoryIndex.get(key);
+ if(!indexed){
+  indexed=HISTORY.filter(m=>{
+   const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
+   return mh&&ma&&[mh,ma].sort().join("|")===key;
+  });
+  h2hHistoryIndex.set(key,indexed);
+ }
+ const unique=new Map();
+ for(const m of [...supplied,...indexed]){
+  if(!m||isIsraeliLeagueMatch(m)||!validHeadToHeadDate(m.date,date))continue;
+  const fh=Number(m.ft_home),fa=Number(m.ft_away);
+  if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
+  const rowKey=String(m.date).slice(0,10)+"|"+iddaaNorm(m.home)+"|"+iddaaNorm(m.away);
+  if(!unique.has(rowKey))unique.set(rowKey,m);
+ }
+ const rows=[...unique.values()].sort((x,y)=>String(y.date||"").localeCompare(String(x.date||""))).slice(0,10);
+ if(rows.length<3){headToHeadGoalRateCache.set(cacheKey,null);return null;}
+ let homeGoals=0,awayGoals=0,totalWeight=0;
+ rows.forEach((m,i)=>{
+  const weight=Math.pow(.92,i),homeIsListed=iddaaNorm(m.home)===h;
+  homeGoals+=Number(homeIsListed?m.ft_home:m.ft_away)*weight;
+  awayGoals+=Number(homeIsListed?m.ft_away:m.ft_home)*weight;
+  totalWeight+=weight;
+ });
+ const result=totalWeight?{home:homeGoals/totalWeight,away:awayGoals/totalWeight,samples:rows.length,weight:Math.min(.20,rows.length*.025)}:null;
+ headToHeadGoalRateCache.set(cacheKey,result);
+ return result;
+}
+function blendHeadToHeadGoals(homeLambda,awayLambda,home,away,date){
+ const h2h=headToHeadGoalRates(home,away,date);
+ if(!h2h)return {home:homeLambda,away:awayLambda,samples:0,weight:0};
+ const w=h2h.weight;
+ return {home:Math.max(.05,homeLambda*(1-w)+h2h.home*w),away:Math.max(.05,awayLambda*(1-w)+h2h.away*w),samples:h2h.samples,weight:w};
+}
 function predictFootballFallback(m,home,away,league){
  // Beş maç eşiği dolmadığında mevcut az sayıdaki geçmiş maçı lig ortalamasıyla dengeler.
  // Hiç takım geçmişi olmasa bile lig geçmişi varsa temkinli bir temel tahmin üretir.
@@ -1181,10 +1224,11 @@ function predictFootballFallback(m,home,away,league){
  };
  const homeAttack=smoothed(home,m.home,true),homeDefence=smoothed(home,m.home,false);
  const awayAttack=smoothed(away,m.away,true),awayDefence=smoothed(away,m.away,false);
- const lh=Math.max(.15,Math.min(3.5,homeAttack*awayDefence/league*1.08));
- const la=Math.max(.15,Math.min(3.5,awayAttack*homeDefence/league/1.08));
+ let lh=Math.max(.15,Math.min(3.5,homeAttack*awayDefence/league*1.08));
+ let la=Math.max(.15,Math.min(3.5,awayAttack*homeDefence/league/1.08));
+ const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  const r=poissonResult(lh,la),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first");
- return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
+ return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
 }
 function predictFootball(m){
  const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
@@ -1192,7 +1236,8 @@ function predictFootball(m){
  if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league);
  const rawH=teamGoals(home,m.home,true)*teamGoals(away,m.away,false)/league,rawA=teamGoals(away,m.away,true)*teamGoals(home,m.home,false)/league;
  const recentH=weightedTeamGoals(home,m.home,true)*weightedTeamGoals(away,m.away,false)/league,recentA=weightedTeamGoals(away,m.away,true)*weightedTeamGoals(home,m.home,false)/league;
- const reliability=Math.min(1,Math.min(home.length,away.length)/10),lh=Math.max(.12,(rawH*.65+recentH*.35)*reliability+league*(1-reliability)),la=Math.max(.12,(rawA*.65+recentA*.35)*reliability+league*(1-reliability));
+ const reliability=Math.min(1,Math.min(home.length,away.length)/10);let lh=Math.max(.12,(rawH*.65+recentH*.35)*reliability+league*(1-reliability)),la=Math.max(.12,(rawA*.65+recentA*.35)*reliability+league*(1-reliability));
+ const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  const blended=poissonResult(lh,la),base=poissonResult(rawH,rawA),recent=poissonResult(recentH,recentA),r=blendProbabilities(blended,base,recent);
  const disagreement=avg([Math.abs(base.one-recent.one),Math.abs(base.draw-recent.draw),Math.abs(base.two-recent.two),Math.abs(blended.one-base.one),Math.abs(blended.draw-base.draw),Math.abs(blended.two-base.two)]);
  const agreement=Math.max(0,Math.min(1,1-disagreement*1.65));
@@ -1203,7 +1248,7 @@ function predictFootball(m){
  const marketAgreement=Math.max(0,Math.min(1,1-avg([Math.abs(totalOver35(rawH,rawA)-totalOver35(recentH,recentA)),Math.abs(sixPlus(rawH,rawA)-sixPlus(recentH,recentA)),Math.abs(btts(rawH,rawA)-btts(recentH,recentA))])*1.7));
  const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+(first!==null&&second!==null?.15:0)+Math.min(1,agreement)*.10;
- return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","Birleşik model"]};
+ return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","Birleşik model"]};
 }
 function highest(t){return t?Math.max(t.one,t.draw,t.two,t.over25??0,t.over35,t.six,t.btts,t.first??0,t.second??0,t.firstOver15??0):-1}
 function probabilityBar(name,value,kind=""){

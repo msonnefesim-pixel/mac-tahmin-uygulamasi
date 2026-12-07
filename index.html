@@ -3420,14 +3420,21 @@ function sporTotoSecim(no,pick){
 function sporTotoTemizle(){sporTotoPicks={};try{localStorage.removeItem("yapaycin_spor_toto_picks_v1")}catch(e){}sporTotoRender()}
 function sporTotoTeamAliases(name){
  const n=fixtureTeamNorm(name),aliases={
-  "bodo glimt":["bodo glimt","bodo glimt fk"],"psv eindhoven":["psv eindhoven","psv"],
+  "bodo glimt":["bodo glimt","bodo glimt fk","bodo/glimt"],
+  "psv":["psv","psv eindhoven"],"psv eindhoven":["psv eindhoven","psv"],
   "paris st germain":["paris st germain","paris saint germain","paris sg","psg"],
+  "paris saint germain":["paris saint germain","paris st germain","paris sg","psg"],
   "sporting lizbon":["sporting lizbon","sporting cp","sporting clube de portugal"],
-  "vfb stuttgart":["vfb stuttgart","stuttgart"],"atletico madrid":["atletico madrid","atletico de madrid"],
+  "vfb stuttgart":["vfb stuttgart","stuttgart"],"stuttgart":["stuttgart","vfb stuttgart"],
+  "atletico madrid":["atletico madrid","atletico de madrid"],
   "manchester city":["manchester city","man city"],"manchester united":["manchester united","man utd","man united"],
+  "leipzig":["leipzig","rb leipzig"],"b dortmund":["b dortmund","borussia dortmund","dortmund"],
+  "b leverkusen":["b leverkusen","bayer leverkusen","bayer 04 leverkusen","leverkusen"],
+  "as roma":["as roma","roma","roma fc"],"como 1907":["como 1907","como"],
   "club brugge":["club brugge","brugge kv"],"shakhtar donetsk":["shakhtar donetsk","shakhtar"],
   "fenerbahce":["fenerbahce","fenerbahce sk"],"real madrid":["real madrid","real madrid cf"],
-  "hapoel beer sheva":["hapoel beer sheva","hapoel be er sheva","hapoel beersheva"],"cska sofya":["cska sofya","cska sofia"],"viking":["viking","viking fk"]
+  "hapoel beer sheva":["hapoel beer sheva","hapoel be er sheva","hapoel beersheva"],
+  "cska sofya":["cska sofya","cska sofia"],"viking":["viking","viking fk"]
  };
  return (aliases[n]||[n]).map(fixtureTeamNorm);
 }
@@ -3515,7 +3522,12 @@ function sporTotoTahmin(m){
  const valid=sporTotoValidHistory(cutoff);
  if(valid.length<20)return null;
  const sameFixture=FIXTURES.find(f=>fixtureTeamNorm(f.home)===fixtureTeamNorm(m.home)&&fixtureTeamNorm(f.away)===fixtureTeamNorm(m.away)&&String(f.date||"").slice(0,10)===cutoff);
- if(sameFixture){const p=predictFootball(sameFixture);if(p)return sporTotoPuanDurumuDestegi(sameFixture,p)}
+ // V424: Kupa fikstüründe aynı turnuva geçmişi yetersizse, zayıf fallback yerine
+ // aşağıdaki doğrulanmış takım geçmişi (tüm ligler) modeli kullanılır.
+ if(sameFixture){
+  const p=predictFootball(sameFixture);
+  if(p&&!p.fallbackModel)return sporTotoPuanDurumuDestegi(sameFixture,p);
+ }
  const home=sporTotoTeamHistory(m.home,m.date),away=sporTotoTeamHistory(m.away,m.date);
  const globalHome=valid.reduce((s,x)=>s+Number(x.ft_home),0)/valid.length;
  const globalAway=valid.reduce((s,x)=>s+Number(x.ft_away),0)/valid.length;
@@ -4790,6 +4802,7 @@ function halfBothJointPrediction(home,away,match,firstModelProbability,secondMod
  const p=blended.map(v=>v/sum);
  return {no_no:p[0],no_yes:p[1],yes_no:p[2],yes_yes:p[3],first:p[2]+p[3],second:p[1]+p[3],samples:Math.min(homeRows.length,awayRows.length),empiricalYesYes:empirical[3]};
 }
+/* V424 · Spor Toto'da doğrulanmış takım geçmişi ve beraberlik olasılığı iyileştirmesi */
 /* V423 · Altı gol analiz sekmesinde oran sonrası tutarlı yenileme */
 /* V421 · Evet/Evet analizinde mobil cihazlar için küçük işlem dilimleri */
 /* HER İKİ YARI KG ÖZEL KUPONLARI */

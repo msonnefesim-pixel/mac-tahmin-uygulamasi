@@ -860,11 +860,11 @@ let successFullResultsSource=null, successFullResultsCache=null;
 let fixtureDateIndex=new Map(), historyDateIndex=new Map(), listRenderToken=0, matchRenderState=null;
 let matchRenderObserver=null;
 function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m)}return map;}
-let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]};
+let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]}, overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
 let footballIndexesReady=false;
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
-let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false;
+let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, goalListRenderTokens={};
 let liveFootballMatches=[];
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
 let iddaaBackgroundRefreshScheduled=false;
@@ -1129,11 +1129,9 @@ function halfGoalLambdas(home,away,match,period){
  const league=leaguePrefix.get(String(match.league_id)),leagueEnd=league?lowerDate(league.arr,match.date):0,leagueCount=league?league.halfCount[leagueEnd]:0,goalPrefix=period==="first"?league?.firstGoals:league?.secondGoals;
  let avgLeague=leagueCount&&goalPrefix?(goalPrefix[leagueEnd]/leagueCount)/2:0,baselineSamples=leagueCount,baselineSource="Lig devre verisi";
  if(!avgLeague||!Number.isFinite(avgLeague)){
-  let total=0,count=0;
-  for(const m of HISTORY){if(!valid(m)||String(m.date||"")>=String(match.date||""))continue;
-   const h=Number(m.ht_home),a=Number(m.ht_away),fh=Number(m.ft_home),fa=Number(m.ft_away);
-   total+=period==="first"?h+a:(fh-h)+(fa-a);count++;
-  }
+  // V422: Genel devre ortalamasını geçmiş maçların tamamını her fikstürde taramak yerine önek dizisinden O(log n) al.
+  const n=lowerDate(HISTORY,match.date),count=overallHistoryHalfPrefix.count[n]||0;
+  const total=period==="first"?(overallHistoryHalfPrefix.firstGoals[n]||0):(overallHistoryHalfPrefix.secondGoals[n]||0);
   if(count){avgLeague=total/count/2;baselineSamples=count;baselineSource="Genel doğrulanmış devre verisi";}
  }
  if(!avgLeague||!Number.isFinite(avgLeague))return null;
@@ -2724,6 +2722,12 @@ async function buildIndexesAsync(){
  for(let i=1;i<HISTORY.length;i++){if(String(HISTORY[i-1].date)>String(HISTORY[i].date)){ordered=false;break}if(i%5000===0)await footballYield()}
  if(!ordered){progress(0,HISTORY.length);HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
  overallHistoryPrefix={count:[0],goals:[0]};
+ overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
+ // V422: Yalnızca yaklaşan fikstürlerdeki ikili rekabetleri tek geçişte indeksle.
+ // Böylece her yeni maç için HISTORY'nin tamamını tekrar taramak gerekmez.
+ const upcomingH2HPairs=new Set();
+ for(const fixture of FIXTURES){const h=iddaaNorm(fixture.home),a=iddaaNorm(fixture.away);if(h&&a)upcomingH2HPairs.add([h,a].sort().join("|"));}
+ for(const pair of upcomingH2HPairs)h2hHistoryIndex.set(pair,[]);
  for(let i=0;i<HISTORY.length;i++){
   const m=HISTORY[i],lid=String(m.league_id||""),v=num(m.ft_home)&&num(m.ft_away),date=String(m.date||"");
   overallHistoryPrefix.count.push(overallHistoryPrefix.count.at(-1)+(v?1:0));
@@ -2737,6 +2741,10 @@ async function buildIndexesAsync(){
   prefix.count.push(prefix.count.at(-1)+(v?1:0));
   prefix.goals.push(prefix.goals.at(-1)+(v?Number(m.ft_home)+Number(m.ft_away):0));
   const halfValid=v&&num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+  overallHistoryHalfPrefix.count.push(overallHistoryHalfPrefix.count.at(-1)+(halfValid?1:0));
+  overallHistoryHalfPrefix.firstGoals.push(overallHistoryHalfPrefix.firstGoals.at(-1)+(halfValid?Number(m.ht_home)+Number(m.ht_away):0));
+  overallHistoryHalfPrefix.secondGoals.push(overallHistoryHalfPrefix.secondGoals.at(-1)+(halfValid?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
+  if(h2hHistoryIndex.size){const h=iddaaNorm(m.home),a=iddaaNorm(m.away);if(h&&a){const pairRows=h2hHistoryIndex.get([h,a].sort().join("|"));if(pairRows)pairRows.push(m);}}
   prefix.halfCount.push(prefix.halfCount.at(-1)+(halfValid?1:0));
   prefix.firstGoals.push(prefix.firstGoals.at(-1)+(halfValid?Number(m.ht_home)+Number(m.ht_away):0));
   prefix.secondGoals.push(prefix.secondGoals.at(-1)+(halfValid?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
@@ -2926,7 +2934,8 @@ function surprizArsivHtml(){
 /* V406 · Sürpriz Avcısı pazartesi 12:00 ve perşembe 22:00 yenileme */
 /* V405 · Haftalık Sürpriz Avcısı pazartesi 12:00 yenileme */
 /* V404 · Sürpriz Avcısı ilk yarı ve maç sonu ayrımı */
-function surprizAvcisiRender(force=false){
+async function surprizAvcisiRender(force=false){
+ const renderToken=++surpriseRenderToken;
  const rangeEl=$("surpriseRange"),status=$("surpriseStatus"),cards=$("surpriseCards");
  if(!rangeEl||!status||!cards)return;
  const range=surprizHaftaSonuAraligi();
@@ -2974,7 +2983,9 @@ function surprizAvcisiRender(force=false){
   return d>=range.start&&d<=range.end&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m);
  });
  const candidates=[];
- for(const m of fixtures){
+ for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
+  if(activeTabName!=="surprise"||renderToken!==surpriseRenderToken)return;
+  const m=fixtures[fixtureIndex];
   const key=[m.date,m.time,m.home,m.away].join("|");
   let t=predictionCache.get(key);
   if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
@@ -3024,7 +3035,9 @@ function surprizAvcisiRender(force=false){
    if(calibratedProb<.12||calibratedProb>.48||value<1.05)continue;
    candidates.push({m,pick:o.pick,label:o.label,period:o.period||(String(o.pick||"").startsWith("İY ")?"firstHalf":"fullTime"),prob:calibratedProb,rawProb:o.prob,odd:o.odd,value,edge:(value-1)*100,quality,homeSamples,awaySamples});
   }
+  if(fixtureIndex%4===3){status.textContent="Sürpriz adayları taranıyor: "+(fixtureIndex+1)+" / "+fixtures.length+" maç";await footballYield();if(activeTabName!=="surprise"||renderToken!==surpriseRenderToken)return;}
  }
+ if(activeTabName!=="surprise"||renderToken!==surpriseRenderToken)return;
  const bestByMatch=new Map();
  for(const c of candidates){
   const k=[c.m.date,c.m.home,c.m.away].join("|"),old=bestByMatch.get(k);
@@ -3296,7 +3309,7 @@ function goalMarketInfo(fixture,type){
  const selection=market.o.find(o=>keys.includes(iddaaNorm(o&&(o.n||o.name||o.no)||""))&&iddaaOdds(o));
  return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
 }
-function goalListRender(type){
+async function goalListRender(type){
  const configs={
   firstHalf15:{status:"firstHalf15Status",area:"firstHalf15Matches",field:"firstOver15",limit:10,min:.30,label:"İlk yarı 1,5 üst",needHalf:true},
   over25:{status:"over25Status",area:"over25Matches",field:"over25",limit:20,min:.45,label:"2,5 üst",needHalf:false},
@@ -3306,6 +3319,7 @@ function goalListRender(type){
   over45:{status:"over45Status",area:"over45Matches",field:"over45",limit:20,min:.25,label:"4,5 üst",needHalf:false}
  };
  const cfg=configs[type];if(!cfg)return;
+ const renderToken=(goalListRenderTokens[type]||0)+1;goalListRenderTokens[type]=renderToken;
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
  if(!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
@@ -3314,7 +3328,9 @@ function goalListRender(type){
  const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over25"?"over25Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  const picks=[];
- for(const m of fixtures){
+ for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
+  if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
+  const m=fixtures[fixtureIndex];
   // Önce açık oranı doğrula; oranı olmayan maçlarda pahalı model hesabını çalıştırma.
   const market=goalMarketInfo(m,type);if(market.state!=="open")continue;
   const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
@@ -3326,7 +3342,9 @@ function goalListRender(type){
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
   picks.push({m,t,probability,market});
+  if(fixtureIndex%4===3){status.textContent=selectedDate+" · "+(fixtureIndex+1)+" / "+fixtures.length+" maç analiz ediliyor...";await footballYield();if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;}
  }
+ if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
  picks.sort((a,b)=>goalKickoffCompare(a,b)||b.probability-a.probability);
  const shown=picks.slice(0,cfg.limit);
  goalArchiveSave(type,shown.map(x=>({m:x.m,probability:x.probability})));goalArchiveUpdateTabs(type);
@@ -4798,13 +4816,15 @@ async function halfBothBuild(force){
  if(halfBothBuilding){if(force){halfBothForcePending=true;const status=$("halfBothStatus");if(status)status.textContent="Mevcut tarama bitince yenileme başlayacak...";}return;}
  const start=today(),end=dateAdd(start,7),saved=halfBothArchive();
  if(!FIXTURES.length){$("halfBothStatus").textContent="Futbol verileri yükleniyor; maçlar hazır olduğunda kuponlar oluşturulacak.";return}
- halfBothBuilding=true;$("halfBothStatus").textContent="Türkiye Piyasa verileri ve ilk/ikinci yarı marketleri kontrol ediliyor...";
+ halfBothBuilding=true;const buildSeq=++halfBothBuildSeq;$("halfBothStatus").textContent="Türkiye Piyasa verileri ve ilk/ikinci yarı marketleri kontrol ediliyor...";
  try{
   if(iddaaLoading){
-   let wait=0;while(iddaaLoading&&wait<300){await new Promise(resolve=>setTimeout(resolve,100));wait++}
+   let wait=0;while(iddaaLoading&&wait<300&&buildSeq===halfBothBuildSeq&&activeTabName==="halfBoth"){await new Promise(resolve=>setTimeout(resolve,100));wait++}
   }
+  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
   // İddaa verisi daha önce yüklendiyse tekrar indirme; mevcut indeksleri kullan.
   if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat();
+  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
   if(!iddaaYuklendi||!IDDAA_EVENTS.length){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
@@ -4817,9 +4837,10 @@ async function halfBothBuild(force){
   const pools={yes_yes:[],no_yes:[],yes_no:[]},seenFixtures=new Set();
   let scanned=0,bulletinMatches=0,qualifiedSelections=0,jointDataMatches=0,bothMarketsMatches=0,yesYesOddsMatches=0,yesYesThresholdMatches=0;
   for(let i=0;i<fixtures.length;i++){
+   if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
    const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
    scanned++;
-   if(seenFixtures.has(key)){if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await new Promise(resolve=>setTimeout(resolve,0));}continue}
+   if(seenFixtures.has(key)){if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;}continue}
    seenFixtures.add(key);
    let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
    if(t&&Number.isFinite(t.first)&&Number.isFinite(t.second)){
@@ -4866,15 +4887,16 @@ async function halfBothBuild(force){
      }
     }
    }
-   if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await new Promise(resolve=>setTimeout(resolve,0));}
+   if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;}
   }
+  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
   const archive={exclusiveVersion:14,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
   $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" bülten eşleşmesi · "+jointDataMatches+" geçmiş veri · "+bothMarketsMatches+" iki market · "+yesYesOddsMatches+" Evet/Evet oranı · "+yesYesThresholdMatches+" eşiği geçen Evet/Evet · "+qualifiedSelections+" toplam seçim.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}
- finally{halfBothBuilding=false;if(halfBothForcePending){halfBothForcePending=false;const status=$("halfBothStatus");if(status)status.textContent="Yenileme başlatılıyor...";setTimeout(()=>halfBothBuild(true),0)}}
+ finally{halfBothBuilding=false;if(halfBothForcePending){halfBothForcePending=false;if(activeTabName==="halfBoth"){const status=$("halfBothStatus");if(status)status.textContent="Yenileme başlatılıyor...";setTimeout(()=>halfBothBuild(true),0)}}}
 }
 function kuponlariGoster(){
  if(!$("couponCards"))return;const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{};let total=0,done=0,hits=0,html="";$("couponDate").textContent=date+" · Her kupon 5 farklı maçtan oluşur; güçlü maçlarda iki ayrı tahmin olabilir.";

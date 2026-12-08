@@ -3165,7 +3165,7 @@ function goalArchiveSave(type,items){
  goalArchiveWrite(rows);
 }
 /* V427 · Tutan maçlarda ev/deplasman sırası ve sonuç kaydı eşleştirmesini güçlendir */
-/* V429 · Tutanlar arşivinde benzer takım adıyla güvenli sonuç eşleştirmesi */
+/* V430 · Tutanlar arşivinde seçilen maç tarihine göre filtreleme */
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  const map=new Map(),teamIndex=new Map();
@@ -3241,15 +3241,18 @@ function goalArchiveSetView(type,view){
  if(type==="sixPlus")sixPlusRender();else goalListRender(type);
 }
 function goalArchiveRenderWins(type,area){
- const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"},rows=goalArchiveRead().filter(r=>r.type===type).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
+ const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"};
+ const dateIds={sixPlus:"sixPlusDate",firstHalf15:"firstHalf15Date",over25:"over25Date",over35:"over35Date",firstHalfBtts:"firstHalfBttsDate",secondHalfBtts:"secondHalfBttsDate",over45:"over45Date"};
+ const selectedDate=$(dateIds[type])?.value||"";
+ const allRows=goalArchiveRead().filter(r=>r.type===type);
+ const rows=allRows.filter(r=>!selectedDate||String(r.date||"").slice(0,10)===selectedDate).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
  const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:goalArchiveResultFor(r,results)})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
  const statusIds={sixPlus:"sixPlusStatus",firstHalf15:"firstHalf15Status",over25:"over25Status",over35:"over35Status",firstHalfBtts:"firstHalfBttsStatus",secondHalfBtts:"secondHalfBttsStatus",over45:"over45Status"};
- const statusEl=$(statusIds[type]);if(statusEl)statusEl.textContent="Arşivde "+rows.length+" tahmin · Sonuçla eşleşen "+(wins.length+losses.length)+" · Tutan "+wins.length+" · Kaçan "+losses.length+" · Bekleyen "+pending.length+".";
+ const statusEl=$(statusIds[type]);if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Arşivde "+rows.length+" tahmin · Sonuçla eşleşen "+(wins.length+losses.length)+" · Tutan "+wins.length+" · Kaçan "+losses.length+" · Bekleyen "+pending.length+".";
  goalArchiveUpdateTabs(type);
- let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
- if(!wins.length)html+="<div class='panel'>Henüz doğrulanmış tutan maç yok. Sonuç verileri geldikçe burada görünecek.</div>";
+ let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>"+(selectedDate?selectedDate+" · ":"")+"Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
+ if(!wins.length)html+="<div class='panel'>"+(rows.length?"Bu tarihte henüz doğrulanmış tutan maç yok. Arşivdeki bekleyen tahmin: "+pending.length+".":"Seçilen tarihte arşivlenmiş tahmin bulunamadı. O günün tahminleri daha önce bu cihazda kaydedilmiş olmalı.")+"</div>";
  else html+=wins.map(x=>{const r=x.r,z=x.score,score=["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(type)?"İY "+z.htHome+"-"+z.htAway+" · MS "+z.ftHome+"-"+z.ftAway:"MS "+z.ftHome+"-"+z.ftAway;return "<article class='panel' style='margin:8px 0;padding:12px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(r.home)+" – "+liveEsc(r.away)+"</b><b class='success-good'>✓ TUTTU</b></div><div class='small'>"+liveEsc(r.date)+" · "+liveEsc(r.league||"Lig bilgisi yok")+" · "+score+"</div><div class='small'>Tahmin anındaki model olasılığı: %"+(r.probability*100).toFixed(1)+"</div></article>"}).join("");
- if(!rows.length)html="<div class='panel'>Henüz arşivlenmiş tahmin yok. Tahminler sekmesinde gösterilen maçlar bundan sonra otomatik kaydedilecek.</div>";
  area.innerHTML=html;
 }
 

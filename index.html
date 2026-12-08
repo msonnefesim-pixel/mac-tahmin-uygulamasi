@@ -3149,7 +3149,7 @@ let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
 const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over25:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
-let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null;
+let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null,goalArchiveHistoryPromise=null,goalArchivePendingSource=null;
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
 function goalArchiveId(r){return String(r.type)+"|"+successFixtureId(r)}
@@ -3212,7 +3212,7 @@ function goalArchiveResultFor(rec,results){
   if(reversed){[ftHome,ftAway]=[ftAway,ftHome];[htHome,htAway]=[htAway,htHome]}
   return {ftHome,ftAway,htHome,htAway,date:String(near.date||"").slice(0,10)};
  };
- if(rows.length)return null;
+ // Birebir takım çifti bulunduğu halde tarih eşleşmesi tekilleşmediyse güvenli yakın eşleşmeyi de dene.
  const near=typeof cFindNear==="function"?cFindNear(HISTORY,rec,"home","away"):null;
  const sameOrder=readMatch(near,false);if(sameOrder)return sameOrder;
  const reverseQuery={date:rec.date,home:rec.away,away:rec.home};
@@ -3234,6 +3234,7 @@ function goalArchiveOutcome(rec,results){
  if(rec.type==="over45")return total>=5;
  return null;
 }
+/* V434 · Tutanlar sonuç indeksini tekilleştir ve güvenli yedek eşleşmeyi tamamla */
 /* V433 · Tutanlar arşivini ana ekranı kilitlemeden parça parça işle */
 let goalArchiveRenderTokens={};
 function goalArchiveUpdateTabs(type){
@@ -3244,23 +3245,33 @@ function goalArchiveUpdateTabs(type){
 async function goalArchiveGetResultsAsync(){
  const source=HISTORY;
  if(source===goalArchiveHistorySource&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
- const map=new Map(),teamIndex=new Map();
- for(let i=0;i<source.length;i++){
-  const m=source[i];
-  if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
-  const date=String(m.date||"").slice(0,10);if(!date)continue;
-  const home=successNorm(m.home),away=successNorm(m.away);if(!home||!away)continue;
-  const id=successFixtureId({date,home:m.home,away:m.away});
-  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
-  map.set(id,result);
-  const pair=[home,away].sort().join("|");
-  if(!teamIndex.has(pair))teamIndex.set(pair,[]);
-  teamIndex.get(pair).push(result);
-  if(i%900===899)await new Promise(resolve=>setTimeout(resolve,0));
+ if(goalArchiveHistoryPromise&&goalArchivePendingSource===source)return goalArchiveHistoryPromise;
+ const build=(async()=>{
+  const map=new Map(),teamIndex=new Map();
+  for(let i=0;i<source.length;i++){
+   const m=source[i];
+   if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
+   const date=String(m.date||"").slice(0,10);if(!date)continue;
+   const home=successNorm(m.home),away=successNorm(m.away);if(!home||!away)continue;
+   const id=successFixtureId({date,home:m.home,away:m.away});
+   const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
+   map.set(id,result);
+   const pair=[home,away].sort().join("|");
+   if(!teamIndex.has(pair))teamIndex.set(pair,[]);
+   teamIndex.get(pair).push(result);
+   if(i%350===349)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(HISTORY!==source)return null;
+  goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;
+  return map;
+ })();
+ goalArchiveHistoryPromise=build;goalArchivePendingSource=source;
+ try{
+  const result=await build;
+  return result||goalArchiveGetResultsAsync();
+ }finally{
+  if(goalArchiveHistoryPromise===build){goalArchiveHistoryPromise=null;goalArchivePendingSource=null}
  }
- if(HISTORY!==source)return goalArchiveGetResultsAsync();
- goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;
- return map;
 }
 function goalArchiveSetView(type,view){
  if(!Object.prototype.hasOwnProperty.call(goalArchiveViews,type))return;

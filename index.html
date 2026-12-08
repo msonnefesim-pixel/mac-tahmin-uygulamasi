@@ -3377,7 +3377,7 @@ async function sixPlusRender(){
   picks.push({m,t,homeSix,homeSampleCount:homeSample.length,awaySix,awaySampleCount:awaySample.length,homeVenueUsed,awayVenueUsed,historyRate,sampleCount,rankScore,market:earlyMarket});
  }
  if(renderSeq!==sixPlusRenderSeq)return;
- picks.sort((a,b)=>goalKickoffCompare(a,b)||b.rankScore-a.rankScore||b.t.six-a.t.six);
+ picks.sort((a,b)=>b.t.six-a.t.six||goalKickoffCompare(a,b));
  const shown=picks.slice(0,40);
  const marketRows=shown.map(x=>({...x,market:x.market||sixPlusMarketInfo(x.m)}));
  const openRows=marketRows.filter(x=>x.market.state==="open");
@@ -3420,7 +3420,7 @@ function goalMarketInfo(fixture,type){
 async function goalListRender(type){
  const configs={
   firstHalf15:{status:"firstHalf15Status",area:"firstHalf15Matches",field:"firstOver15",limit:40,min:.30,label:"İlk yarı 1,5 üst",needHalf:true},
-  over25:{status:"over25Status",area:"over25Matches",field:"over25",limit:20,min:.45,label:"2,5 üst",needHalf:false},
+  over25:{status:"over25Status",area:"over25Matches",field:"over25",limit:40,min:.45,label:"2,5 üst",needHalf:false},
   over35:{status:"over35Status",area:"over35Matches",field:"over35",limit:40,min:.35,label:"3,5 üst",needHalf:false},
   firstHalfBtts:{status:"firstHalfBttsStatus",area:"firstHalfBttsMatches",field:"first",limit:40,min:.35,label:"İY KG Var",needHalf:true},
   secondHalfBtts:{status:"secondHalfBttsStatus",area:"secondHalfBttsMatches",field:"second",limit:40,min:.35,label:"2. Yarı KG Var",needHalf:true},
@@ -3453,7 +3453,7 @@ async function goalListRender(type){
   if(fixtureIndex%4===3){status.textContent=selectedDate+" · "+(fixtureIndex+1)+" / "+fixtures.length+" maç analiz ediliyor...";await footballYield();if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;}
  }
  if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
- picks.sort((a,b)=>goalKickoffCompare(a,b)||b.probability-a.probability);
+ picks.sort((a,b)=>b.probability-a.probability||goalKickoffCompare(a,b));
  const shown=picks.slice(0,cfg.limit);
  goalArchiveSave(type,shown.map(x=>({m:x.m,probability:x.probability})));goalArchiveUpdateTabs(type);
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}

@@ -2800,7 +2800,7 @@ async function baslat(force=false){
    finally{clearTimeout(timeout)}
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
-  FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;
+  FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
   $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
   predictionCache.clear();
   $("durum").textContent="Maç takvimi hazırlanıyor...";await footballYield();

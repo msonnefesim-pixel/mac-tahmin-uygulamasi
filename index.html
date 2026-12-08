@@ -323,6 +323,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .home-welcome p{margin:0;color:#c8bfc0;font-size:11px;line-height:1.45;max-width:255px}
 .home-ball{position:relative;z-index:1;flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;border:1px solid #f5c4005c;border-radius:50%;background:#f5c40012;font-size:31px;box-shadow:0 0 24px #f5c40018}
 .home-status-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;padding:12px;margin:0 0 16px;border:1px solid #3c3932;border-radius:12px;background:linear-gradient(135deg,#242321,#171717);box-shadow:0 5px 15px #0004}
+.home-refresh-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.home-refresh-actions .status-refresh,.home-refresh-actions .home-odds-refresh{grid-column:auto;grid-row:auto;width:100%;min-width:0;min-height:36px;margin:0;padding:8px 7px;border-radius:8px;font-size:11px;font-weight:800}.home-refresh-actions .status-refresh{background:#e5bd36;color:#211800;border:1px solid #ffe078}.home-refresh-actions .home-odds-refresh{background:#291b20;color:#e8c8ce;border:1px solid #533943}@media(max-width:360px){.home-refresh-actions{grid-template-columns:1fr;gap:6px}}
 .home-status-main{min-width:0}
 .home-status-label{display:flex;align-items:center;gap:6px;margin-bottom:5px;color:#b9aa7c;font-size:8px;font-weight:900;letter-spacing:1.2px}
 .home-status-label i{width:6px;height:6px;border-radius:50%;background:#e3bd37;box-shadow:0 0 7px #e3bd37}
@@ -560,12 +561,14 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   </div>
   <div class="home-ball" aria-hidden="true">⚽</div>
  </section>
- <div class="home-status-card">
+ <div class="home-status-card" aria-hidden="true" style="display:none">
   <div class="home-status-main">
    <span class="home-status-label"><i></i> SİSTEM DURUMU</span>
    <div id="durum">Veriler yükleniyor...</div>
    <div id="sayilar" class="small"></div>
   </div>
+ </div>
+ <div class="home-refresh-actions" aria-label="Veri yenileme işlemleri">
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
  </div>
@@ -850,7 +853,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V437";
+const APP_VERSION="V438";
 const versionNode=document.getElementById("appVersion");
 if(versionNode)versionNode.textContent="SÜRÜM "+APP_VERSION;
 

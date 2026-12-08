@@ -507,7 +507,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 </head>
 <body>
 
-<header class="brand-banner" aria-label="YaPaYCiN Analiz">\n <div id="globalClock" class="brand-clock" aria-label="Türkiye saati">--:--:--</div>
+<header class="brand-banner" aria-label="YaPaYCiN Analiz">
+ <div id="globalClock" class="brand-clock" aria-label="Türkiye saati">--:--:--</div>
  <div class="brand-topline"><span class="brand-live-dot"></span> FUTBOL VERİ & ANALİZ MERKEZİ</div>
  <div class="brand-wordmark"><img class="brand-logo" src="./yapaycin_mac_analiz_1024x1024.png?v=245" alt="YaPaYCiN logosu"><span>YAPAYCİN</span></div>
  <div class="brand-analysis">MAÇ ANALİZ</div>
@@ -854,7 +855,11 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 </footer>
 <script>
 const APP_VERSION="V440";
-const clockNode=document.getElementById("globalClock");\nfunction updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}\nupdateGlobalClock();\nsetInterval(updateGlobalClock,1000);\nconst versionNode=document.getElementById("appVersion");
+const clockNode=document.getElementById("globalClock");
+function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
+updateGlobalClock();
+setInterval(updateGlobalClock,1000);
+const versionNode=document.getElementById("appVersion");
 if(versionNode)versionNode.textContent="SÜRÜM "+APP_VERSION;
 
 "use strict";

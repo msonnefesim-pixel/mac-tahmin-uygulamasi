@@ -3165,6 +3165,7 @@ function goalArchiveSave(type,items){
  goalArchiveWrite(rows);
 }
 /* V427 · Tutan maçlarda ev/deplasman sırası ve sonuç kaydı eşleştirmesini güçlendir */
+/* V428 · Service Worker ve uygulama önbellek sürümünü senkronla */
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  const map=new Map(),teamIndex=new Map();
@@ -5029,7 +5030,7 @@ baslat();
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=419",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=428",{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e)));
 }
 
 function footballClosePossibilities(){

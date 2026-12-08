@@ -3164,17 +3164,19 @@ function goalArchiveSave(type,items){
  }
  goalArchiveWrite(rows);
 }
+/* V427 · Tutan maçlarda ev/deplasman sırası ve sonuç kaydı eşleştirmesini güçlendir */
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  const map=new Map(),teamIndex=new Map();
  for(const m of HISTORY){
   if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
   const date=String(m.date||"").slice(0,10);if(!date)continue;
+  const home=successNorm(m.home),away=successNorm(m.away);
+  if(!home||!away)continue;
   const id=successFixtureId({date,home:m.home,away:m.away});
-  if(!id||id.endsWith("||"))continue;
-  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date};
+  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
   map.set(id,result);
-  const pair=successNorm(m.home)+"|"+successNorm(m.away);
+  const pair=[home,away].sort().join("|");
   if(!teamIndex.has(pair))teamIndex.set(pair,[]);
   teamIndex.get(pair).push(result);
  }
@@ -3182,14 +3184,24 @@ function goalArchiveGetResults(){
 }
 function goalArchiveResultFor(rec,results){
  const exact=results.get(successFixtureId(rec));if(exact)return exact;
- // Sağlayıcı maç tarihini saat dilimi nedeniyle bir gün farklı kaydetmiş olabilir.
- // Yalnızca aynı ev/deplasman eşleşmesinde tek bir ±1 gün sonucu varsa kullan.
- const pair=successNorm(rec.home)+"|"+successNorm(rec.away),rows=goalArchiveHistoryTeamIndex?.get(pair)||[];
+ // Takım adları aynıysa ev/deplasman sırası ters gelen kayıt da güvenli biçimde eşleştirilir.
+ // Tarih farkı en fazla bir gün olabilir; eşit derecede yakın farklı skorlar belirsiz sayılır.
+ const home=successNorm(rec.home),away=successNorm(rec.away),pair=[home,away].sort().join("|");
+ const rows=goalArchiveHistoryTeamIndex?.get(pair)||[];
  const target=Date.parse(String(rec.date||"").slice(0,10)+"T00:00:00Z");
- if(!Number.isFinite(target))return null;
- const candidates=rows.filter(r=>Math.abs(Date.parse(r.date+"T00:00:00Z")-target)<=86400000);
- if(candidates.length!==1)return null;
- return candidates[0];
+ if(!home||!away||!Number.isFinite(target))return null;
+ const candidates=rows.map(r=>{
+  const reversed=r.home===away&&r.away===home;
+  return {...r,ftHome:reversed?r.ftAway:r.ftHome,ftAway:reversed?r.ftHome:r.ftAway,
+   htHome:reversed?r.htAway:r.htHome,htAway:reversed?r.htHome:r.htAway,
+   distance:Math.abs(Date.parse(r.date+"T00:00:00Z")-target)};
+ }).filter(r=>Number.isFinite(r.distance)&&r.distance<=86400000);
+ if(!candidates.length)return null;
+ const unique=new Map();
+ for(const r of candidates){const key=[r.date,r.ftHome,r.ftAway,r.htHome,r.htAway].join("|");if(!unique.has(key))unique.set(key,r)}
+ const ranked=[...unique.values()].sort((a,b)=>a.distance-b.distance);
+ if(ranked.length>1&&ranked[0].distance===ranked[1].distance)return null;
+ return ranked[0];
 }
 function goalArchiveOutcome(rec,results){
  const result=goalArchiveResultFor(rec,results);if(!result)return null;

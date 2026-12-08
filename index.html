@@ -3166,6 +3166,7 @@ function goalArchiveSave(type,items){
 }
 /* V427 · Tutan maçlarda ev/deplasman sırası ve sonuç kaydı eşleştirmesini güçlendir */
 /* V430 · Tutanlar arşivinde seçilen maç tarihine göre filtreleme */
+/* V431 · Sonuç eşleştirmesinde ters ev/deplasman sırasını da dene */
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  const map=new Map(),teamIndex=new Map();
@@ -3201,16 +3202,21 @@ function goalArchiveResultFor(rec,results){
   const ranked=[...unique.values()].sort((a,b)=>a.distance-b.distance);
   if(ranked.length===1||ranked.length>1&&ranked[0].distance!==ranked[1].distance)return ranked[0];
  }
- // V429: Sağlayıcı takım adlarını farklı yazdıysa mevcut güvenli benzerlik eşleştirmesini kullan.
+ // V431: Benzer takım adlarında ev/deplasman sırası iki yönde de aranır.
+ const readMatch=(near,reversed)=>{
+  if(!near)return null;
+  const read=keys=>{for(const key of keys){const value=near[key];if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value)))return Number(value)}return null};
+  let ftHome=read(["ft_home","home_ft","home_score"]),ftAway=read(["ft_away","away_ft","away_score"]);
+  let htHome=read(["ht_home","home_ht","halftime_home"]),htAway=read(["ht_away","away_ht","halftime_away"]);
+  if(ftHome===null||ftAway===null)return null;
+  if(reversed){[ftHome,ftAway]=[ftAway,ftHome];[htHome,htAway]=[htAway,htHome]}
+  return {ftHome,ftAway,htHome,htAway,date:String(near.date||"").slice(0,10)};
+ };
  const near=typeof cFindNear==="function"?cFindNear(HISTORY,rec,"home","away"):null;
- if(!near)return null;
- const read=keys=>{for(const key of keys){const value=near[key];if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value)))return Number(value)}return null};
- let ftHome=read(["ft_home","home_ft","home_score"]),ftAway=read(["ft_away","away_ft","away_score"]);
- let htHome=read(["ht_home","home_ht","halftime_home"]),htAway=read(["ht_away","away_ht","halftime_away"]);
- if(ftHome===null||ftAway===null)return null;
- const reversed=cTeamNorm(near.home)===cTeamNorm(rec.away)&&cTeamNorm(near.away)===cTeamNorm(rec.home);
- if(reversed){[ftHome,ftAway]=[ftAway,ftHome];[htHome,htAway]=[htAway,htHome]}
- return {ftHome,ftAway,htHome,htAway,date:String(near.date||"").slice(0,10)};
+ const sameOrder=readMatch(near,false);if(sameOrder)return sameOrder;
+ const reverseQuery={date:rec.date,home:rec.away,away:rec.home};
+ const reversedNear=typeof cFindNear==="function"?cFindNear(HISTORY,reverseQuery,"home","away"):null;
+ return readMatch(reversedNear,true);
 }
 function goalArchiveOutcome(rec,results){
  const result=goalArchiveResultFor(rec,results);if(!result)return null;

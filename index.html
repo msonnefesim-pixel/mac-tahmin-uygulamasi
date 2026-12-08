@@ -761,11 +761,11 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  </section>
 
  <section id="firstHalfBttsBolumu" class="hidden">
-<h2>⏱️ İLK YARI KG VAR ANALİZİ</h2><div class="panel"><p>İlk yarıda iki takımın da gol atma olasılığı, doğrulanmış devre geçmişi ve lig verileriyle değerlendirilir. En az 5 maçlık devre örneklemi aranır.</p><label for="firstHalfBttsDate">📅 Maç tarihi</label><input id="firstHalfBttsDate" type="date" onchange="goalListRender(&quot;firstHalfBtts&quot;)"><button type="button" onclick="goalListRender(&quot;firstHalfBtts&quot;)">↻ Yenile</button><div id="firstHalfBttsViewTabs"><button onclick="goalArchiveSetView(&quot;firstHalfBtts&quot;,&quot;picks&quot;)">📋 Tahminler</button><button onclick="goalArchiveSetView(&quot;firstHalfBtts&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="firstHalfBttsWinsCount">0</span>)</button></div><div id="firstHalfBttsStatus" class="small">Fikstür verileri bekleniyor...</div><div id="firstHalfBttsMatches"></div><p class="small">En fazla 10 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
+<h2>⏱️ İLK YARI KG VAR ANALİZİ</h2><div class="panel"><p>İlk yarıda iki takımın da gol atma olasılığı, doğrulanmış devre geçmişi ve lig verileriyle değerlendirilir. En az 5 maçlık devre örneklemi aranır.</p><label for="firstHalfBttsDate">📅 Maç tarihi</label><input id="firstHalfBttsDate" type="date" onchange="goalListRender(&quot;firstHalfBtts&quot;)"><button type="button" onclick="goalListRender(&quot;firstHalfBtts&quot;)">↻ Yenile</button><div id="firstHalfBttsViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView(&quot;firstHalfBtts&quot;,&quot;picks&quot;)">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView(&quot;firstHalfBtts&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="firstHalfBttsWinsCount">0</span>)</button></div><div id="firstHalfBttsStatus" class="small">Fikstür verileri bekleniyor...</div><div id="firstHalfBttsMatches"></div><p class="small">En fazla 10 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
  <section id="secondHalfBttsBolumu" class="hidden">
-<h2>⏱️ 2. YARI KG VAR ANALİZİ</h2><div class="panel"><p>İkinci yarıda iki takımın da gol atma olasılığı, ikinci yarı gol geçmişi ve lig verileriyle değerlendirilir. En az 5 maçlık devre örneklemi aranır.</p><label for="secondHalfBttsDate">📅 Maç tarihi</label><input id="secondHalfBttsDate" type="date" onchange="goalListRender(&quot;secondHalfBtts&quot;)"><button type="button" onclick="goalListRender(&quot;secondHalfBtts&quot;)">↻ Yenile</button><div id="secondHalfBttsViewTabs"><button onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;picks&quot;)">📋 Tahminler</button><button onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="secondHalfBttsWinsCount">0</span>)</button></div><div id="secondHalfBttsStatus" class="small">Fikstür verileri bekleniyor...</div><div id="secondHalfBttsMatches"></div><p class="small">En fazla 10 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
+<h2>⏱️ 2. YARI KG VAR ANALİZİ</h2><div class="panel"><p>İkinci yarıda iki takımın da gol atma olasılığı, ikinci yarı gol geçmişi ve lig verileriyle değerlendirilir. En az 5 maçlık devre örneklemi aranır.</p><label for="secondHalfBttsDate">📅 Maç tarihi</label><input id="secondHalfBttsDate" type="date" onchange="goalListRender(&quot;secondHalfBtts&quot;)"><button type="button" onclick="goalListRender(&quot;secondHalfBtts&quot;)">↻ Yenile</button><div id="secondHalfBttsViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;picks&quot;)">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="secondHalfBttsWinsCount">0</span>)</button></div><div id="secondHalfBttsStatus" class="small">Fikstür verileri bekleniyor...</div><div id="secondHalfBttsMatches"></div><p class="small">En fazla 10 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
  <section id="over45Bolumu" class="hidden">
-<h2>⚽ 4,5 ÜST ANALİZİ</h2><div class="panel"><p>Maçta toplam en az 5 gol olasılığı, takım gol beklentileri ve Poisson gol dağılımıyla hesaplanır.</p><label for="over45Date">📅 Maç tarihi</label><input id="over45Date" type="date" onchange="goalListRender(&quot;over45&quot;)"><button type="button" onclick="goalListRender(&quot;over45&quot;)">↻ Yenile</button><div id="over45ViewTabs"><button onclick="goalArchiveSetView(&quot;over45&quot;,&quot;picks&quot;)">📋 Tahminler</button><button onclick="goalArchiveSetView(&quot;over45&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="over45WinsCount">0</span>)</button></div><div id="over45Status" class="small">Fikstür verileri bekleniyor...</div><div id="over45Matches"></div><p class="small">En fazla 20 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
+<h2>⚽ 4,5 ÜST ANALİZİ</h2><div class="panel"><p>Maçta toplam en az 5 gol olasılığı, takım gol beklentileri ve Poisson gol dağılımıyla hesaplanır.</p><label for="over45Date">📅 Maç tarihi</label><input id="over45Date" type="date" onchange="goalListRender(&quot;over45&quot;)"><button type="button" onclick="goalListRender(&quot;over45&quot;)">↻ Yenile</button><div id="over45ViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView(&quot;over45&quot;,&quot;picks&quot;)">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView(&quot;over45&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="over45WinsCount">0</span>)</button></div><div id="over45Status" class="small">Fikstür verileri bekleniyor...</div><div id="over45Matches"></div><p class="small">En fazla 20 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
  <section id="iddaaBolumu" class="hidden">
  <h2>💹 PİYASA VERİLERİ</h2>
  <div class="panel">
@@ -3212,6 +3212,7 @@ function goalArchiveResultFor(rec,results){
   if(reversed){[ftHome,ftAway]=[ftAway,ftHome];[htHome,htAway]=[htAway,htHome]}
   return {ftHome,ftAway,htHome,htAway,date:String(near.date||"").slice(0,10)};
  };
+ if(rows.length)return null;
  const near=typeof cFindNear==="function"?cFindNear(HISTORY,rec,"home","away"):null;
  const sameOrder=readMatch(near,false);if(sameOrder)return sameOrder;
  const reverseQuery={date:rec.date,home:rec.away,away:rec.home};
@@ -3233,33 +3234,81 @@ function goalArchiveOutcome(rec,results){
  if(rec.type==="over45")return total>=5;
  return null;
 }
+/* V433 · Tutanlar arşivini ana ekranı kilitlemeden parça parça işle */
+let goalArchiveRenderTokens={};
 function goalArchiveUpdateTabs(type){
- const rows=goalArchiveRead().filter(r=>r.type===type),results=goalArchiveGetResults();
- const count=rows.filter(r=>goalArchiveOutcome(r,results)===true).length;
- const el=$(type==="sixPlus"?"sixPlusWinsCount":type==="firstHalf15"?"firstHalf15WinsCount":type==="over25"?"over25WinsCount":type==="over35"?"over35WinsCount":type==="firstHalfBtts"?"firstHalfBttsWinsCount":type==="secondHalfBtts"?"secondHalfBttsWinsCount":"over45WinsCount");
- if(el)el.textContent=String(count);
- const tabs=$(type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over25"?"over25ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs");
+ const tabsId=type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over25"?"over25ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs";
+ const tabs=$(tabsId);
  if(tabs)tabs.querySelectorAll("button").forEach(b=>{const active=b.dataset.view===goalArchiveViews[type];b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
+}
+async function goalArchiveGetResultsAsync(){
+ const source=HISTORY;
+ if(source===goalArchiveHistorySource&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
+ const map=new Map(),teamIndex=new Map();
+ for(let i=0;i<source.length;i++){
+  const m=source[i];
+  if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
+  const date=String(m.date||"").slice(0,10);if(!date)continue;
+  const home=successNorm(m.home),away=successNorm(m.away);if(!home||!away)continue;
+  const id=successFixtureId({date,home:m.home,away:m.away});
+  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
+  map.set(id,result);
+  const pair=[home,away].sort().join("|");
+  if(!teamIndex.has(pair))teamIndex.set(pair,[]);
+  teamIndex.get(pair).push(result);
+  if(i%900===899)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(HISTORY!==source)return goalArchiveGetResultsAsync();
+ goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;
+ return map;
 }
 function goalArchiveSetView(type,view){
  if(!Object.prototype.hasOwnProperty.call(goalArchiveViews,type))return;
  goalArchiveViews[type]=view==="wins"?"wins":"picks";
+ goalArchiveRenderTokens[type]=(goalArchiveRenderTokens[type]||0)+1;
+ goalArchiveUpdateTabs(type);
+ if(view==="wins"){
+  const areaIds={sixPlus:"sixPlusMatches",firstHalf15:"firstHalf15Matches",over25:"over25Matches",over35:"over35Matches",firstHalfBtts:"firstHalfBttsMatches",secondHalfBtts:"secondHalfBttsMatches",over45:"over45Matches"};
+  const area=$(areaIds[type]);if(area)goalArchiveRenderWins(type,area);
+  return;
+ }
  if(type==="sixPlus")sixPlusRender();else goalListRender(type);
 }
-function goalArchiveRenderWins(type,area){
+async function goalArchiveRenderWins(type,area){
+ if(!area)return;
+ const token=(goalArchiveRenderTokens[type]||0)+1;goalArchiveRenderTokens[type]=token;
  const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"};
  const dateIds={sixPlus:"sixPlusDate",firstHalf15:"firstHalf15Date",over25:"over25Date",over35:"over35Date",firstHalfBtts:"firstHalfBttsDate",secondHalfBtts:"secondHalfBttsDate",over45:"over45Date"};
- const selectedDate=$(dateIds[type])?.value||"";
- const allRows=goalArchiveRead().filter(r=>r.type===type);
- const rows=allRows.filter(r=>!selectedDate||String(r.date||"").slice(0,10)===selectedDate).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
- const results=goalArchiveGetResults(),graded=rows.map(r=>({r,outcome:goalArchiveOutcome(r,results),score:goalArchiveResultFor(r,results)})),wins=graded.filter(x=>x.outcome===true),losses=graded.filter(x=>x.outcome===false),pending=graded.filter(x=>x.outcome===null);
  const statusIds={sixPlus:"sixPlusStatus",firstHalf15:"firstHalf15Status",over25:"over25Status",over35:"over35Status",firstHalfBtts:"firstHalfBttsStatus",secondHalfBtts:"secondHalfBttsStatus",over45:"over45Status"};
- const statusEl=$(statusIds[type]);if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Arşivde "+rows.length+" tahmin · Sonuçla eşleşen "+(wins.length+losses.length)+" · Tutan "+wins.length+" · Kaçan "+losses.length+" · Bekleyen "+pending.length+".";
+ const selectedDate=$(dateIds[type])?.value||"";
+ const rows=goalArchiveRead().filter(r=>r.type===type&&(!selectedDate||String(r.date||"").slice(0,10)===selectedDate)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
+ const statusEl=$(statusIds[type]);
+ area.innerHTML="<div class='panel'>🏆 Tutan maçlar hazırlanıyor... Sonuçlar kontrol ediliyor.</div>";
+ if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Arşivde "+rows.length+" tahmin bulundu; sonuçlar parça parça kontrol ediliyor.";
+ let results;
+ try{results=await goalArchiveGetResultsAsync()}catch(error){
+  if(token!==goalArchiveRenderTokens[type]||goalArchiveViews[type]!=="wins")return;
+  area.innerHTML="<div class='panel'>Sonuç verileri şu anda kontrol edilemedi. Yeniden dokunarak deneyebilirsin.</div>";return;
+ }
+ if(token!==goalArchiveRenderTokens[type]||goalArchiveViews[type]!=="wins")return;
+ const wins=[],losses=[],pending=[];
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i],score=goalArchiveResultFor(r,results),outcome=goalArchiveOutcome(r,results),entry={r,score};
+  if(outcome===true)wins.push(entry);else if(outcome===false)losses.push(entry);else pending.push(entry);
+  if(i%35===34){
+   if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Tutanlar hazırlanıyor: "+(i+1)+"/"+rows.length;
+   await new Promise(resolve=>setTimeout(resolve,0));
+   if(token!==goalArchiveRenderTokens[type]||goalArchiveViews[type]!=="wins")return;
+  }
+ }
+ const countIds={sixPlus:"sixPlusWinsCount",firstHalf15:"firstHalf15WinsCount",over25:"over25WinsCount",over35:"over35WinsCount",firstHalfBtts:"firstHalfBttsWinsCount",secondHalfBtts:"secondHalfBttsWinsCount",over45:"over45WinsCount"};
+ const countEl=$(countIds[type]);if(countEl)countEl.textContent=String(wins.length);
+ if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Arşivde "+rows.length+" tahmin · Sonuçla eşleşen "+(wins.length+losses.length)+" · Tutan "+wins.length+" · Kaçan "+losses.length+" · Bekleyen "+pending.length+".";
  goalArchiveUpdateTabs(type);
- let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>"+(selectedDate?selectedDate+" · ":"")+"Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen: "+pending.length+"</div></div>";
+ let html="<div class='panel'><b>"+names[type]+" · TUTANLAR</b><div class='small' style='margin-top:5px'>"+(selectedDate?selectedDate+" · ":"")+"Sonuçlanan: "+(wins.length+losses.length)+" · Tutan: "+wins.length+" · Kaçan: "+losses.length+" · Bekleyen "+pending.length+"</div></div>";
  if(!wins.length)html+="<div class='panel'>"+(rows.length?"Bu tarihte henüz doğrulanmış tutan maç yok. Arşivdeki bekleyen tahmin: "+pending.length+".":"Seçilen tarihte arşivlenmiş tahmin bulunamadı. O günün tahminleri daha önce bu cihazda kaydedilmiş olmalı.")+"</div>";
- else html+=wins.map(x=>{const r=x.r,z=x.score,score=["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(type)?"İY "+z.htHome+"-"+z.htAway+" · MS "+z.ftHome+"-"+z.ftAway:"MS "+z.ftHome+"-"+z.ftAway;return "<article class='panel' style='margin:8px 0;padding:12px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(r.home)+" – "+liveEsc(r.away)+"</b><b class='success-good'>✓ TUTTU</b></div><div class='small'>"+liveEsc(r.date)+" · "+liveEsc(r.league||"Lig bilgisi yok")+" · "+score+"</div><div class='small'>Tahmin anındaki model olasılığı: %"+(r.probability*100).toFixed(1)+"</div></article>"}).join("");
- area.innerHTML=html;
+ else html+=wins.map(x=>{const r=x.r,z=x.score,score=["firstHalf15","firstHalfBtts","secondHalfBtts"].includes(type)&&z&&z.htHome!==null&&z.htAway!==null?"İY "+z.htHome+"-"+z.htAway+" · MS "+z.ftHome+"-"+z.ftAway:"MS "+z.ftHome+"-"+z.ftAway;return "<article class='panel' style='margin:8px 0;padding:12px'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(r.home)+" – "+liveEsc(r.away)+"</b><b class='success-good'>✓ TUTTU</b></div><div class='small'>"+liveEsc(r.date)+" · "+liveEsc(r.league||"Lig bilgisi yok")+" · "+score+"</div><div class='small'>Tahmin anındaki model olasılığı: %"+(r.probability*100).toFixed(1)+"</div></article>"}).join("");
+ if(token===goalArchiveRenderTokens[type]&&goalArchiveViews[type]==="wins")area.innerHTML=html;
 }
 
 /* V426 · Tutan maç kartında sonuç eşleştirme tutarlılığı */

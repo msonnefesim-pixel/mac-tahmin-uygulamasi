@@ -166,7 +166,7 @@ th{color:var(--yellow)}
 .calendar-month-row{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:12px 0 9px;text-align:center}
 .calendar-month-row strong{font-size:16px;color:#fff;text-transform:capitalize}
 .calendar-nav{width:42px;min-height:38px;margin:0;padding:3px;font-size:24px;line-height:1}
-.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;text-align:center}
+.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 .calendar-weekdays{margin-bottom:6px;color:#b9b9b9;font-size:11px;font-weight:800}
 .calendar-days button{width:100%;min-width:0;min-height:39px;margin:0;padding:2px;border:1px solid #393939;border-radius:8px;background:#242424;color:#eee;font-size:13px;font-weight:700}
 .calendar-days button.selected{background:#f5c400;border-color:#ffe16a;color:#171000;box-shadow:inset 0 0 0 1px #ffe16a}
@@ -408,7 +408,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .tab-label{display:block;max-width:100%;overflow-wrap:anywhere;text-align:center;letter-spacing:.05px}
 .tab-button.active{background:linear-gradient(145deg,#f8d84a,#dca900);color:#211600;border:1px solid #fff0a0;box-shadow:0 2px 8px #f5c40035}
 .tab-button:focus-visible{outline:2px solid #fff0a0;outline-offset:2px}
-@media(min-width:620px){.tabbar{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.tab-button{min-height:52px;font-size:11px}.tab-icon{font-size:17px}}
+@media(min-width:620px){.tabbar{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.tab-button{min-height:52px;font-size:11px}.tab-icon{font-size:17px}}
 @media(max-width:360px){.tabbar{gap:4px;padding:5px}.tab-button{min-height:44px;font-size:9px;padding:4px 1px}.tab-icon{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.tab-button{transition:none}}
 
@@ -502,12 +502,12 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .score-center-card .analysis-box{margin:8px 10px}
 .score-center-card .pro-match-foot{flex-wrap:wrap}
 @media(max-width:360px){.analysis-menu-trigger{font-size:11px;padding:7px 9px}.score-center-toolbar{align-items:flex-start;flex-direction:column}.score-center-toolbar button{width:100%}}
-</style>
+ .brand-clock{position:absolute;left:10px;top:9px;z-index:2;padding:5px 7px;border:1px solid #806800;border-radius:7px;background:#17120a;color:#ffe16a;font:800 13px/1.1 ui-monospace,monospace;letter-spacing:.4px;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0005}@media(max-width:380px){.brand-clock{left:7px;top:7px;padding:4px 5px;font-size:11px}}\n</style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
 <body>
 
-<header class="brand-banner" aria-label="YaPaYCiN Analiz">
+<header class="brand-banner" aria-label="YaPaYCiN Analiz">\n <div id="globalClock" class="brand-clock" aria-label="Türkiye saati">--:--:--</div>
  <div class="brand-topline"><span class="brand-live-dot"></span> FUTBOL VERİ & ANALİZ MERKEZİ</div>
  <div class="brand-wordmark"><img class="brand-logo" src="./yapaycin_mac_analiz_1024x1024.png?v=245" alt="YaPaYCiN logosu"><span>YAPAYCİN</span></div>
  <div class="brand-analysis">MAÇ ANALİZ</div>
@@ -853,8 +853,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V439";
-const versionNode=document.getElementById("appVersion");
+const APP_VERSION="V440";
+const clockNode=document.getElementById("globalClock");\nfunction updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}\nupdateGlobalClock();\nsetInterval(updateGlobalClock,1000);\nconst versionNode=document.getElementById("appVersion");
 if(versionNode)versionNode.textContent="SÜRÜM "+APP_VERSION;
 
 "use strict";

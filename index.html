@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V444";
+const APP_VERSION="V445";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3210,7 +3210,7 @@ function goalArchiveResultFor(rec,results){
    return {...r,ftHome:reversed?r.ftAway:r.ftHome,ftAway:reversed?r.ftHome:r.ftAway,
     htHome:reversed?r.htAway:r.htHome,htAway:reversed?r.htHome:r.htAway,
     distance:Math.abs(Date.parse(r.date+"T00:00:00Z")-target)};
-  }).filter(r=>Number.isFinite(r.distance)&&r.distance<=86400000);
+  }).filter(r=>Number.isFinite(r.distance)&&r.distance<=2*86400000);
   const unique=new Map();
   for(const r of candidates){const key=[r.date,r.ftHome,r.ftAway,r.htHome,r.htAway].join("|");if(!unique.has(key))unique.set(key,r)}
   const ranked=[...unique.values()].sort((a,b)=>a.distance-b.distance);
@@ -3219,7 +3219,7 @@ function goalArchiveResultFor(rec,results){
  // V444: Takım adındaki kısaltma/uzun ad farklarında, aynı gün ve aynı ligdeki
  // tekil karşılaşmayı kontrollü benzerlikle bul. Birden fazla olası maç varsa eşleştirme yapma.
  if(!home||!away||!Number.isFinite(target)||!goalArchiveHistoryDateIndex)return null;
- const days=[-1,0,1].map(offset=>{const d=new Date(target+offset*86400000);return d.toISOString().slice(0,10)});
+ const days=[-2,-1,0,1,2].map(offset=>{const d=new Date(target+offset*86400000);return d.toISOString().slice(0,10)});
  let best=null,bestScore=-1,secondScore=-1,bestDistance=99;
  for(const day of days){
   const candidates=goalArchiveHistoryDateIndex.get(day)||[];
@@ -3275,7 +3275,7 @@ async function goalArchiveGetResultsAsync(){
    const date=String(m.date||"").slice(0,10);if(!date)continue;
    const home=successNorm(m.home),away=successNorm(m.away);if(!home||!away)continue;
    const id=successFixtureId({date,home:m.home,away:m.away});
-   const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
+   const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away,leagueId:String(m.league_id||"")};
    map.set(id,result);
    if(!dateIndex.has(date))dateIndex.set(date,[]);dateIndex.get(date).push(result);
    const pair=[home,away].sort().join("|");

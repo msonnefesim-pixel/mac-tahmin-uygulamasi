@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V445";
+const APP_VERSION="V446";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3163,6 +3163,7 @@ let sporTotoLoading=false;
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
 const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over25:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
 let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null,goalArchiveHistoryDateIndex=null,goalArchiveHistoryPromise=null,goalArchivePendingSource=null;
+let goalArchiveFreshHistory=null,goalArchiveFreshHistoryAt=0,goalArchiveFreshHistoryPromise=null,goalArchiveFreshHistoryError="";
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
 function goalArchiveId(r){return String(r.type)+"|"+successFixtureId(r)}
@@ -3263,8 +3264,43 @@ function goalArchiveUpdateTabs(type){
  const tabs=$(tabsId);
  if(tabs)tabs.querySelectorAll("button").forEach(b=>{const active=b.dataset.view===goalArchiveViews[type];b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
 }
-async function goalArchiveGetResultsAsync(){
- const source=HISTORY;
+async function goalArchiveLoadFreshHistory(){
+ if(goalArchiveFreshHistory&&Date.now()-goalArchiveFreshHistoryAt<120000)return goalArchiveFreshHistory;
+ if(goalArchiveFreshHistoryPromise)return goalArchiveFreshHistoryPromise;
+ goalArchiveFreshHistoryError="";
+ const task=(async()=>{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   let parsed=null,lastError=null;
+   try{
+    const packed=await fetch("./data.json.gz?v="+Date.now(),{cache:"no-store",signal:controller.signal});
+    if(!packed.ok)throw new Error("Güncel sıkıştırılmış sonuç verisi alınamadı ("+packed.status+")");
+    if(typeof DecompressionStream==="undefined")throw new Error("Tarayıcı gzip desteği bulunamadı");
+    parsed=await new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))).json();
+   }catch(error){
+    lastError=error;
+    const plain=await fetch("./data.json?v="+Date.now(),{cache:"no-store",signal:controller.signal});
+    if(!plain.ok)throw lastError;
+    parsed=await plain.json();
+   }
+   if(!parsed||!Array.isArray(parsed.history))throw new Error("Güncel sonuç dosyasının biçimi geçersiz");
+   goalArchiveFreshHistory=parsed.history.filter(m=>!isIsraeliLeagueMatch(m));
+   goalArchiveFreshHistoryAt=Date.now();
+   return goalArchiveFreshHistory;
+  }catch(error){
+   goalArchiveFreshHistoryError=String(error&&error.message||error||"Güncel sonuç verisi alınamadı");
+   return null;
+  }finally{clearTimeout(timeout)}
+ })();
+ goalArchiveFreshHistoryPromise=task;
+ try{return await task}finally{if(goalArchiveFreshHistoryPromise===task)goalArchiveFreshHistoryPromise=null}
+}
+async function goalArchiveGetResultsAsync(forceFresh=false){
+ let source=HISTORY;
+ if(forceFresh){
+  const fresh=await goalArchiveLoadFreshHistory();
+  if(fresh)source=fresh;
+ }
  if(source===goalArchiveHistorySource&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  if(goalArchiveHistoryPromise&&goalArchivePendingSource===source)return goalArchiveHistoryPromise;
  const build=(async()=>{
@@ -3283,14 +3319,14 @@ async function goalArchiveGetResultsAsync(){
    teamIndex.get(pair).push(result);
    if(i%350===349)await new Promise(resolve=>setTimeout(resolve,0));
   }
-  if(HISTORY!==source)return null;
+  if(source===HISTORY&&HISTORY!==source)return null;
   goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;goalArchiveHistoryDateIndex=dateIndex;
   return map;
  })();
  goalArchiveHistoryPromise=build;goalArchivePendingSource=source;
  try{
   const result=await build;
-  return result||goalArchiveGetResultsAsync();
+  return result||goalArchiveGetResultsAsync(forceFresh);
  }finally{
   if(goalArchiveHistoryPromise===build){goalArchiveHistoryPromise=null;goalArchivePendingSource=null}
  }
@@ -3311,7 +3347,7 @@ async function goalArchiveRenderPerformance(type,area){
  const token=goalArchiveRenderTokens[type]||0;
  area.innerHTML="<div class='panel'>Yedi pazarın kayıtları ve maç sonuçları kontrol ediliyor...</div>";
  let results;
- try{results=await goalArchiveGetResultsAsync()}catch(e){if(token===goalArchiveRenderTokens[type])area.innerHTML="<div class='panel'>Sonuç verileri şu anda okunamadı. Daha sonra yeniden dene.</div>";return;}
+ try{results=await goalArchiveGetResultsAsync(true)}catch(e){if(token===goalArchiveRenderTokens[type])area.innerHTML="<div class='panel'>Sonuç verileri şu anda okunamadı. Daha sonra yeniden dene.</div>";return;}
  if(token!==goalArchiveRenderTokens[type]||goalArchiveViews[type]!=="stats")return;
  const defs=[["sixPlus","6+ gol"],["over25","2,5 Üst"],["over35","3,5 Üst"],["over45","4,5 Üst"],["firstHalfBtts","İY KG Var"],["secondHalfBtts","2. Yarı KG Var"],["firstHalf15","İY 1,5 Üst"]];
  const archive=goalArchiveRead(),summary=[];
@@ -3348,7 +3384,7 @@ async function goalArchiveRenderWins(type,area){
  area.innerHTML="<div class='panel'>🏆 Tutan maçlar hazırlanıyor... Sonuçlar kontrol ediliyor.</div>";
  if(statusEl)statusEl.textContent=(selectedDate?selectedDate+" · ":"")+"Arşivde "+rows.length+" tahmin bulundu; sonuçlar parça parça kontrol ediliyor.";
  let results;
- try{results=await goalArchiveGetResultsAsync()}catch(error){
+ try{results=await goalArchiveGetResultsAsync(true)}catch(error){
   if(token!==goalArchiveRenderTokens[type]||goalArchiveViews[type]!=="wins")return;
   area.innerHTML="<div class='panel'>Sonuç verileri şu anda kontrol edilemedi. Yeniden dokunarak deneyebilirsin.</div>";return;
  }

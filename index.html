@@ -969,10 +969,15 @@ function buildIndexes(){
  // Geçmişi bir kez sırala; takım ve lig indekslerini aynı sırayla hazırla.
  HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  overallHistoryPrefix={count:[0],goals:[0]};
+ overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
  for(const m of HISTORY){
   const valid=num(m.ft_home)&&num(m.ft_away);
   overallHistoryPrefix.count.push(overallHistoryPrefix.count[overallHistoryPrefix.count.length-1]+(valid?1:0));
   overallHistoryPrefix.goals.push(overallHistoryPrefix.goals[overallHistoryPrefix.goals.length-1]+(valid?Number(m.ft_home)+Number(m.ft_away):0));
+  const halfValid=valid&&num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+  overallHistoryHalfPrefix.count.push(overallHistoryHalfPrefix.count[overallHistoryHalfPrefix.count.length-1]+(halfValid?1:0));
+  overallHistoryHalfPrefix.firstGoals.push(overallHistoryHalfPrefix.firstGoals[overallHistoryHalfPrefix.firstGoals.length-1]+(halfValid?Number(m.ht_home)+Number(m.ht_away):0));
+  overallHistoryHalfPrefix.secondGoals.push(overallHistoryHalfPrefix.secondGoals[overallHistoryHalfPrefix.secondGoals.length-1]+(halfValid?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
  }
  for(const m of HISTORY){
   const lid=String(m.league_id||"");
@@ -4128,7 +4133,10 @@ async function iymsBaslat(){
    }catch(matchError){iymsDiagnostics.modelErrors++;console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
    if(i%8===7)await yieldUI();
   }
-  const upcoming=iymsCandidates.filter(x=>x.best>=50);
+  // Dokuz ayrı İY/MS sonucu vardır; tek bir sonucun %50-%60'a ulaşmasını şart koşmak
+  // olasılık matematiği açısından aşırı katıdır. MBS 1-2 korunur; en az %20 model
+  // olasılığına ulaşan en güçlü 20 aday sıralanır. Yüzde, seçilen tek sonucun olasılığıdır.
+  const upcoming=iymsCandidates.filter(x=>x.best>=20).sort((a,b)=>b.best-a.best).slice(0,20);
   const days=[...new Set(upcoming.map(x=>String(x.match.date||"").slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let futureHtml="<h3>🎯 Gelecek maçlar - İY/MS</h3><div class='panel'><b>Lig seç</b><br><select id='iymsLeague' style='width:100%;margin:8px 0'><option value='all'>🌍 Bütün ligler</option>";
   [...new Set(upcoming.map(x=>x.match.league||"Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")).forEach(l=>{const match=upcoming.find(x=>(x.match.league||"Diğer")===l)?.match||{};const country=countryInfo(match);futureHtml+=`<option value="${encodeURIComponent(l)}">${country.flag} ${country.name} · ${leagueTR(l)}</option>`});

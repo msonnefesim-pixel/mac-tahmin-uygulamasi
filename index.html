@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V447";
+const APP_VERSION="V448";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3199,9 +3199,24 @@ function goalArchiveGetResults(){
  }
  goalArchiveHistorySource=HISTORY;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;goalArchiveHistoryDateIndex=dateIndex;return map;
 }
+/* V448 · Kısaltılmış takım adları için lig/tarih destekli güvenli eşleştirme */
+function goalArchiveTeamCanonical(value){
+ let name=cTeamNorm(value);
+ name=name.replace(/\b(afc|fc|cf|sc|fk|sk|kv|sv|bk|ks|ac|as|cd|ud|rc|aa)\b/g," ").replace(/\s+/g," ").trim();
+ const aliases={"man utd":"manchester united","man united":"manchester united","man city":"manchester city","nottm forest":"nottingham forest","nottm":"nottingham","west brom":"west bromwich albion","wba":"west bromwich albion","qpr":"queens park rangers","c palace":"crystal palace","spurs":"tottenham hotspur","wolves":"wolverhampton wanderers","psg":"paris saint germain","ath bilbao":"athletic bilbao","ath madrid":"atletico madrid","inter milan":"internazionale"};
+ return aliases[name]||name;
+}
+function goalArchiveTeamScore(a,b){
+ const x=goalArchiveTeamCanonical(a),y=goalArchiveTeamCanonical(b);
+ if(!x||!y)return 0;
+ if(x===y)return 1;
+ if(x.length>=6&&y.length>=6&&(x.includes(y)||y.includes(x)))return .93;
+ const aa=new Set(x.split(" ").filter(t=>t.length>1)),bb=new Set(y.split(" ").filter(t=>t.length>1));
+ if(!aa.size||!bb.size)return 0;
+ return [...aa].filter(t=>bb.has(t)).length/Math.max(aa.size,bb.size);
+}
 function goalArchiveResultFor(rec,results){
  const exact=results.get(successFixtureId(rec));if(exact)return exact;
- // Önce birebir takım çifti ve bir günlük tarih toleransıyla güvenli eşleştirme.
  const home=successNorm(rec.home),away=successNorm(rec.away),pair=[home,away].sort().join("|");
  const rows=goalArchiveHistoryTeamIndex?.get(pair)||[];
  const target=Date.parse(String(rec.date||"").slice(0,10)+"T00:00:00Z");
@@ -3217,29 +3232,35 @@ function goalArchiveResultFor(rec,results){
   const ranked=[...unique.values()].sort((a,b)=>a.distance-b.distance);
   if(ranked.length===1||ranked.length>1&&ranked[0].distance!==ranked[1].distance)return ranked[0];
  }
- // V444: Takım adındaki kısaltma/uzun ad farklarında, aynı gün ve aynı ligdeki
- // tekil karşılaşmayı kontrollü benzerlikle bul. Birden fazla olası maç varsa eşleştirme yapma.
  if(!home||!away||!Number.isFinite(target)||!goalArchiveHistoryDateIndex)return null;
- const days=[-2,-1,0,1,2].map(offset=>{const d=new Date(target+offset*86400000);return d.toISOString().slice(0,10)});
- let best=null,bestScore=-1,secondScore=-1,bestDistance=99;
+ const days=[-2,-1,0,1,2].map(offset=>{const d=new Date(target);d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)});
+ const unique=new Map();
  for(const day of days){
-  const candidates=goalArchiveHistoryDateIndex.get(day)||[];
-  for(const r of candidates){
-   const sameLeague=!!(rec.league_id&&r.leagueId&&String(rec.league_id)===String(r.leagueId));
-   const directHome=cTeamSimilarity(r.home,rec.home),directAway=cTeamSimilarity(r.away,rec.away);
-   const reverseHome=cTeamSimilarity(r.away,rec.home),reverseAway=cTeamSimilarity(r.home,rec.away);
-   const direct=directHome>=.55&&directAway>=.55?directHome+directAway:-1;
-   const reverse=reverseHome>=.55&&reverseAway>=.55?reverseHome+reverseAway:-1;
+  for(const r of goalArchiveHistoryDateIndex.get(day)||[]){
+   const dh=goalArchiveTeamScore(rec.home,r.home),da=goalArchiveTeamScore(rec.away,r.away);
+   const rh=goalArchiveTeamScore(rec.home,r.away),ra=goalArchiveTeamScore(rec.away,r.home);
+   const direct=Math.min(dh,da)>=.5?(dh+da)/2:-1;
+   const reverse=Math.min(rh,ra)>=.5?(rh+ra)/2:-1;
    const reversed=reverse>direct,similarity=Math.max(direct,reverse);
    if(similarity<0)continue;
-   if(sameLeague?similarity<1.15:similarity<1.65)continue;
+   const idMatch=!!(rec.league_id&&r.leagueId&&String(rec.league_id)===String(r.leagueId));
+   const nameMatch=!!(rec.league&&r.league&&cNorm(rec.league)===cNorm(r.league));
+   const leagueMatch=idMatch||nameMatch;
+   if(rec.league_id&&r.leagueId&&!idMatch&&!nameMatch)continue;
+   if(leagueMatch?similarity<.70:similarity<.90)continue;
    const distance=Math.abs(Date.parse(day+"T00:00:00Z")-target)/86400000;
-   const score=similarity+(sameLeague?.2:0)-distance*.08;
-   if(score>bestScore){secondScore=bestScore;bestScore=score;best={...r,ftHome:reversed?r.ftAway:r.ftHome,ftAway:reversed?r.ftHome:r.ftAway,htHome:reversed?r.htAway:r.htHome,htAway:reversed?r.htHome:r.htAway};bestDistance=distance}
-   else if(score>secondScore)secondScore=score;
+   const score=similarity+(leagueMatch?.18:0)+(distance===0?.03:0);
+   const result={ftHome:reversed?r.ftAway:r.ftHome,ftAway:reversed?r.ftHome:r.ftAway,
+    htHome:reversed?r.htAway:r.htHome,htAway:reversed?r.htHome:r.htAway,date:r.date,leagueId:r.leagueId||""};
+   const key=[r.date,r.leagueId||"",goalArchiveTeamCanonical(r.home),goalArchiveTeamCanonical(r.away),result.ftHome,result.ftAway].join("|");
+   const old=unique.get(key);
+   if(!old||score>old.score||result.htHome!==null&&old.result.htHome===null)unique.set(key,{score,distance,result});
   }
  }
- return best&&bestScore-secondScore>.07?best:null;
+ const ranked=[...unique.values()].sort((a,b)=>b.score-a.score||a.distance-b.distance);
+ if(ranked.length===1)return ranked[0].result;
+ if(ranked.length>1&&ranked[0].score-ranked[1].score>=.06)return ranked[0].result;
+ return null;
 }
 function goalArchiveOutcome(rec,results){
  const result=goalArchiveResultFor(rec,results);if(!result)return null;
@@ -3305,21 +3326,39 @@ async function goalArchiveGetResultsAsync(forceFresh=false){
  if(goalArchiveHistoryPromise&&goalArchivePendingSource===source)return goalArchiveHistoryPromise;
  const build=(async()=>{
   const map=new Map(),teamIndex=new Map(),dateIndex=new Map();
-  for(let i=0;i<source.length;i++){
-   const m=source[i];
-   if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
-   const date=String(m.date||"").slice(0,10);if(!date)continue;
-   const home=successNorm(m.home),away=successNorm(m.away);if(!home||!away)continue;
+  const addMatch=m=>{
+   if(!m||!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)return;
+   const date=String(m.date||"").slice(0,10),home=successNorm(m.home),away=successNorm(m.away);
+   if(!date||!home||!away)return;
    const id=successFixtureId({date,home:m.home,away:m.away});
-   const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away,leagueId:String(m.league_id||"")};
+   const htHome=num(m.ht_home)?Number(m.ht_home):null,htAway=num(m.ht_away)?Number(m.ht_away):null;
+   const existing=map.get(id);
+   if(existing){
+    if(existing.htHome===null&&htHome!==null&&htAway!==null){existing.htHome=htHome;existing.htAway=htAway}
+    return;
+   }
+   const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome,htAway,date,home,away,leagueId:String(m.league_id||""),league:String(m.league||"")};
    map.set(id,result);
-   if(!dateIndex.has(date))dateIndex.set(date,[]);dateIndex.get(date).push(result);
+   if(!dateIndex.has(date))dateIndex.set(date,[]);
+   dateIndex.get(date).push(result);
    const pair=[home,away].sort().join("|");
    if(!teamIndex.has(pair))teamIndex.set(pair,[]);
    teamIndex.get(pair).push(result);
-   if(i%350===349)await new Promise(resolve=>setTimeout(resolve,0));
+  };
+  for(let i=0;i<source.length;i++){
+   addMatch(source[i]);
+   if(i%500===499)await new Promise(resolve=>setTimeout(resolve,0));
   }
-  if(source!==goalArchiveFreshHistory&&HISTORY!==source)return null;
+  // Ana maç geçmişinde devre skoru eksikse doğrulanmış İY/MS veri dosyasından tamamla.
+  // Bu kaynak tam skor da içerdiğinden sonuç eşleştirmesini ayrıca güçlendirir.
+  try{
+   const halfRows=await iymsLoadRawMatches();
+   for(let i=0;i<halfRows.length;i++){
+    addMatch(halfRows[i]);
+    if(i%500===499)await new Promise(resolve=>setTimeout(resolve,0));
+   }
+  }catch(error){console.warn("İY/MS sonuç verisi okunamadı:",error)}
+  if(source===HISTORY&&HISTORY!==source)return null;
   goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;goalArchiveHistoryDateIndex=dateIndex;
   return map;
  })();

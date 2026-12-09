@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V442";
+const APP_VERSION="V443";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3333,7 +3333,7 @@ async function goalArchiveRenderWins(type,area){
  const names={sixPlus:"6+ gol",firstHalf15:"İlk yarı 1,5 üst",over25:"2,5 üst",over35:"3,5 üst",firstHalfBtts:"İY KG Var",secondHalfBtts:"2. Yarı KG Var",over45:"4,5 üst"};
  const dateIds={sixPlus:"sixPlusDate",firstHalf15:"firstHalf15Date",over25:"over25Date",over35:"over35Date",firstHalfBtts:"firstHalfBttsDate",secondHalfBtts:"secondHalfBttsDate",over45:"over45Date"};
  const statusIds={sixPlus:"sixPlusStatus",firstHalf15:"firstHalf15Status",over25:"over25Status",over35:"over35Status",firstHalfBtts:"firstHalfBttsStatus",secondHalfBtts:"secondHalfBttsStatus",over45:"over45Status"};
- const selectedDate=$(dateIds[type])?.value||"";
+ const selectedDate=""; // V443: Tutanlar tüm kayıtlı geçmişi tarar; varsayılan bugünün tarihi eski maçları gizlemez.
  const rows=goalArchiveRead().filter(r=>r.type===type&&(!selectedDate||String(r.date||"").slice(0,10)===selectedDate)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
  const statusEl=$(statusIds[type]);
  area.innerHTML="<div class='panel'>🏆 Tutan maçlar hazırlanıyor... Sonuçlar kontrol ediliyor.</div>";

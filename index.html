@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V443";
+const APP_VERSION="V444";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3162,7 +3162,7 @@ let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
 const goalArchiveViews={sixPlus:"picks",firstHalf15:"picks",over25:"picks",over35:"picks",firstHalfBtts:"picks",secondHalfBtts:"picks",over45:"picks"};
-let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null,goalArchiveHistoryPromise=null,goalArchivePendingSource=null;
+let goalArchiveHistorySource=null,goalArchiveHistoryIndex=null,goalArchiveHistoryTeamIndex=null,goalArchiveHistoryDateIndex=null,goalArchiveHistoryPromise=null,goalArchivePendingSource=null;
 function goalArchiveRead(){try{const rows=JSON.parse(localStorage.getItem(GOAL_ARCHIVE_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function goalArchiveWrite(rows){try{localStorage.setItem(GOAL_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
 function goalArchiveId(r){return String(r.type)+"|"+successFixtureId(r)}
@@ -3182,24 +3182,25 @@ function goalArchiveSave(type,items){
 /* V431 · Sonuç eşleştirmesinde ters ev/deplasman sırasını da dene */
 function goalArchiveGetResults(){
  if(goalArchiveHistorySource===HISTORY&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
- const map=new Map(),teamIndex=new Map();
+ const map=new Map(),teamIndex=new Map(),dateIndex=new Map();
  for(const m of HISTORY){
   if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
   const date=String(m.date||"").slice(0,10);if(!date)continue;
   const home=successNorm(m.home),away=successNorm(m.away);
   if(!home||!away)continue;
   const id=successFixtureId({date,home:m.home,away:m.away});
-  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
+  const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away,leagueId:String(m.league_id||"")};
   map.set(id,result);
+  if(!dateIndex.has(date))dateIndex.set(date,[]);dateIndex.get(date).push(result);
   const pair=[home,away].sort().join("|");
   if(!teamIndex.has(pair))teamIndex.set(pair,[]);
   teamIndex.get(pair).push(result);
  }
- goalArchiveHistorySource=HISTORY;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;return map;
+ goalArchiveHistorySource=HISTORY;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;goalArchiveHistoryDateIndex=dateIndex;return map;
 }
 function goalArchiveResultFor(rec,results){
  const exact=results.get(successFixtureId(rec));if(exact)return exact;
- // Önce aynı adlarla, en fazla bir günlük tarih farkıyla güvenli eşleştirme yap.
+ // Önce birebir takım çifti ve bir günlük tarih toleransıyla güvenli eşleştirme.
  const home=successNorm(rec.home),away=successNorm(rec.away),pair=[home,away].sort().join("|");
  const rows=goalArchiveHistoryTeamIndex?.get(pair)||[];
  const target=Date.parse(String(rec.date||"").slice(0,10)+"T00:00:00Z");
@@ -3215,22 +3216,29 @@ function goalArchiveResultFor(rec,results){
   const ranked=[...unique.values()].sort((a,b)=>a.distance-b.distance);
   if(ranked.length===1||ranked.length>1&&ranked[0].distance!==ranked[1].distance)return ranked[0];
  }
- // V431: Benzer takım adlarında ev/deplasman sırası iki yönde de aranır.
- const readMatch=(near,reversed)=>{
-  if(!near)return null;
-  const read=keys=>{for(const key of keys){const value=near[key];if(value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value)))return Number(value)}return null};
-  let ftHome=read(["ft_home","home_ft","home_score"]),ftAway=read(["ft_away","away_ft","away_score"]);
-  let htHome=read(["ht_home","home_ht","halftime_home"]),htAway=read(["ht_away","away_ht","halftime_away"]);
-  if(ftHome===null||ftAway===null)return null;
-  if(reversed){[ftHome,ftAway]=[ftAway,ftHome];[htHome,htAway]=[htAway,htHome]}
-  return {ftHome,ftAway,htHome,htAway,date:String(near.date||"").slice(0,10)};
- };
- // Birebir takım çifti bulunduğu halde tarih eşleşmesi tekilleşmediyse güvenli yakın eşleşmeyi de dene.
- const near=typeof cFindNear==="function"?cFindNear(HISTORY,rec,"home","away"):null;
- const sameOrder=readMatch(near,false);if(sameOrder)return sameOrder;
- const reverseQuery={date:rec.date,home:rec.away,away:rec.home};
- const reversedNear=typeof cFindNear==="function"?cFindNear(HISTORY,reverseQuery,"home","away"):null;
- return readMatch(reversedNear,true);
+ // V444: Takım adındaki kısaltma/uzun ad farklarında, aynı gün ve aynı ligdeki
+ // tekil karşılaşmayı kontrollü benzerlikle bul. Birden fazla olası maç varsa eşleştirme yapma.
+ if(!home||!away||!Number.isFinite(target)||!goalArchiveHistoryDateIndex)return null;
+ const days=[-1,0,1].map(offset=>{const d=new Date(target+offset*86400000);return d.toISOString().slice(0,10)});
+ let best=null,bestScore=-1,secondScore=-1,bestDistance=99;
+ for(const day of days){
+  const candidates=goalArchiveHistoryDateIndex.get(day)||[];
+  for(const r of candidates){
+   const sameLeague=!!(rec.league_id&&r.leagueId&&String(rec.league_id)===String(r.leagueId));
+   const directHome=cTeamSimilarity(r.home,rec.home),directAway=cTeamSimilarity(r.away,rec.away);
+   const reverseHome=cTeamSimilarity(r.away,rec.home),reverseAway=cTeamSimilarity(r.home,rec.away);
+   const direct=directHome>=.55&&directAway>=.55?directHome+directAway:-1;
+   const reverse=reverseHome>=.55&&reverseAway>=.55?reverseHome+reverseAway:-1;
+   const reversed=reverse>direct,similarity=Math.max(direct,reverse);
+   if(similarity<0)continue;
+   if(sameLeague?similarity<1.15:similarity<1.65)continue;
+   const distance=Math.abs(Date.parse(day+"T00:00:00Z")-target)/86400000;
+   const score=similarity+(sameLeague?.2:0)-distance*.08;
+   if(score>bestScore){secondScore=bestScore;bestScore=score;best={...r,ftHome:reversed?r.ftAway:r.ftHome,ftAway:reversed?r.ftHome:r.ftAway,htHome:reversed?r.htAway:r.htHome,htAway:reversed?r.htHome:r.htAway};bestDistance=distance}
+   else if(score>secondScore)secondScore=score;
+  }
+ }
+ return best&&bestScore-secondScore>.07?best:null;
 }
 function goalArchiveOutcome(rec,results){
  const result=goalArchiveResultFor(rec,results);if(!result)return null;
@@ -3260,7 +3268,7 @@ async function goalArchiveGetResultsAsync(){
  if(source===goalArchiveHistorySource&&goalArchiveHistoryIndex)return goalArchiveHistoryIndex;
  if(goalArchiveHistoryPromise&&goalArchivePendingSource===source)return goalArchiveHistoryPromise;
  const build=(async()=>{
-  const map=new Map(),teamIndex=new Map();
+  const map=new Map(),teamIndex=new Map(),dateIndex=new Map();
   for(let i=0;i<source.length;i++){
    const m=source[i];
    if(!num(m.ft_home)||!num(m.ft_away)||Number(m.ft_home)<0||Number(m.ft_away)<0)continue;
@@ -3269,13 +3277,14 @@ async function goalArchiveGetResultsAsync(){
    const id=successFixtureId({date,home:m.home,away:m.away});
    const result={ftHome:Number(m.ft_home),ftAway:Number(m.ft_away),htHome:num(m.ht_home)?Number(m.ht_home):null,htAway:num(m.ht_away)?Number(m.ht_away):null,date,home,away};
    map.set(id,result);
+   if(!dateIndex.has(date))dateIndex.set(date,[]);dateIndex.get(date).push(result);
    const pair=[home,away].sort().join("|");
    if(!teamIndex.has(pair))teamIndex.set(pair,[]);
    teamIndex.get(pair).push(result);
    if(i%350===349)await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(HISTORY!==source)return null;
-  goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;
+  goalArchiveHistorySource=source;goalArchiveHistoryIndex=map;goalArchiveHistoryTeamIndex=teamIndex;goalArchiveHistoryDateIndex=dateIndex;
   return map;
  })();
  goalArchiveHistoryPromise=build;goalArchivePendingSource=source;

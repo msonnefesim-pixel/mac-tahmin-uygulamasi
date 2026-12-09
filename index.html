@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V451";
+const APP_VERSION="V452";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -2826,6 +2826,8 @@ async function baslat(force=false){
   $("durum").textContent="Takım, lig ve geçmiş maç indeksleri hazırlanıyor...";await footballYield();
   await buildIndexesAsync();
   footballIndexesReady=true;
+  // V452: Kullanıcı indeksler hazırlanırken İY/MS sekmesine girdiyse bekleyen analizi şimdi başlat.
+  if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   // V420: Veri indeksleri hazır olduğunda açık gol analiz sekmelerini de otomatik yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="sixPlus")sixPlusRender();
@@ -4067,6 +4069,13 @@ async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
  summary.innerHTML="";
+ // V452: İY/MS, takım ve devre geçmişi indeksleri tamamlanmadan başlatılırsa
+ // tüm örneklemler boş kalır. İndeksler hazır olana kadar analizi ertele.
+ if(!footballIndexesReady){
+  status.textContent="Geçmiş maç ve devre verileri hazırlanıyor; İY/MS analizi birazdan başlayacak...";
+  area.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor. İndeksler tamamlanınca İY/MS analizi otomatik başlayacak.</div>";
+  return;
+ }
  if(!iddaaYuklendi){
   status.textContent="Türkiye resmî bülteni ve MBS bilgileri kontrol ediliyor...";
   area.innerHTML="<div class='panel'>İY/MS tahminleri için resmî maç bülteni yükleniyor. Yükleme bitince analiz otomatik başlayacak.</div>";

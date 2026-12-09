@@ -854,7 +854,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V441";
+const APP_VERSION="V442";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3843,17 +3843,21 @@ async function sporTotoYukle(force=false){
 }
 
 /* FUTBOL GEÇMİŞ TESTİ - İSTEĞE BAĞLI */
+/* V442 · Yedi gol pazarının tamamını aynı kronolojik kör testte ölç */
 function testResult(m,t){
  if(!num(m.ft_home)||!num(m.ft_away)||!t)return;
+ const home=Number(m.ft_home),away=Number(m.ft_away),total=home+away;
+ const hasHalf=num(m.ht_home)&&num(m.ht_away)&&home>=Number(m.ht_home)&&away>=Number(m.ht_away);
+ const htHome=hasHalf?Number(m.ht_home):null,htAway=hasHalf?Number(m.ht_away):null;
+ const over45=Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway)?totalOver45(t.expectedHome,t.expectedAway):null;
  return [
-  ["1",t.one,Number(m.ft_home)>Number(m.ft_away)],
-  ["X",t.draw,Number(m.ft_home)===Number(m.ft_away)],
-  ["2",t.two,Number(m.ft_home)<Number(m.ft_away)],
-  ["3,5 Üst",t.over35,Number(m.ft_home)+Number(m.ft_away)>=4],
-  ["6+ Gol",t.six,Number(m.ft_home)+Number(m.ft_away)>=6],
-  ["KG Var",t.btts,Number(m.ft_home)>0&&Number(m.ft_away)>0],
-  ["İlk Yarı KG",num(m.ht_home)&&num(m.ht_away)?t.first:null,num(m.ht_home)&&num(m.ht_away)?Number(m.ht_home)>0&&Number(m.ht_away)>0:null],
-  ["İkinci Yarı KG",num(m.ht_home)&&num(m.ht_away)?t.second:null,num(m.ht_home)&&num(m.ht_away)?Number(m.ft_home)>Number(m.ht_home)&&Number(m.ft_away)>Number(m.ht_away):null]
+  ["2,5 Üst",t.over25,total>=3],
+  ["3,5 Üst",t.over35,total>=4],
+  ["4,5 Üst",over45,total>=5],
+  ["6+ Gol",t.six,total>=6],
+  ["İY 1,5 Üst",hasHalf?t.firstOver15:null,hasHalf?htHome+htAway>=2:null],
+  ["İY KG Var",hasHalf?t.first:null,hasHalf?htHome>0&&htAway>0:null],
+  ["2. Yarı KG Var",hasHalf?t.second:null,hasHalf?home-htHome>0&&away-htAway>0:null]
  ];
 }
 async function testleriHesapla(force=false){
@@ -3880,7 +3884,7 @@ async function testleriHesapla(force=false){
  analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar hazırlanıyor...";
 
  const holdoutStart=Math.floor(allRows.length*.75),holdoutRows=allRows.slice(holdoutStart),calibrationRows=allRows.slice(Math.floor(allRows.length*.50),holdoutStart);
- const stats=new Map(),names=["1","X","2","3,5 Üst","6+ Gol","KG Var","İlk Yarı KG","İkinci Yarı KG"];
+ const stats=new Map(),names=["2,5 Üst","3,5 Üst","4,5 Üst","6+ Gol","İY 1,5 Üst","İY KG Var","2. Yarı KG Var"];
  names.forEach(n=>stats.set(n,[]));
  const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0},adaptive:{brier:0,correct:0,n:0}};
  let i=0,eligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null,calibrationSampleCount=0,calibrationCached=false;
@@ -3952,7 +3956,7 @@ async function testleriHesapla(force=false){
   }
   html+="</div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
-   const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:name==="İlk Yarı KG"?[30,40,50,60,70]:[30,40,50,60,70];
+   const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;
    thresholds.forEach(th=>{const a=arr.filter(x=>x.p>=th/100),ok=a.filter(x=>x.ok).length;html+=`<tr><td>%${th}</td><td>${a.length}</td><td>${ok}</td><td>${success(a.length,ok)}</td></tr>`});
    html+="</table></div>";

@@ -1,0 +1,50 @@
+name: Probe popular match feed
+on:
+  push:
+    paths:
+      - ".github/workflows/probe-popular-feed.yml"
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium --with-deps
+      - name: Capture official popular-bets data request
+        run: |
+          python - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+          async def main():
+              tasks=[]
+              async with async_playwright() as p:
+                  browser=await p.chromium.launch(headless=True)
+                  page=await browser.new_page(locale="tr-TR")
+                  async def inspect(resp):
+                      url=resp.url.lower()
+                      ctype=resp.headers.get("content-type","")
+                      if "json" in ctype or any(k in url for k in ["popular","populer","bet","coupon"]):
+                          try:
+                              body=await resp.text()
+                              if any(k in body.lower() for k in ["totalplayedroundstr","populerbetid","popularbets"]) or any(k in url for k in ["popular","populer"]):
+                                  print("DATA_RESPONSE",resp.status,ctype,resp.url)
+                                  print(body[:10000])
+                          except Exception as e:
+                              print("BODY_ERROR",resp.url,str(e))
+                  def on_response(resp):
+                      tasks.append(asyncio.create_task(inspect(resp)))
+                  page.on("response",on_response)
+                  try:
+                      await page.goto("https://www.iddaa.com/populer-bahisler/futbol",wait_until="domcontentloaded",timeout=30000)
+                  except Exception as e:
+                      print("NAVIGATION",str(e))
+                  await page.wait_for_timeout(12000)
+                  print("PAGE_TITLE",await page.title())
+                  print("PAGE_TEXT",(await page.locator("body").inner_text())[:12000])
+                  if tasks: await asyncio.gather(*tasks,return_exceptions=True)
+                  await browser.close()
+          asyncio.run(main())
+          PY

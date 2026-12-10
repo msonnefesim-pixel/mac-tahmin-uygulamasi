@@ -1,4 +1,4 @@
-const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "452";
+const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "465";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;;;;
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
@@ -88,27 +88,12 @@ self.addEventListener("fetch", event => {
   if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("/data.json.gz")) {
     const cachePromise = caches.open(CACHE_NAME);
     const baseRequest = new Request(url.origin + url.pathname);
-    // Elle guncelleme (?v=...) daima agdan tek istek yapar.
-    if (url.searchParams.has("v")) {
-      event.respondWith((async () => {
-        const cache = await cachePromise;
-        try {
-          const fresh = await fetch(event.request, { cache: "no-store" });
-          if (fresh.ok) await cache.put(baseRequest, fresh.clone());
-          return fresh;
-        } catch (e) {
-          return (await cache.match(baseRequest)) || Response.error();
-        }
-      })());
-      return;
-    }
-    // Normal acilista arka planda ikinci bir yenileme yapma.
+    // V465: Normal açılışta da önce güncel veriyi ağdan al; eski önbellek
+    // maç listesini günlerce geride bırakmasın. Ağ yoksa kayıtlı veri kullanılır.
     event.respondWith((async () => {
       const cache = await cachePromise;
-      const cached = await cache.match(baseRequest);
-      if (cached) return cached;
       try {
-        const fresh = await fetch(baseRequest, { cache: "no-store" });
+        const fresh = await fetch(event.request, { cache: "no-store" });
         if (fresh.ok) await cache.put(baseRequest, fresh.clone());
         return fresh;
       } catch (e) {

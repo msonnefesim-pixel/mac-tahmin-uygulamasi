@@ -546,6 +546,103 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #couponsBolumu .coupon-guide strong{color:#fff;font-weight:800}
 #couponsBolumu .coupon-guide small{display:block;color:#e5b7a0;font-size:11px}
 @media(max-width:360px){#couponStats{gap:4px}#couponStats .coupon-stat{padding:9px 2px}#couponStats .coupon-stat small{font-size:8px}#couponStats .coupon-stat b{font-size:18px}}
+
+/* V463 · Maç Tahmin Merkezi: Kuponlar ile uyumlu Altın & Gece teması */
+#sporTotoBolumu>.panel{
+ background:linear-gradient(155deg,#121d32,#0b1020);
+ border:1px solid #34415c;
+ border-radius:15px;
+ padding:12px;
+ box-shadow:0 7px 18px #0004;
+}
+#sporTotoBolumu .toto-status{
+ padding:10px 11px;
+ margin:0 0 10px;
+ background:#102b29;
+ border:1px solid #28645c;
+ border-left:4px solid #43dccb;
+ border-radius:9px;
+ color:#b9d9d3;
+}
+#sporTotoBolumu .toto-status button{
+ width:auto;
+ min-height:40px;
+ margin:0;
+ padding:8px 12px;
+ background:linear-gradient(110deg,#6b5014,#33280e);
+ border:1px solid #b48b2f;
+ border-radius:9px;
+ color:#ffe19a;
+ font-weight:800;
+}
+#sporTotoBolumu .toto-summary{
+ background:#151e30;
+ border:1px solid #35425c;
+ border-radius:10px;
+ color:#c2cde0;
+}
+#sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]{
+ background:linear-gradient(145deg,#111a2d,#0b1020)!important;
+ border:1px solid #8a6b00!important;
+ border-radius:12px;
+}
+#sporTotoBolumu .toto-row{
+ border-bottom-color:#34415c;
+}
+#sporTotoBolumu .toto-head{
+ color:#c5ccdc;
+}
+#sporTotoBolumu .toto-match{
+ color:#f4f6fc;
+}
+#sporTotoBolumu .toto-match small,
+#sporTotoBolumu .toto-analysis-note{
+ color:#b9c4d8;
+}
+#sporTotoBolumu .toto-probs{
+ color:#c5ccdc;
+}
+#sporTotoBolumu .toto-probs b{
+ color:#f5c451;
+}
+#sporTotoBolumu .toto-pick{
+ background:#172033!important;
+ border:1px solid #44516b!important;
+ color:#e6ebf5!important;
+}
+#sporTotoBolumu .toto-pick.recommended{
+ border-color:#f5c451!important;
+ box-shadow:0 0 0 1px #f5c45155!important;
+}
+#sporTotoBolumu .toto-row.selected-match{
+ background:linear-gradient(90deg,#302600 0%,#172033 78%);
+ border:1px solid #f5c451;
+ border-left:5px solid #f5c451;
+ box-shadow:0 0 12px #f5c45125;
+}
+#sporTotoBolumu .toto-row.selected-match .toto-match{
+ color:#fff2c2;
+}
+#sporTotoBolumu .toto-pick.selected{
+ background:#f5c451!important;
+ color:#171000!important;
+ border:2px solid #ffe6a0!important;
+ box-shadow:0 0 0 2px #f5c451,0 0 12px #f5c45166!important;
+}
+#sporTotoBolumu>.panel>button.secondary{
+ background:#172b45;
+ border:1px solid #356da8;
+ color:#9bcaff;
+ border-radius:9px;
+}
+#sporTotoBolumu>.panel>p.small{
+ color:#b9c4d8;
+}
+@media(max-width:380px){
+ #sporTotoBolumu .toto-status{align-items:stretch}
+ #sporTotoBolumu .toto-status button{width:100%}
+}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -907,7 +1004,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V462";
+const APP_VERSION="V463";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

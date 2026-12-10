@@ -1016,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V470";
+const APP_VERSION="V471";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3729,21 +3729,31 @@ async function highGoalExpectationRender(){
  });
  const fixtures=[],unmatched=[];
  const seen=new Set();
- for(const event of events){
-  const date=iddaaDateKey(event),raw=Number(event.d||0)*(Number(event.d||0)<1000000000000?1000:1);
+ const totalEvents=events.length;
+ for(let eventIndex=0;eventIndex<totalEvents;eventIndex++){
+  const event=events[eventIndex],date=iddaaDateKey(event),raw=Number(event.d||0)*(Number(event.d||0)<1000000000000?1000:1);
   const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(raw));
   const key=iddaaEventKey(date,event.hn,event.an);
-  if(seen.has(key))continue;
-  seen.add(key);
-  const leagueId=highGoalLeagueForEvent(event,date);
-  if(!leagueId){unmatched.push(event);continue;}
-  const league=leaguePrefix.get(leagueId)?.arr?.[0]?.league||iddaaCompetition(event);
-  fixtures.push({event,match:{league_id:leagueId,league,date,time,home:event.hn,away:event.an}});
+  if(!seen.has(key)){
+   seen.add(key);
+   const leagueId=highGoalLeagueForEvent(event,date);
+   if(!leagueId)unmatched.push(event);
+   else{
+    const league=leaguePrefix.get(leagueId)?.arr?.[0]?.league||iddaaCompetition(event);
+    fixtures.push({event,match:{league_id:leagueId,league,date,time,home:event.hn,away:event.an}});
+   }
+  }
+  // Büyük bülteni küçük parçalarda eşleştir; telefon ekranı donmadan ilerlemeyi göstersin.
+  if((eventIndex+1)%8===0||eventIndex===totalEvents-1){
+   status.textContent="Resmî bülten: "+totalEvents+" maç · Eşleştirilen: "+fixtures.length+" · Sırada: "+(eventIndex+1)+" / "+totalEvents;
+   await footballYield();
+   if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;
+  }
  }
  fixtures.sort((a,b)=>(a.match.date+a.match.time).localeCompare(b.match.date+b.match.time));
  const picks=[];
- area.innerHTML="<div class='panel'>Resmî bülten maçları modele eşleştiriliyor...</div>";
- status.textContent="Resmî bülten: "+events.length+" maç · Model eşleştirmesi hazırlanıyor";
+ area.innerHTML="<div class='panel'>Eşleştirme tamamlandı; model hesaplaması başlıyor...</div>";
+ status.textContent="Resmî bülten: "+totalEvents+" maç · Model eşleşti: "+fixtures.length+" · Eşleşemedi: "+unmatched.length;
  for(let i=0;i<fixtures.length;i++){
   const {event,m}=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
   try{

@@ -1016,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V467";
+const APP_VERSION="V468";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3682,23 +3682,36 @@ async function highGoalExpectationRender(){
  if(!status||!area)return;
  const week=highGoalExpectationWeek();
  if(range)range.textContent="Haftalık fikstür: "+dateText(week.start)+" – "+dateText(week.end);
+ if(!footballIndexesReady){status.textContent="Futbol verileri hazırlanıyor; tarama birazdan başlayacak.";area.innerHTML="<div class='panel'>Maç verileri hazırlanıyor...</div>";return}
  if(!FIXTURES.length){status.textContent="Futbol fikstürü henüz yüklenmedi. Veriler hazır olduğunda tekrar dene.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const fixtures=FIXTURES.filter(m=>{
   const d=String(m.date||"").slice(0,10);
   return d>=week.start&&d<=week.end&&/^[0-9]{1,2}:[0-9]{2}$/.test(String(m.time||""))&&!macBasladiMi(m);
  }).sort((a,b)=>(String(a.date||"")+String(a.time||"")).localeCompare(String(b.date||"")+String(b.time||"")));
  const picks=[];
+ area.innerHTML="<div class='panel'>Haftalık maçlar analiz ediliyor...</div>";
+ status.textContent="Tarama başlıyor: 0 / "+fixtures.length+" maç";
  for(let i=0;i<fixtures.length;i++){
-  const m=fixtures[i];
+  const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
   try{
-   const t=predictFootball(m),h=Number(t?.expectedHome),a=Number(t?.expectedAway);
+   let t=predictionCache.get(key);
+   if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
+   const h=Number(t?.expectedHome),a=Number(t?.expectedAway);
    if(t&&Number.isFinite(h)&&Number.isFinite(a)&&h>=1.70&&a>=1.70){
     picks.push({m,h,a,quality:t.quality||"Belirtilmedi",homeSamples:Number(t.homeSamples)||0,awaySamples:Number(t.awaySamples)||0});
    }
   }catch(error){console.warn("Haftalık gol beklentisi analizi:",error)}
-  if(i%8===7){status.textContent="Bu haftanın maçları taranıyor: "+(i+1)+" / "+fixtures.length;await footballYield();if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;}
+  if((i+1)%4===0||i===fixtures.length-1){
+   status.textContent="Haftanın maçları taranıyor: "+(i+1)+" / "+fixtures.length;
+   await footballYield();
+   if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;
+  }
  }
  if(seq!==highGoalExpectationRenderSeq)return;
+ status.textContent="Maç listesi hazırlanıyor: "+picks.length+" aday bulundu...";
+ area.innerHTML="<div class='panel'>"+picks.length+" uygun aday bulundu. Maç kartları hazırlanıyor...</div>";
+ await footballYield();
+ if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;
  const leagueGroups=new Map();
  picks.forEach(x=>{const key=String(x.m.date||"")+"|"+String(x.m.league_id||"")+"|"+String(x.m.league||"Lig bilgisi yok");if(!leagueGroups.has(key))leagueGroups.set(key,[]);leagueGroups.get(key).push(x)});
  const cards=[...leagueGroups.entries()].map(([key,rows])=>{

@@ -19,12 +19,12 @@ jobs:
           scripts=re.findall(r'<script[^>]+src="([^"]+)"',h,re.I)
           for src in scripts:
               src=unescape(src)
-              if "PopularBets" not in src and "main." not in src and src.startswith("/static/")==False: continue
+              if "PopularBets" not in src and "main." not in src and not src.startswith("/static/"): continue
               url=src if src.startswith("http") else base+src
               try:
                   t=requests.get(url,headers={"User-Agent":"Mozilla/5.0"},timeout=20).text
                   print("\\nSCRIPT",url,"SIZE",len(t))
-                  vals=set(re.findall(r'["\\']([^"\\']*(?:popular|populer|played|bet-count|count|coupon)[^"\\']*)["\\']',t,re.I))
+                  vals=set(re.findall(r'"([^"]*(?:popular|populer|played|bet-count|count|coupon)[^"]*)"',t,re.I))
                   for v in sorted(vals):
                       if len(v)<220: print("STR",v)
               except Exception as e: print("ERR",url,e)

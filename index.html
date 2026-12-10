@@ -3900,22 +3900,35 @@ function sporTotoPuanDurumuDestegi(fixture,p){
  const note="AG/YG desteği · "+fixture.league+" · "+fixture.home+" "+home.goalsFor+"/"+home.goalsAgainst+" ("+home.played+" maç) · "+fixture.away+" "+away.goalsFor+"/"+away.goalsAgainst+" ("+away.played+" maç)";
  return {...p,one:(p.one*.72+adjusted.one*.28)/total,draw:(p.draw*.72+adjusted.draw*.28)/total,two:(p.two*.72+adjusted.two*.28)/total,standingsNote:note,standingsUsed:true};
 }
-function sporTotoBeraberlikKalibrasyonu(fixture,p,valid){
+/* V464 · beraberlik kalibrasyonu: lig + takım formu + karşılıklı geçmiş */
+function sporTotoBeraberlikKalibrasyonu(fixture,p,valid,homeHistory=[],awayHistory=[]){
  if(!p||!Array.isArray(valid)||!valid.length)return p;
- // Yalnızca maç tarihinden önce oynanmış doğrulanmış sonuçlar kullanılır.
- // Yeterli lig örneği varsa lig oranı, yoksa genel geçmiş oranı esas alınır.
- let sample=valid,draws=0;
+ let sample=valid;
  if(fixture&&fixture.league_id){
   const leagueRows=valid.filter(x=>String(x.league_id||"")===String(fixture.league_id));
   if(leagueRows.length>=40)sample=leagueRows;
  }
- for(const x of sample)if(Number(x.ft_home)===Number(x.ft_away))draws++;
- // Küçük örneklemlerde aşırı tepkiyi önlemek için %25 öncül oranla yumuşat.
- const historicalRate=(draws+5)/(sample.length+20);
- const modelDraw=Math.max(0,Math.min(1,Number(p.draw)||0));
- const calibratedDraw=Math.max(.01,Math.min(.65,modelDraw*.78+historicalRate*.22));
- const nonDraw=Math.max(.0001,1-modelDraw),scale=(1-calibratedDraw)/nonDraw;
- return {...p,one:p.one*scale,draw:calibratedDraw,two:p.two*scale,drawCalibrationRate:historicalRate,drawCalibrationSamples:sample.length};
+ const draws=rows=>rows.reduce((n,x)=>n+(Number(x.ft_home)===Number(x.ft_away)?1:0),0);
+ const historicalRate=(draws(sample)+5)/(sample.length+20);
+ const teamRate=rows=>rows.length?(draws(rows)+2)/(rows.length+6):null;
+ const teamRates=[teamRate(homeHistory),teamRate(awayHistory)].filter(Number.isFinite);
+ const teamFormRate=teamRates.length?teamRates.reduce((x,y)=>x+y,0)/teamRates.length:null;
+ let h2hRate=null,h2hSamples=0;
+ if(fixture){
+  const h=iddaaNorm(fixture.home),a=iddaaNorm(fixture.away);
+  const rows=valid.filter(x=>{const xh=iddaaNorm(x.home),xa=iddaaNorm(x.away);return h&&a&&((xh===h&&xa===a)||(xh===a&&xa===h))}).slice(-12);
+  h2hSamples=rows.length;
+  if(rows.length>=4)h2hRate=(draws(rows)+2)/(rows.length+6);
+ }
+ const modelDraw=Math.max(.01,Math.min(.65,Number(p.draw)||0));
+ let prior=historicalRate,priorWeight=.40;
+ if(teamFormRate!==null){prior=prior*.60+teamFormRate*.40;priorWeight=.22;}
+ if(h2hRate!==null){prior=prior*.70+h2hRate*.30;priorWeight=Math.min(.48,priorWeight+.08);}
+ const gap=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)?Math.abs(p.expectedHome-p.expectedAway):null;
+ const balanceBoost=gap===null?0:Math.max(0,.025*(1-gap/.9));
+ const calibratedDraw=Math.max(.03,Math.min(.62,modelDraw*(1-priorWeight)+prior*priorWeight+balanceBoost));
+ const scale=(1-calibratedDraw)/Math.max(.0001,1-modelDraw);
+ return {...p,one:p.one*scale,draw:calibratedDraw,two:p.two*scale,drawCalibrationRate:historicalRate,drawCalibrationSamples:sample.length,teamDrawRate:teamFormRate,h2hDrawRate:h2hRate,h2hDrawSamples:h2hSamples};
 }
 function sporTotoTahmin(m){
  if(!Array.isArray(HISTORY)||HISTORY.length<20)return null;
@@ -3927,7 +3940,10 @@ function sporTotoTahmin(m){
  // aşağıdaki doğrulanmış takım geçmişi (tüm ligler) modeli kullanılır.
  if(sameFixture){
   const p=predictFootball(sameFixture);
-  if(p&&!p.fallbackModel)return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,p),valid);
+  if(p&&!p.fallbackModel){
+   const homeForm=sporTotoTeamHistory(m.home,m.date),awayForm=sporTotoTeamHistory(m.away,m.date);
+   return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,p),valid,homeForm,awayForm);
+  }
  }
  const home=sporTotoTeamHistory(m.home,m.date),away=sporTotoTeamHistory(m.away,m.date);
  const globalHome=valid.reduce((s,x)=>s+Number(x.ft_home),0)/valid.length;
@@ -3950,7 +3966,7 @@ function sporTotoTahmin(m){
  }
  const samples=Math.min(home.length,away.length);
  const result={one:p.one,draw:p.draw,two:p.two,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,quality:samples>=8?"İyi":samples>=5?"Sınırlı":"Düşük",fallback:samples<5};
- return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,result),valid);
+ return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,result),valid,home,away);
 }
 let sporTotoMixedCoupons=[];
 function sporTotoKarIsikKuponOlustur(){

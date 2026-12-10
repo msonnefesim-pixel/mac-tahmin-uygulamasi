@@ -5091,7 +5091,7 @@ function betTrendsRender(){
  if(!rows.length){area.innerHTML="<div class='panel'>Seçtiğin filtrelere uygun popüler maç bulunamadı.</div>";return;}
  area.innerHTML=rows.map((x,i)=>{
   const date=x.kickoff?new Date(Number(x.kickoff)).toLocaleString("tr-TR",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):(x.date_text||"Saat bilgisi yok");
-  return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(i+1)+"</b><span class='kickoff'>"+iddaaEsc(date)+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(x.home)+" – "+iddaaEsc(x.away)+"</div><div class='meta'>"+iddaaEsc(x.competition||"Futbol")+" · En çok oynanan tercih: "+iddaaEsc(x.market||"Popüler bahis")+(x.selection?" · "+iddaaEsc(x.selection):"")+"</div><div style='margin-top:8px;font-weight:800;color:#f5c400'>"+iddaaEsc(x.play_count_text||Number(x.play_count||0).toLocaleString("tr-TR")+" kez")+" oynandı</div></article>";
+  return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(i+1)+"</b><span class='kickoff'>"+iddaaEsc(date)+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(x.home)+" – "+iddaaEsc(x.away)+"</div><div class='meta'>"+iddaaEsc(x.competition||"Futbol")+"</div><div style='margin-top:8px;font-weight:800;color:#f5c400'>"+iddaaEsc(x.play_count_text||Number(x.play_count||0).toLocaleString("tr-TR")+" kez")+" oynandı</div></article>";
  }).join("");
 }
 

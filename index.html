@@ -2998,6 +2998,7 @@ async function baslat(force=false){
   footballIndexesReady=true;
   // V452: Kullanıcı indeksler hazırlanırken İY/MS sekmesine girdiyse bekleyen analizi şimdi başlat.
   if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
+  if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
   // V420: Veri indeksleri hazır olduğunda açık gol analiz sekmelerini de otomatik yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="sixPlus")sixPlusRender();

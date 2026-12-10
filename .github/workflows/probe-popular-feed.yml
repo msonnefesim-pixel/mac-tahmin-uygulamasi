@@ -31,7 +31,14 @@ jobs:
           print("script srcs:", srcs)
           scripts = re.findall(r'<script[^>]*>(.*?)</script>', raw, re.S|re.I)
           print("script count:", len(scripts), "script sizes:", [len(x) for x in scripts[:30]])
-          for x in scripts:
-              if len(x) > 100:
-                  print("INLINE:", x[:1200])
+          for src in srcs:
+              if "populer-bahisler" not in src:
+                  continue
+              req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
+              js = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+              print("PAGE JS:", src, "bytes:", len(js))
+              for pat in [r"https?[^\\\"']+", r"[^\\\"']*(?:popular|populer|coupon|bet|play|selection)[^\\\"']*"]:
+                  vals = re.findall(pat, js, re.I)
+                  print("PATTERN", pat, "matches", len(vals))
+                  for val in vals[:100]: print("JSVAL:", val[:500])
           PY

@@ -863,7 +863,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V457";
+const APP_VERSION="V458";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -935,6 +935,14 @@ function isIsraeliLeagueMatch(m){
  return /(^|[\s·|,(/-])israel([\s·|,)/-]|$)/i.test(leagueText)||/israeli (premier|national|league|division)/i.test(leagueText);
 }
 function countryInfo(m){
+ // Resmî oran kaynağındaki competition.cid iki harfli ülke kodudur.
+ const cid=String(m.cid||"").trim().toUpperCase();
+ const iddaaCountryNames={ES:"İspanya",IT:"İtalya",UA:"Ukrayna",HU:"Macaristan",US:"ABD",LB:"Lübnan",DE:"Almanya",CZ:"Çekya",AT:"Avusturya",BE:"Belçika",VE:"Venezuela",IN:"Hindistan",BO:"Bolivya",GB:"Birleşik Krallık",CR:"Kosta Rika",FR:"Fransa",TR:"Türkiye",AU:"Avustralya",GR:"Yunanistan",BW:"Botsvana",DK:"Danimarka",SE:"İsveç",PL:"Polonya",IQ:"Irak",NL:"Hollanda",JP:"Japonya",JO:"Ürdün",KE:"Kenya",SK:"Slovakya",KR:"Güney Kore",ET:"Etiyopya",RO:"Romanya",KW:"Kuveyt",UZ:"Özbekistan",AR:"Arjantin",PT:"Portekiz",MT:"Malta",CA:"Kanada",EG:"Mısır",RU:"Rusya",MA:"Fas",SI:"Slovenya",SA:"Suudi Arabistan",TP:"Tayvan",AE:"Birleşik Arap Emirlikleri",EC:"Ekvador",IE:"İrlanda",DZ:"Cezayir",PY:"Paraguay",MX:"Meksika",BR:"Brezilya",QA:"Katar",BH:"Bahreyn",LT:"Litvanya",FI:"Finlandiya",AZ:"Azerbaycan",UY:"Uruguay",ID:"Endonezya",NO:"Norveç",IR:"İran",CN:"Çin",ME:"Karadağ",TH:"Tayland",HR:"Hırvatistan",PE:"Peru",TN:"Tunus",ZA:"Güney Afrika",AL:"Arnavutluk",IS:"İzlanda",GT:"Guatemala",RS:"Sırbistan",BY:"Belarus",UG:"Uganda",CH:"İsviçre",SC:"Seyşeller",HN:"Honduras",BA:"Bosna Hersek",CL:"Şili",IL:"İsrail",PH:"Filipinler"};
+ if(iddaaCountryNames[cid]){
+  const flag=String.fromCodePoint(...[...cid].map(ch=>127397+ch.charCodeAt(0)));
+  return {flag,name:iddaaCountryNames[cid]};
+ }
+ if(cid==="INT")return {flag:"🌐",name:"Uluslararası"};
  const raw=String(m.league_id||"").trim().toUpperCase();
  const code=raw.split(/[_.:\/-]/)[0];
  const prefixAliases={IRE:"IRL",SAU:"KSA"};

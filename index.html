@@ -673,7 +673,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
-   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
+   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bu haftanın maçları</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('firstHalf15')"><b>⏱️ İlk Yarı 1,5 Üst</b><small>İlk yarıda en az 2 gol beklenen maçlar · En fazla 40</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over25')"><b>⚽ 2,5 Üst</b><small>Maçta en az 3 gol beklenen karşılaşmalar · En fazla 40</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over35')"><b>⚽ 3,5 Üst</b><small>Maçta en az 4 gol beklenen karşılaşmalar · En fazla 40</small></button>
@@ -858,7 +859,18 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  </div>
 </section>
 
-<section id="sixPlusBolumu" class="hidden">
+<section id="highGoalExpectationBolumu" class="hidden">
+  <h2>⚽ GOL BEKLENTİSİ YÜKSEK MAÇLAR</h2>
+  <div class="panel">
+   <p>Bu haftanın fikstürü taranır. Yalnızca ev sahibi ve deplasman takımının model gol beklentisi ayrı ayrı en az 1.70 olan maçlar gösterilir. Değerler resmî xG sağlayıcısından değil; takım geçmişi, lig ortalaması ve YaPaYCiN gol modelinden hesaplanır.</p>
+   <div id="highGoalExpectationRange" class="small">Haftalık tarih aralığı hazırlanıyor...</div>
+   <button type="button" class="secondary" onclick="highGoalExpectationRender()">↻ Haftayı yeniden tara</button>
+   <div id="highGoalExpectationStatus" class="small" aria-live="polite">Fikstür verileri bekleniyor...</div>
+   <div id="highGoalExpectationMatches"><div class="panel">Maç listesi hazırlanıyor...</div></div>
+   <p class="small">Eşik: Ev sahibi ≥ 1.70 ve deplasman ≥ 1.70. İki koşul da zorunludur. Tahminler kesin sonuç veya kazanç garantisi değildir.</p>
+  </div>
+ </section>
+ <section id="sixPlusBolumu" class="hidden">
   <h2>⚽ +6 GOL ANALİZİ</h2>
   <div class="panel">
    <p>Seçilen tarihteki maçlar, takım ve lig geçmişi kullanılarak değerlendirilir. Sıralama göstergesi model olasılığını (%70) ve iç saha/deplasman 6+ geçmişini (%30) birlikte dikkate alır; gösterilen model yüzdesi değiştirilmez.</p>
@@ -1004,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V466";
+const APP_VERSION="V467";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3300,7 +3312,7 @@ window.addEventListener("popstate",()=>{
 });
 
 function sekmeAc(name,fromBack=false){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -3317,6 +3329,7 @@ function sekmeAc(name,fromBack=false){
  setTimeout(()=>{
   if(activeTabName!==name)return;
   if(name==="halfBoth")halfBothRender();
+  if(name==="highGoalExpectation")highGoalExpectationRender();
   // İY/MS tahmin geçmişi bölümü kaldırıldı; maç listesi bağımsız yüklenir.
   if(name==="scoreCenter")scoreCenterRender();
   if(name==="surprise")surprizAvcisiRender();
@@ -3657,7 +3670,45 @@ function sixPlusMarketInfo(fixture){
  return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
 }
 function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all";sixPlusRender();}
-async function sixPlusRender(){
+async // V467 · Haftalık iki takım gol beklentisi filtresi
+let highGoalExpectationRenderSeq=0;
+function highGoalExpectationWeek(){
+ const now=new Date(),day=(now.getDay()+6)%7,start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-day,12),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+6,12);
+ const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ return {start:fmt(start),end:fmt(end)};
+}
+async function highGoalExpectationRender(){
+ const seq=++highGoalExpectationRenderSeq,status=$("highGoalExpectationStatus"),area=$("highGoalExpectationMatches"),range=$("highGoalExpectationRange");
+ if(!status||!area)return;
+ const week=highGoalExpectationWeek();
+ if(range)range.textContent="Haftalık fikstür: "+dateText(week.start)+" – "+dateText(week.end);
+ if(!FIXTURES.length){status.textContent="Futbol fikstürü henüz yüklenmedi. Veriler hazır olduğunda tekrar dene.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
+ const fixtures=FIXTURES.filter(m=>{
+  const d=String(m.date||"").slice(0,10);
+  return d>=week.start&&d<=week.end&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m);
+ }).sort((a,b)=>(String(a.date||"")+String(a.time||"")).localeCompare(String(b.date||"")+String(b.time||"")));
+ const picks=[];
+ for(let i=0;i<fixtures.length;i++){
+  const m=fixtures[i];
+  try{
+   const t=predictFootball(m),h=Number(t?.expectedHome),a=Number(t?.expectedAway);
+   if(t&&Number.isFinite(h)&&Number.isFinite(a)&&h>=1.70&&a>=1.70){
+    picks.push({m,h,a,quality:t.quality||"Belirtilmedi",homeSamples:Number(t.homeSamples)||0,awaySamples:Number(t.awaySamples)||0});
+   }
+  }catch(error){console.warn("Haftalık gol beklentisi analizi:",error)}
+  if(i%8===7){status.textContent="Bu haftanın maçları taranıyor: "+(i+1)+" / "+fixtures.length;await footballYield();if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;}
+ }
+ if(seq!==highGoalExpectationRenderSeq)return;
+ const leagueGroups=new Map();
+ picks.forEach(x=>{const key=String(x.m.date||"")+"|"+String(x.m.league_id||"")+"|"+String(x.m.league||"Lig bilgisi yok");if(!leagueGroups.has(key))leagueGroups.set(key,[]);leagueGroups.get(key).push(x)});
+ const cards=[...leagueGroups.entries()].map(([key,rows])=>{
+  const [date,,league]=key.split("|");
+  return "<div class='day-title'>"+liveEsc(dateText(date))+" · "+liveEsc(leagueLabel(league,rows[0].m.league_id))+"</div>"+rows.map(x=>"<div class='match'><div class='match-top'><span class='teams'>"+liveEsc(x.m.home)+" – "+liveEsc(x.m.away)+"</span><span class='kickoff'>"+liveEsc(x.m.time)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi gol beklentisi</span><b class='pred-value'>"+x.h.toFixed(2)+"</b></div><div class='pred'><span class='pred-name'>Deplasman gol beklentisi</span><b class='pred-value'>"+x.a.toFixed(2)+"</b></div></div><div class='meta'>Model veri kalitesi: "+liveEsc(x.quality)+" · Takım geçmişi: "+x.homeSamples+" / "+x.awaySamples+" maç</div></div>").join("");
+ }).join("");
+ area.innerHTML=cards||"<div class='panel'>Bu hafta iki takımın da gol beklentisi 1.70 veya üzeri olan doğrulanmış bir maç bulunamadı. Eşik düşürülerek sahte aday eklenmedi.</div>";
+ status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" maç iki takımın da 1.70 gol beklentisi şartını karşıladı.";
+}
+function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
  if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}

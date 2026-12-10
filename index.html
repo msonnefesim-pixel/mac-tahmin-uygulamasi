@@ -3755,7 +3755,7 @@ async function highGoalExpectationRender(){
  area.innerHTML="<div class='panel'>Eşleştirme tamamlandı; model hesaplaması başlıyor...</div>";
  status.textContent="Resmî bülten: "+totalEvents+" maç · Model eşleşti: "+fixtures.length+" · Eşleşemedi: "+unmatched.length;
  for(let i=0;i<fixtures.length;i++){
-  const {event,m}=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
+  const {event,match:m}=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
   try{
    let t=predictionCache.get(key);
    if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}

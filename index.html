@@ -3670,7 +3670,7 @@ function sixPlusMarketInfo(fixture){
  return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
 }
 function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all";sixPlusRender();}
-async // V467 · Haftalık iki takım gol beklentisi filtresi
+// V467 · Haftalık iki takım gol beklentisi filtresi
 let highGoalExpectationRenderSeq=0;
 function highGoalExpectationWeek(){
  const now=new Date(),day=(now.getDay()+6)%7,start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-day,12),end=new Date(start.getFullYear(),start.getMonth(),start.getDate()+6,12);
@@ -3708,7 +3708,7 @@ async function highGoalExpectationRender(){
  area.innerHTML=cards||"<div class='panel'>Bu hafta iki takımın da gol beklentisi 1.70 veya üzeri olan doğrulanmış bir maç bulunamadı. Eşik düşürülerek sahte aday eklenmedi.</div>";
  status.textContent=fixtures.length+" yaklaşan maç incelendi · "+picks.length+" maç iki takımın da 1.70 gol beklentisi şartını karşıladı.";
 }
-function sixPlusRender(){
+async function sixPlusRender(){
  const status=$("sixPlusStatus"),area=$("sixPlusMatches");if(!status||!area)return;
  if(goalArchiveViews.sixPlus==="wins"){goalArchiveRenderWins("sixPlus",area);return;}
  if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}

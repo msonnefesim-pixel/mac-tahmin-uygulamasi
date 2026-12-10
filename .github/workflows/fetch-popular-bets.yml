@@ -1,0 +1,48 @@
+name: Update popular football matches
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/fetch_popular_bets.py"
+      - ".github/workflows/fetch-popular-bets.yml"
+permissions:
+  contents: write
+concurrency:
+  group: update-popular-football-matches
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Fetch real popular match counts
+        run: python scripts/fetch_popular_bets.py
+      - name: Publish refreshed data
+        run: |
+          test -s popular-bets.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --soft origin/main
+            git add popular-bets.json
+            if git diff --cached --quiet -- popular-bets.json; then
+              echo "Popular match data unchanged."
+              exit 0
+            fi
+            git commit -m "Refresh real popular football match counts"
+            if git push; then exit 0; fi
+            echo "Push raced with another update; retrying ($attempt/3)."
+          done
+          exit 1

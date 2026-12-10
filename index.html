@@ -1016,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V475";
+const APP_VERSION="V476";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3709,9 +3709,10 @@ function highGoalLeagueForEvent(event,date,lookup){
  return shared[0]?.lid||"";
 }
 async function highGoalExpectationRender(force=false){
- const seq=++highGoalExpectationRenderSeq,status=$("highGoalExpectationStatus"),area=$("highGoalExpectationMatches"),range=$("highGoalExpectationRange");
+ const status=$("highGoalExpectationStatus"),area=$("highGoalExpectationMatches"),range=$("highGoalExpectationRange");
  if(!status||!area)return;
  if(highGoalExpectationBusy||(!force&&highGoalExpectationPrepared))return;
+ const seq=++highGoalExpectationRenderSeq;
  const period=highGoalExpectationRange();
  if(range)range.textContent="Resmî bülten aralığı: "+dateText(period.start)+" – "+dateText(period.end)+" · Pazartesi gece dâhil";
  if(!footballIndexesReady){status.textContent="Futbol geçmişi hazırlanıyor; tarama birazdan başlayacak.";area.innerHTML="<div class='panel'>Model verileri hazırlanıyor...</div>";return}
@@ -3774,14 +3775,14 @@ async function highGoalExpectationRender(force=false){
   if((i+1)%4===0||i===fixtures.length-1){
    status.textContent="Resmî bültendeki "+events.length+" maç · Modeli hesaplanan: "+(i+1)+" / "+fixtures.length;
    await footballYield();
-   if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;
+   if(seq!==highGoalExpectationRenderSeq)return;
   }
  }
  if(seq!==highGoalExpectationRenderSeq)return;
  status.textContent="Kartlar hazırlanıyor: "+picks.length+" aday · Model eşleşmesi olmayan: "+unmatched.length;
  area.innerHTML="<div class='panel'>"+picks.length+" uygun aday bulundu. Kartlar hazırlanıyor...</div>";
  await footballYield();
- if(seq!==highGoalExpectationRenderSeq||activeTabName!=="highGoalExpectation")return;
+ if(seq!==highGoalExpectationRenderSeq)return;
  const leagueGroups=new Map();
  picks.forEach(x=>{const key=String(x.m.date||"")+"|"+String(x.m.league_id||"")+"|"+String(x.m.league||"Lig bilgisi yok");if(!leagueGroups.has(key))leagueGroups.set(key,[]);leagueGroups.get(key).push(x)});
  const cards=[...leagueGroups.entries()].map(([key,rows])=>{

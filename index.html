@@ -858,7 +858,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V454";
+const APP_VERSION="V455";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -4623,7 +4623,7 @@ function iddaaMarketSecenekleriHazirla(){
    const category=iddaaMarketCategory(m);
    if(category==="corners")hasCorners=true;
    if(category==="cards")hasCards=true;
-   if(category==="other"){const key=iddaaMarketKey(m);if(!markets.has(key)){const info=footballPossibilityMarketInfo(m);const name=info&&info.title?info.title:iddaaMarketTitle(m);const line=m.sov!==undefined&&m.sov!==null&&String(m.sov).trim()!==""?" · Çizgi "+String(m.sov).replace(",",".").trim():"";markets.set(key,name+line);}}
+   if(category==="other"){const key=iddaaMarketKey(m);if(!markets.has(key)){const info=footballPossibilityMarketInfo(m);const name=info&&info.title?info.title:iddaaMarketTitle(m);if(name==="Özel bahis · türü belirtilmemiş")return;const line=m.sov!==undefined&&m.sov!==null&&String(m.sov).trim()!==""?" · Çizgi "+String(m.sov).replace(",",".").trim():"";markets.set(key,name+line);}}
   });
   if(hasCorners)categories.corners++;
   if(hasCards)categories.cards++;
@@ -4645,10 +4645,10 @@ function iddaaCard(e){
  let html="<div class='match'><div class='match-top'><div class='teams'>"+iddaaEsc(e.hn||"Ev sahibi")+" - "+iddaaEsc(e.an||"Deplasman")+"</div><span class='rank'>"+iddaaDate(e)+"</span></div>";
  html+="<div class='meta'>"+iddaaCompetition(e)+"</div>";
  // Seçilen bahis türü varsa yalnızca o türün satırları gösterilir; varsayılan tüm marketlerdir.
- iddaaReadableMarkets(e).filter(m=>selectedMarket==="all"||(selectedMarket==="category:corners"&&iddaaMarketCategory(m)==="corners")||(selectedMarket==="category:cards"&&iddaaMarketCategory(m)==="cards")||iddaaMarketKey(m)===selectedMarket)
+ iddaaReadableMarkets(e).filter(m=>iddaaMarketTitle(m)!=="Özel bahis · türü belirtilmemiş"&&(selectedMarket==="all"||(selectedMarket==="category:corners"&&iddaaMarketCategory(m)==="corners")||(selectedMarket==="category:cards"&&iddaaMarketCategory(m)==="cards")||iddaaMarketKey(m)===selectedMarket))
   .forEach(m=>{html+=iddaaMarketHtml(iddaaMarketTitle(m),m,e)});
- const unclearCount=iddaaMarkets(e).filter(iddaaMarketUnclear).length;
- if(unclearCount&&selectedMarket==="all")html+="<div class='small market-help'>ⓘ "+unclearCount+" özel bahis, kaynak koşulunu açıklamadığı için yanlış yönlendirmemek adına gösterilmiyor.</div>";
+ const unclearCount=iddaaMarkets(e).filter(m=>iddaaMarketUnclear(m)||iddaaMarketTitle(m)==="Özel bahis · türü belirtilmemiş").length;
+ if(unclearCount&&selectedMarket==="all")html+="<div class='small market-help'>ⓘ "+unclearCount+" bahis türünün adı kaynakta bulunmadığı için oranları gösterilmiyor. Hangi sonuca ait olduğu doğrulanamayan yüzdeler yanıltıcı olabilir.</div>";
  if(p){
   html+="<div class='analysis-box'><b>YaPaYCiN – Piyasa karşılaştırması</b><div class='small'>Marjı çıkarılmış piyasa olasılığı ile YaPaYCiN İstatistiksel Tahmin arasındaki fark yüzde puan olarak gösterilir. Bu fark kesin kazanç veya bahis önerisi değildir.</div>";
   const market1=[["1",p.one,["1","Ev sahibi","Home"]],["X",p.draw,["X","0","Beraberlik","Beraber","Draw"]],["2",p.two,["2","Deplasman","Away"]]].map(([k,v,a])=>iddaaCompareCell(k,v,iddaaFairProbability(m1,a)));

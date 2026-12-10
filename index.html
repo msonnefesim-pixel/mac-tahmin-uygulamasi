@@ -1016,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V473";
+const APP_VERSION="V474";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3680,34 +3680,23 @@ function highGoalExpectationRange(){
  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  return {start:today(),end:fmt(end)};
 }
-function highGoalLeagueForEvent(event,date){
+function highGoalLeagueForEvent(event,date,lookup){
  const homeKey=teamNameKey(event.hn),awayKey=teamNameKey(event.an);
  if(!homeKey||!awayKey)return "";
- const exact=FIXTURES.find(f=>String(f.date||"").slice(0,10)===date&&sameTeamName(f.home,event.hn)&&sameTeamName(f.away,event.an));
+ const exact=lookup.exactFixtures.get(date+"|"+homeKey+"|"+awayKey);
  if(exact)return String(exact.league_id||"");
  const comp=IDDAA_COMPETITIONS.get(String(event.ci??""));
  const compName=iddaaNorm(comp?.n||comp?.sn||comp?.name||"");
- if(compName){
-  for(const [lid,prefix] of leaguePrefix){
-   const name=iddaaNorm(prefix.arr[0]?.league||"");
-   if(name&&name===compName)return String(lid);
-  }
- }
- const homeRows=teamAllNormalizedIndex.get(homeKey)||[],awayRows=teamAllNormalizedIndex.get(awayKey)||[];
- const countByLeague=rows=>{
-  const counts=new Map();
-  for(const row of rows)if(String(row.date||"")<date){
-   const lid=String(row.league_id||"");
-   if(!lid)continue;
-   counts.set(lid,(counts.get(lid)||0)+1);
-  }
-  return counts;
+ if(compName){const mapped=lookup.competitionLeagues.get(compName);if(mapped)return mapped;}
+ const countByLeague=teamKey=>{
+  const cacheKey=teamKey+"|"+date;
+  if(lookup.teamCounts.has(cacheKey))return lookup.teamCounts.get(cacheKey);
+  const counts=new Map(),rows=teamAllNormalizedIndex.get(teamKey)||[];
+  for(const row of rows)if(String(row.date||"")<date){const lid=String(row.league_id||"");if(lid)counts.set(lid,(counts.get(lid)||0)+1);}
+  lookup.teamCounts.set(cacheKey,counts);return counts;
  };
- const hc=countByLeague(homeRows),ac=countByLeague(awayRows),shared=[];
- hc.forEach((h,lid)=>{
-  const a=ac.get(lid)||0;
-  if(h>=3&&a>=3)shared.push({lid,h,a,score:Math.min(h,a)*2+Math.max(h,a)*.15,archive:lid.startsWith("ARCHIVE_")});
- });
+ const hc=countByLeague(homeKey),ac=countByLeague(awayKey),shared=[];
+ hc.forEach((h,lid)=>{const a=ac.get(lid)||0;if(h>=3&&a>=3)shared.push({lid,h,a,score:Math.min(h,a)*2+Math.max(h,a)*.15,archive:lid.startsWith("ARCHIVE_")});});
  shared.sort((a,b)=>(a.archive-b.archive)||b.score-a.score);
  return shared[0]?.lid||"";
 }
@@ -3729,6 +3718,12 @@ async function highGoalExpectationRender(){
  });
  const fixtures=[],unmatched=[];
  const seen=new Set();
+ const lookup={exactFixtures:new Map(),competitionLeagues:new Map(),teamCounts:new Map()};
+ for(const f of FIXTURES){
+  const d=String(f.date||"").slice(0,10),hk=teamNameKey(f.home),ak=teamNameKey(f.away);
+  if(d&&hk&&ak&&!lookup.exactFixtures.has(d+"|"+hk+"|"+ak))lookup.exactFixtures.set(d+"|"+hk+"|"+ak,f);
+ }
+ for(const [lid,prefix] of leaguePrefix){const name=iddaaNorm(prefix.arr[0]?.league||"");if(name&&!lookup.competitionLeagues.has(name))lookup.competitionLeagues.set(name,String(lid));}
  const timeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const totalEvents=events.length;
  for(let eventIndex=0;eventIndex<totalEvents;eventIndex++){
@@ -3737,7 +3732,7 @@ async function highGoalExpectationRender(){
   const key=iddaaEventKey(date,event.hn,event.an);
   if(!seen.has(key)){
    seen.add(key);
-   const leagueId=highGoalLeagueForEvent(event,date);
+   const leagueId=highGoalLeagueForEvent(event,date,lookup)
    if(!leagueId)unmatched.push(event);
    else{
     const league=leaguePrefix.get(leagueId)?.arr?.[0]?.league||iddaaCompetition(event);

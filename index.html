@@ -3685,7 +3685,7 @@ async function highGoalExpectationRender(){
  if(!FIXTURES.length){status.textContent="Futbol fikstürü henüz yüklenmedi. Veriler hazır olduğunda tekrar dene.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const fixtures=FIXTURES.filter(m=>{
   const d=String(m.date||"").slice(0,10);
-  return d>=week.start&&d<=week.end&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m);
+  return d>=week.start&&d<=week.end&&/^[0-9]{1,2}:[0-9]{2}$/.test(String(m.time||""))&&!macBasladiMi(m);
  }).sort((a,b)=>(String(a.date||"")+String(a.time||"")).localeCompare(String(b.date||"")+String(b.time||"")));
  const picks=[];
  for(let i=0;i<fixtures.length;i++){

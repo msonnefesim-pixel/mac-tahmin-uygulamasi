@@ -964,6 +964,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 <section id="betTrendsBolumu" class="hidden">
  <h2>🌍 BAHİS GÜNDEMİ · 20 MAÇ</h2>
+ <div class="panel small">Bu bölüm, resmî bültendeki yaklaşan maçları ve açık bahis seçeneklerini gösterir. Maçlar, doğrulanmış açık bahis türü çeşitliliğine göre listelenir; bu sıralama en çok para yatırılan veya en çok kişi tarafından oynanan maçları göstermez. Buradaki bilgiler YaPaYCiN tahmini değil, bahis piyasasının mevcut görünümüdür.</div>
  <div class="panel">
   <div id="betTrendsStatus">Türkiye’deki resmî bültenden maçlar yüklenmeye hazır.</div>
   <button type="button" class="secondary" onclick="iddaaBaslat(true)">↻ Resmî Bülteni Yenile</button>
@@ -1016,7 +1017,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V476";
+const APP_VERSION="V477";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

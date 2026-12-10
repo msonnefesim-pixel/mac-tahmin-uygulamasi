@@ -3729,10 +3729,11 @@ async function highGoalExpectationRender(){
  });
  const fixtures=[],unmatched=[];
  const seen=new Set();
+ const timeFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const totalEvents=events.length;
  for(let eventIndex=0;eventIndex<totalEvents;eventIndex++){
   const event=events[eventIndex],date=iddaaDateKey(event),raw=Number(event.d||0)*(Number(event.d||0)<1000000000000?1000:1);
-  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(raw));
+  const time=timeFormatter.format(new Date(raw));
   const key=iddaaEventKey(date,event.hn,event.an);
   if(!seen.has(key)){
    seen.add(key);
@@ -3779,7 +3780,7 @@ async function highGoalExpectationRender(){
  picks.forEach(x=>{const key=String(x.m.date||"")+"|"+String(x.m.league_id||"")+"|"+String(x.m.league||"Lig bilgisi yok");if(!leagueGroups.has(key))leagueGroups.set(key,[]);leagueGroups.get(key).push(x)});
  const cards=[...leagueGroups.entries()].map(([key,rows])=>{
   const [date,,league]=key.split("|");
-  return "<div class='day-title'>"+liveEsc(dateText(date))+" · "+liveEsc(leagueLabel(league,rows[0].m.league_id))+"</div>"+rows.map(x=>"<div class='match'><div class='match-top'><span class='teams'>"+liveEsc(x.m.home)+" – "+liveEsc(x.m.away)+"</span><span class='kickoff'>"+liveEsc(x.m.time)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi gol beklentisi</span><b class='pred-value'>"+x.h.toFixed(2)+"</b></div><div class='pred'><span class='pred-name'>Deplasman gol beklentisi</span><b class='pred-value'>"+x.a.toFixed(2)+"</b></div></div><div class='meta'>Model veri kalitesi: "+liveEsc(x.quality)+" · Takım geçmişi: "+x.homeSamples+" / "+x.awaySamples+" maç</div></div>").join("");
+  return "<div class='day-title'>"+liveEsc(dateText(date))+" · "+liveEsc(league)+"</div>"+rows.map(x=>"<div class='match'><div class='match-top'><span class='teams'>"+liveEsc(x.m.home)+" – "+liveEsc(x.m.away)+"</span><span class='kickoff'>"+liveEsc(x.m.time)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi gol beklentisi</span><b class='pred-value'>"+x.h.toFixed(2)+"</b></div><div class='pred'><span class='pred-name'>Deplasman gol beklentisi</span><b class='pred-value'>"+x.a.toFixed(2)+"</b></div></div><div class='meta'>Model veri kalitesi: "+liveEsc(x.quality)+" · Takım geçmişi: "+x.homeSamples+" / "+x.awaySamples+" maç</div></div>").join("");
  }).join("");
  area.innerHTML=cards||"<div class='panel'>İki takımın da gol beklentisi 1.70 veya üzeri olan doğrulanmış aday bulunamadı. Veri eksiği olan maçlar için tahmin uydurulmadı.</div>";
  status.textContent="Resmî bülten: "+events.length+" yaklaşan maç · Model hesaplandı: "+fixtures.length+" · Eşleşemedi: "+unmatched.length+" · Eşiği geçen aday: "+picks.length;

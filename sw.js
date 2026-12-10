@@ -1,4 +1,4 @@
-const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "477";
+const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "478";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;;;;
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
@@ -14,7 +14,7 @@ self.addEventListener("activate", event => {
       if(key===CACHE_NAME)continue;
       try{
         const old=await caches.open(key);
-        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json"]){
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json"]){
           const request=new Request(new URL(path,self.registration.scope).href);
           if(!await current.match(request)){
             const response=await old.match(request);
@@ -63,6 +63,21 @@ self.addEventListener("fetch", event => {
       const cache = await caches.open(CACHE_NAME);
       return (await cache.match(new Request(url.origin + url.pathname))) || Response.error();
     }));
+    return;
+  }
+
+  if (url.pathname.endsWith("/popular-bets.json")) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const baseRequest=new Request(url.origin+url.pathname);
+      try{
+        const fresh=await fetch(event.request,{cache:"no-store"});
+        if(fresh.ok)await cache.put(baseRequest,fresh.clone());
+        return fresh;
+      }catch(error){
+        return (await cache.match(baseRequest))||Response.error();
+      }
+    })());
     return;
   }
 

@@ -858,7 +858,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V455";
+const APP_VERSION="V456";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -4602,11 +4602,23 @@ function iddaaMarketDescription(m){
 }
 const IDDAA_READABLE_MARKET_CACHE=new WeakMap();
 function iddaaMarketUnclear(m){
- if(iddaaMarketDefinition(m)||iddaaMarketRawName(m))return false;
+ if(!m||typeof m!=="object")return true;
+ if(iddaaMarketDefinition(m))return false;
+ if(iddaaResultBttsCombo(m))return true;
  const names=iddaaMarketOutcomeNames(m).map(iddaaNorm);
- const generic=names.some(x=>["evet","hayir","hayır","var","yok"].includes(x));
- const player=iddaaPlayerMarket(m)||/oyuncu|player/i.test(String(m&& (m.n||m.name||m.title)||""));
- return (generic||player||/özel bahis seçenekleri|türü belirtilmemiş|olay belirtilmemiş/i.test(iddaaMarketTitle(m)))&&!footballPossibilityCondition(m);
+ const yesNo=names.includes("evet")&&names.some(x=>x==="hayir"||x==="hayır");
+ const varYok=names.includes("var")&&names.includes("yok");
+ const player=iddaaPlayerMarket(m);
+ const condition=footballPossibilityCondition(m);
+ // Evet/Hayır, Var/Yok ve oyuncu seçenekleri ancak kaynak koşulu açıkça veriyorsa gösterilir.
+ if(condition&&(yesNo||varYok||player))return false;
+ const raw=iddaaMarketRawName(m);
+ if(!raw)return true;
+ if(iddaaMarketLocalizedSourceTitle(m,raw))return false;
+ const key=iddaaNorm(raw);
+ // Açıkça tanımlanmış pazar adları; yalnızca seçenek biçiminden anlam çıkarılmaz.
+ const known=/mac sonucu|match result|ilk yari sonucu|half time result|ilk yari mac sonucu|half time full time|toplam gol|total goals|karsilikli gol|both teams to score|dogru skor|correct score|exact score|toplam korner|total corners|korner|corner|toplam kart|total cards|kirmizi kart|red card|penalti|penalty|isabetli sut|shots on target|toplam sut|total shots|faul|foul|ofsayt|offside|gol yemeden|clean sheet/.test(key);
+ return !known;
 }
 function iddaaReadableMarkets(e){
  if(!e||typeof e!=="object")return [];
@@ -4620,6 +4632,7 @@ function iddaaMarketSecenekleriHazirla(){
  IDDAA_EVENTS.forEach(e=>{
   let hasCorners=false,hasCards=false;
   iddaaReadableMarkets(e).forEach(m=>{
+   if(iddaaMarketUnclear(m))return;
    const category=iddaaMarketCategory(m);
    if(category==="corners")hasCorners=true;
    if(category==="cards")hasCards=true;
@@ -4645,7 +4658,7 @@ function iddaaCard(e){
  let html="<div class='match'><div class='match-top'><div class='teams'>"+iddaaEsc(e.hn||"Ev sahibi")+" - "+iddaaEsc(e.an||"Deplasman")+"</div><span class='rank'>"+iddaaDate(e)+"</span></div>";
  html+="<div class='meta'>"+iddaaCompetition(e)+"</div>";
  // Seçilen bahis türü varsa yalnızca o türün satırları gösterilir; varsayılan tüm marketlerdir.
- iddaaReadableMarkets(e).filter(m=>iddaaMarketTitle(m)!=="Özel bahis · türü belirtilmemiş"&&(selectedMarket==="all"||(selectedMarket==="category:corners"&&iddaaMarketCategory(m)==="corners")||(selectedMarket==="category:cards"&&iddaaMarketCategory(m)==="cards")||iddaaMarketKey(m)===selectedMarket))
+ iddaaReadableMarkets(e).filter(m=>!iddaaMarketUnclear(m)&&(selectedMarket==="all"||(selectedMarket==="category:corners"&&iddaaMarketCategory(m)==="corners")||(selectedMarket==="category:cards"&&iddaaMarketCategory(m)==="cards")||iddaaMarketKey(m)===selectedMarket))
   .forEach(m=>{html+=iddaaMarketHtml(iddaaMarketTitle(m),m,e)});
  const unclearCount=iddaaMarkets(e).filter(m=>iddaaMarketUnclear(m)||iddaaMarketTitle(m)==="Özel bahis · türü belirtilmemiş").length;
  if(unclearCount&&selectedMarket==="all")html+="<div class='small market-help'>ⓘ "+unclearCount+" bahis türünün adı kaynakta bulunmadığı için oranları gösterilmiyor. Hangi sonuca ait olduğu doğrulanamayan yüzdeler yanıltıcı olabilir.</div>";

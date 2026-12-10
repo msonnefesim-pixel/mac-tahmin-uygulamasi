@@ -1016,7 +1016,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V469";
+const APP_VERSION="V470";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5199,6 +5199,8 @@ async function iddaaBaslat(force=false){
   if(activeTabName==="iyms"){const area=$("iymsMaclar");if(area)area.innerHTML="<div class='panel'>Resmî maç bülteni yüklenemediği için MBS ve ortak İY/MS senaryosu doğrulanamadı. Daha sonra yeniden dene.</div>";}
  }finally{
   iddaaLoading=false;
+  // V470: Resmî bülten yüklemesi tamamlanınca bekleyen gol beklentisi sekmesini yeniden çiz.
+  if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
   if(activeTabName==="sixPlus")sixPlusRender();
   // V422: Oran bülteni tamamlandığında altı gol analiz sekmesinin tamamını
   // kontrol et; goalListRender yalnızca açık olan sekmeyi çizer.

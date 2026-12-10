@@ -59,7 +59,7 @@ def parse_rows(texts):
         found.append({
             "home": home, "away": away,
             "play_count": count_value(count_text),
-            "play_count_text": count_text + " kez",
+            "play_count_text": count_text + "+ kez" if count_text.endswith("+") else count_text + " kez",
             "market": market, "selection": selection,
             "date_text": " ".join(x for x in [date_match.group(1) if date_match else "", time_match.group(0) if time_match else ""] if x).strip()
         })

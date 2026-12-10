@@ -774,6 +774,10 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <section id="iddaaBolumu" class="hidden">
  <h2>💹 PİYASA VERİLERİ</h2>
  <div class="panel">
+  <div class="analysis-box" style="border-left:3px solid #d4af37;background:#211d0b;margin-bottom:12px;padding:11px 12px">
+   <b style="color:#f5d45b">📌 Bu yüzdeler ne anlama geliyor?</b>
+   <p style="margin:6px 0 0">Buradaki yüzdeler, açık bahis oranlarından hesaplanan yaklaşık gerçekleşme ihtimalidir. Örneğin <b>%60 piyasa olasılığı</b>, piyasanın o seçeneği yaklaşık %60 ihtimalle beklediğini gösterir. Bu kesin sonuç değildir; YaPaYCiN’in istatistiksel tahminiyle karşılaştırma yapmak için kullanılır.</p>
+  </div>
   <div class="analysis-box" style="border:2px solid #d4af37;background:rgba(212,175,55,.10);margin-bottom:12px;padding:12px">
    <label for="iddaaMarketSecim" style="display:block;font-weight:800;font-size:1rem;color:#d4af37;margin-bottom:7px">🎯 BAHİS TÜRÜNÜ SEÇ</label>
    <div class="small" style="margin-bottom:8px">Yalnızca adı anlaşılır olan bahis türleri gösterilir; tanımlanamayan teknik kodlar gizlenir.</div>
@@ -854,7 +858,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V453";
+const APP_VERSION="V454";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

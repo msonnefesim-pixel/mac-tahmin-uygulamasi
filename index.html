@@ -1004,7 +1004,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V465";
+const APP_VERSION="V466";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3281,10 +3281,32 @@ function analysisMenuOpen(name){
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape")analysisMenuToggle(false)});
 
-function sekmeAc(name){
+// V466: Telefon geri tuşu sekmeler arasında önceki bölüme döner; ana ekranda uygulamadan çıkışı engeller.
+const appNavigationStack=["futbol"];
+let appBackNavigation=false;
+try{history.replaceState({yapaycinTab:"futbol",yapaycinGuard:true},"",location.href);history.pushState({yapaycinTab:"futbol",yapaycinGuard:true},"",location.href)}catch(e){}
+window.addEventListener("popstate",()=>{
+ if($("analysisDrawerOverlay")?.classList.contains("open")){analysisMenuToggle(false);history.pushState({yapaycinTab:activeTabName,yapaycinGuard:true},"",location.href);return}
+ if(appNavigationStack.length>1){
+  appNavigationStack.pop();
+  const previous=appNavigationStack[appNavigationStack.length-1]||"futbol";
+  appBackNavigation=true;
+  sekmeAc(previous,true);
+  appBackNavigation=false;
+ }else{
+  // Ana ekranda geri tuşu uygulamayı kapatmasın.
+  history.pushState({yapaycinTab:"futbol",yapaycinGuard:true},"",location.href);
+ }
+});
+
+function sekmeAc(name,fromBack=false){
  const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
+ if(!fromBack&&!appBackNavigation){
+  appNavigationStack.push(name);
+  try{history.pushState({yapaycinTab:name,yapaycinGuard:true},"",location.href)}catch(e){}
+ }
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));

@@ -523,6 +523,29 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #couponCards .coupon-meta{color:#b9c4d8}
 #couponCards .coupon-odds{background:#111b2c;border-color:var(--coupon-edge);color:var(--coupon-accent)}
 #couponCards .coupon-total{background:var(--coupon-tint);border-color:var(--coupon-edge);color:var(--coupon-accent)}
+
+/* V462 · Kupon bilgi alanları ve istatistik kartları */
+#couponsBolumu>.panel{background:linear-gradient(155deg,#121d32,#0b1020);border:1px solid #34415c;border-radius:15px;padding:12px;box-shadow:0 7px 20px #0004}
+#couponDate{display:block;margin:12px 0 9px;padding:11px 12px;border:1px solid #5b4a22;border-left:4px solid #f5c451;border-radius:9px;background:linear-gradient(100deg,#292312,#151d2d);color:#f5d98a;font-size:13px;font-weight:700;line-height:1.55;overflow-wrap:anywhere}
+#couponStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
+#couponStats .coupon-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:10px 4px;background:#17243a;border:1px solid #344763;border-radius:10px;text-align:center}
+#couponStats .coupon-stat small{font-size:9px;line-height:1.2;letter-spacing:.35px;color:#aebbd0;font-weight:800}
+#couponStats .coupon-stat b{font-size:20px;line-height:1.1;color:#f5c451;font-variant-numeric:tabular-nums}
+#couponStats .coupon-stat:nth-child(2) b{color:#58a6ff}
+#couponStats .coupon-stat:nth-child(3) b{color:#70d69b}
+#couponStats .coupon-stat-rate{background:#1c302c!important;border-color:#397e58!important}
+#couponStats .coupon-stat-rate b{color:#70d69b!important}
+#iddaaCouponStatus{display:block;margin:10px 0;padding:10px 11px;background:#102b29;border:1px solid #28645c;border-left:4px solid #43dccb;border-radius:9px;color:#b9d9d3;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#iddaaCouponStatus .good{color:#70d69b;font-weight:800}
+#couponsBolumu>.panel>button{min-height:42px;border-radius:9px;font-weight:800;margin:5px 5px 5px 0}
+#couponsBolumu>.panel>button.secondary{background:#172b45;border:1px solid #356da8;color:#9bcaff}
+#couponsBolumu>.panel>button:not(.secondary){background:linear-gradient(110deg,#6b5014,#33280e);border:1px solid #b48b2f;color:#ffe19a}
+#couponsBolumu .coupon-guide{margin-top:12px;padding:11px 12px;background:#151e30;border:1px solid #35425c;border-radius:10px;color:#c2cde0;line-height:1.55}
+#couponsBolumu .coupon-guide>b{display:block;margin-bottom:5px;color:#f5c451;font-size:12px;letter-spacing:.5px}
+#couponsBolumu .coupon-guide p{margin:4px 0 7px;font-size:12px}
+#couponsBolumu .coupon-guide strong{color:#fff;font-weight:800}
+#couponsBolumu .coupon-guide small{display:block;color:#e5b7a0;font-size:11px}
+@media(max-width:360px){#couponStats{gap:4px}#couponStats .coupon-stat{padding:9px 2px}#couponStats .coupon-stat small{font-size:8px}#couponStats .coupon-stat b{font-size:18px}}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -652,7 +675,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  </div>
 </section>
 
-<section id="couponsBolumu" class="hidden"><h2>🎟️ GÜNLÜK HAZIR KUPONLAR</h2><div class="panel"><div class="coupon-datebar"><label class="coupon-date-label" for="couponTarih">📅 Kupon tarihi</label><button type="button" class="secondary" onclick="couponTarihKaydir(-1)">◀</button><input type="date" id="couponTarih" aria-label="Kupon tarihi" onchange="couponTarihiDegisti()"><button type="button" class="secondary" onclick="couponTarihKaydir(1)">▶</button></div><div id="couponDate">Günün kuponları hazırlanıyor...</div><div id="couponStats"></div><div id="iddaaCouponStatus" class="coupon-meta">Piyasa verileri arka planda yükleniyor...</div><button class="secondary" onclick="iddaaBaslat(true)">Piyasa Verilerini Yenile</button><button onclick="kuponlariYenile()">Kuponları Yeniden Oluştur</button><p>Banko, sürpriz ve karışık kuponlar 5 maçtan; KG Var, İY 1,5 Üst, +6 Gol, 2,5 Üst ve 3,5 Üst kuponları 3 maçtan oluşur. Yeterli gerçek maç ve veri yoksa kupon boş kalır. Oranlar yalnızca doğrulanabildiğinde gösterilir. Tahminler garanti değildir.</p></div><div id="couponCards"></div><div id="couponHistory" style="margin-top:14px"></div><p class="small">Kupon geçmişi bu cihazın tarayıcısında saklanır.</p></section>
+<section id="couponsBolumu" class="hidden"><h2>🎟️ GÜNLÜK HAZIR KUPONLAR</h2><div class="panel"><div class="coupon-datebar"><label class="coupon-date-label" for="couponTarih">📅 Kupon tarihi</label><button type="button" class="secondary" onclick="couponTarihKaydir(-1)">◀</button><input type="date" id="couponTarih" aria-label="Kupon tarihi" onchange="couponTarihiDegisti()"><button type="button" class="secondary" onclick="couponTarihKaydir(1)">▶</button></div><div id="couponDate">Günün kuponları hazırlanıyor...</div><div id="couponStats"></div><div id="iddaaCouponStatus" class="coupon-meta">Piyasa verileri arka planda yükleniyor...</div><button class="secondary" onclick="iddaaBaslat(true)">Piyasa Verilerini Yenile</button><button onclick="kuponlariYenile()">Kuponları Yeniden Oluştur</button><div class="coupon-guide"><b>ℹ️ KUPON BİLGİSİ</b><p>Banko, Sürpriz ve Karışık kuponlar <strong>5 maç</strong>; KG Var, İY 1,5 Üst, +6 Gol, 2,5 Üst ve 3,5 Üst kuponları <strong>3 maç</strong> içerir. Yeterli gerçek maç ve güvenilir veri yoksa eksik kupon gösterilmez. Oranlar yalnızca doğrulandığında sunulur.</p><small>⚠️ Tahminler kesin sonuç değildir; garanti veya bahis tavsiyesi oluşturmaz.</small></div></div><div id="couponCards"></div><div id="couponHistory" style="margin-top:14px"></div><p class="small">Kupon geçmişi bu cihazın tarayıcısında saklanır.</p></section>
 
 <section id="halfBothBolumu" class="hidden">
  <h2>⚽ EVET / EVET · HER İKİ YARI KG</h2>
@@ -884,7 +907,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V461";
+const APP_VERSION="V462";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5267,7 +5290,7 @@ function kuponlariGoster(){
  COUPON_TYPES.forEach(type=>{const id=type[0],name=type[1],target=type[3],items=day[id]||[];total+=items.length;const oddsList=[];const cardKey=date+"|"+id,isOpen=couponOpenCards.has(cardKey);html+="<div class=\"coupon-card\"><button type=\"button\" class=\"coupon-heading\" aria-expanded=\""+isOpen+"\" aria-controls=\"couponBody_"+id+"\" onclick=\"couponToggleCard('"+id+"')\"><span>"+name+" · "+items.length+"/"+target+" maç</span><span class=\"coupon-arrow\">"+(isOpen?"▲ Açık":"▼ Aç")+"</span></button><div class=\"coupon-card-body\" id=\"couponBody_"+id+"\""+(isOpen?"":" hidden")+">";if(items.length!==target)html+="<p>Bu kupon için yeterli sayıda gerçek maç ve güvenilir veri bulunamadı. "+target+" maç şartı tamamlanmadığı için kupon boş bırakıldı.</p>";
   items.forEach((x,i)=>{const result=cResult(x);if(result!==null){done++;if(result)hits++}const oddsInfo=couponIddaaOdds(x);oddsList.push(oddsInfo);let status="<span class=\"coupon-status pending\">◷ BEKLİYOR</span>";if(result===true)status="<span class=\"coupon-status hit\">✓ TUTTU</span>";if(result===false)status="<span class=\"coupon-status miss\">✕ YATTI</span>";const confidence=x.risk==="Düşük"?"Düşük":x.risk==="Orta"?"Orta":"Yüksek";html+="<div class=\"coupon-match\"><div class=\"match-top\"><b>"+(i+1)+". "+x.home+" - "+x.away+"</b>"+status+"</div><div class=\"coupon-pick\"><span class='coupon-pick-label'>🎯 TAHMİN</span><b class='coupon-pick-value'>"+x.pick+"</b></div><div class=\"coupon-meta\">"+x.league+" · "+x.time+" · Olasılık: <b>%"+(x.prob*100).toFixed(1)+"</b> · Risk seviyesi: <b>"+confidence+"</b><br>Analiz: "+x.reason+" · Veri: "+x.quality+"</div><div class=\"coupon-odds\">🇹🇷 PİYASA ORANI: "+(oddsInfo.missing?"Doğrulanmış oran bulunamadı":oddsInfo.odd.toFixed(2))+"</div></div>"});
   if(items.length===target){if(!iddaaYuklendi)html+="<div class=\"coupon-total\">Toplam oran: Piyasa verileri bekleniyor...</div>";else if(oddsList.length&&oddsList.every(x=>!x.missing))html+="<div class=\"coupon-total\">TOPLAM PİYASA ORANI: "+oddsList.reduce((n,v)=>n*v.odd,1).toFixed(2)+"</div>";else html+="<div class=\"coupon-total\">Toplam oran hesaplanamadı: tüm seçimlerde doğrulanmış oran bulunamadı.</div>"}html+="</div></div>"});
- $("couponCards").innerHTML=html;if($("couponHistory"))$("couponHistory").innerHTML=successCouponArchiveHtml();$("couponStats").innerHTML="Toplam seçim: <b>"+total+"</b> · Sonuçlanan: <b>"+done+"</b> · Tutan: <b>"+hits+"</b> · Başarı: <b>"+(done?(hits/done*100).toFixed(1):"0.0")+"%</b>";
+ $("couponCards").innerHTML=html;if($("couponHistory"))$("couponHistory").innerHTML=successCouponArchiveHtml();$("couponStats").innerHTML="<span class=\"coupon-stat\"><small>TOPLAM SEÇİM</small><b>"+total+"</b></span><span class=\"coupon-stat\"><small>SONUÇLANAN</small><b>"+done+"</b></span><span class=\"coupon-stat\"><small>TUTAN</small><b>"+hits+"</b></span><span class=\"coupon-stat coupon-stat-rate\"><small>BAŞARI</small><b>"+(done?(hits/done*100).toFixed(1):"0.0")+"%</b></span>";
 }
 function liveEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function liveState(m){

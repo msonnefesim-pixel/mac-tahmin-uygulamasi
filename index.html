@@ -502,7 +502,28 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .score-center-card .analysis-box{margin:8px 10px}
 .score-center-card .pro-match-foot{flex-wrap:wrap}
 @media(max-width:360px){.analysis-menu-trigger{font-size:11px;padding:7px 9px}.score-center-toolbar{align-items:flex-start;flex-direction:column}.score-center-toolbar button{width:100%}}
- .brand-clock{position:absolute;left:10px;top:9px;z-index:2;padding:5px 7px;border:1px solid #806800;border-radius:7px;background:#17120a;color:#ffe16a;font:800 13px/1.1 ui-monospace,monospace;letter-spacing:.4px;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0005}@media(max-width:380px){.brand-clock{left:7px;top:7px;padding:4px 5px;font-size:11px}}\n</style>
+ .brand-clock{position:absolute;left:10px;top:9px;z-index:2;padding:5px 7px;border:1px solid #806800;border-radius:7px;background:#17120a;color:#ffe16a;font:800 13px/1.1 ui-monospace,monospace;letter-spacing:.4px;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0005}@media(max-width:380px){.brand-clock{left:7px;top:7px;padding:4px 5px;font-size:11px}}\n
+/* V461 · Kuponlar için Altın & Gece özel renk teması */
+#couponCards .coupon-card{--coupon-accent:#f5c451;--coupon-tint:#302600;--coupon-edge:#8a6b00;background:linear-gradient(145deg,#111a2d,#0b1020 78%);border:1px solid #34415c;border-left:4px solid var(--coupon-accent);border-radius:13px;padding:10px;box-shadow:0 5px 16px #0004}
+#couponCards .coupon-card:nth-child(8n+1){--coupon-accent:#f5c451;--coupon-tint:#302600;--coupon-edge:#8a6b00}
+#couponCards .coupon-card:nth-child(8n+2){--coupon-accent:#ff8585;--coupon-tint:#351f29;--coupon-edge:#8b4655}
+#couponCards .coupon-card:nth-child(8n+3){--coupon-accent:#b39aff;--coupon-tint:#29223d;--coupon-edge:#6855a0}
+#couponCards .coupon-card:nth-child(8n+4){--coupon-accent:#43dccb;--coupon-tint:#123331;--coupon-edge:#287c74}
+#couponCards .coupon-card:nth-child(8n+5){--coupon-accent:#58a6ff;--coupon-tint:#172d48;--coupon-edge:#356da8}
+#couponCards .coupon-card:nth-child(8n+6){--coupon-accent:#ff9d52;--coupon-tint:#3a281d;--coupon-edge:#a45c2c}
+#couponCards .coupon-card:nth-child(8n+7){--coupon-accent:#70d69b;--coupon-tint:#183426;--coupon-edge:#397e58}
+#couponCards .coupon-card:nth-child(8n+8){--coupon-accent:#f08bc5;--coupon-tint:#382238;--coupon-edge:#995b83}
+#couponCards .coupon-heading{background:linear-gradient(110deg,var(--coupon-tint),#172033);border:1px solid var(--coupon-edge);border-left:3px solid var(--coupon-accent);border-radius:9px;color:var(--coupon-accent);box-shadow:inset 0 1px #ffffff0a}
+#couponCards .coupon-heading .coupon-arrow{color:var(--coupon-accent)}
+#couponCards .coupon-match{border-top:1px solid #34415c}
+#couponCards .coupon-match .match-top>b{color:#f4f6fc!important}
+#couponCards .coupon-pick{background:var(--coupon-tint);border:1px solid var(--coupon-edge);border-left:3px solid var(--coupon-accent);color:var(--coupon-accent)}
+#couponCards .coupon-pick-label{color:#c5ccdc}
+#couponCards .coupon-pick-value{color:var(--coupon-accent)}
+#couponCards .coupon-meta{color:#b9c4d8}
+#couponCards .coupon-odds{background:#111b2c;border-color:var(--coupon-edge);color:var(--coupon-accent)}
+#couponCards .coupon-total{background:var(--coupon-tint);border-color:var(--coupon-edge);color:var(--coupon-accent)}
+</style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
 <body>
@@ -863,7 +884,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V460";
+const APP_VERSION="V461";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

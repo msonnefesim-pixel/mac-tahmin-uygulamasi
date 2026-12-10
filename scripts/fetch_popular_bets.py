@@ -3,10 +3,8 @@
 import json
 import re
 import sys
-import time
 from datetime import datetime, timezone
 from pathlib import Path
-
 from playwright.sync_api import sync_playwright
 
 URL = "https://www.bilyoner.com/iddaa/populer-bahisler"
@@ -17,81 +15,60 @@ def norm(value):
     return re.sub(r"[^a-z0-9]+", "", value)
 
 def count_value(value):
-    raw = value.replace(".", "").replace(",", "").replace("+", "")
     try:
-        return int(raw)
+        return int(value.replace(".", "").replace(",", "").replace("+", ""))
     except ValueError:
         return 0
 
-def parse_rows(texts):
+def load_fixtures():
+    fixtures = []
+    bulletin = json.loads(Path("iddaa.json").read_text(encoding="utf-8"))
+    comps = {str(x.get("i", x.get("cid", x.get("id", "")))): x for x in bulletin.get("competitions", [])}
+    for event in bulletin.get("events", []):
+        home, away = event.get("hn", ""), event.get("an", "")
+        kickoff = float(event.get("d") or 0)
+        if kickoff and kickoff < 1000000000000:
+            kickoff *= 1000
+        if home and away:
+            comp = comps.get(str(event.get("ci")), {}) or {}
+            fixtures.append({"home": home, "away": away, "kickoff": int(kickoff), "competition": comp.get("n", "")})
+    return fixtures
+
+def fixture_in_text(text, fixtures):
+    normalized = norm(text)
+    candidates = []
+    for fixture in fixtures:
+        home, away = norm(fixture["home"]), norm(fixture["away"])
+        if len(home) < 4 or len(away) < 4:
+            continue
+        if (home in normalized or normalized in home) and (away in normalized or normalized in away):
+            candidates.append(fixture)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: len(norm(x["home"])) + len(norm(x["away"])), reverse=True)
+    return candidates[0]
+
+def parse_rows(texts, fixtures):
     found = []
-    for text in texts:
-        text = re.sub(r"\s+", " ", text).strip()
-        if not text:
-            continue
-        count_match = re.search(r"([\d.]+\+?)\s*kez\s*oynand[ıi]", text, re.I)
-        if not count_match:
-            count_match = re.search(r"([\d.]+\+?)\s*kez", text, re.I)
+    unique_texts = sorted({re.sub(r"\s+", " ", t).strip() for t in texts if t and len(t.strip()) < 900}, key=len)
+    for text in unique_texts:
+        count_match = re.search(r"([\d.]+\+?)\s*kez", text, re.I)
         if not count_match:
             continue
-        teams = re.search(r"([^|\n]{2,80}?)\s+[–—-]\s+([^|\n]{2,80}?)(?=\s+(?:Maç Sonucu|Alt/?Üst|Karşılıklı|Bugün|Yarın|\d{1,2}:\d{2})|$)", text, re.I)
-        if not teams:
-            continue
-        home, away = teams.group(1).strip(), teams.group(2).strip()
-        if len(home) > 65 or len(away) > 65:
+        fixture = fixture_in_text(text, fixtures)
+        if not fixture:
             continue
         count_text = count_match.group(1)
-        before = text[:teams.start()].strip()
-        after = text[teams.end():].strip()
-        date_match = re.search(r"(Bugün|Yarın|\d{1,2}\s+[A-Za-zÇĞİÖŞÜçğıöşü]+)", before, re.I)
-        time_match = re.search(r"\b([01]?\d|2[0-3]):[0-5]\d\b", text)
-        market = ""
-        selection = ""
-        parts = [p.strip() for p in re.split(r"\s{2,}|\|", after) if p.strip()]
-        for part in parts:
-            if re.search(r"\b\d+[.,]\d{2}\b", part) or re.search(r"kez\s*oynand", part, re.I):
-                continue
-            if not market:
-                market = part[:90]
-            elif not selection:
-                selection = part[:60]
-                break
         found.append({
-            "home": home, "away": away,
+            "home": fixture["home"], "away": fixture["away"],
             "play_count": count_value(count_text),
             "play_count_text": count_text + " kez",
-            "market": market, "selection": selection,
-            "date_text": " ".join(x for x in [date_match.group(1) if date_match else "", time_match.group(0) if time_match else ""] if x).strip()
+            "market": "", "selection": "", "date_text": "",
+            "kickoff": fixture["kickoff"], "competition": fixture["competition"]
         })
     return found
 
-def enrich(rows):
-    fixtures = []
-    try:
-        bulletin = json.loads(Path("iddaa.json").read_text(encoding="utf-8"))
-        comps = {str(c.get("i", c.get("cid", c.get("id", "")))): c for c in bulletin.get("competitions", [])}
-        for event in bulletin.get("events", []):
-            kickoff = float(event.get("d") or 0)
-            if kickoff and kickoff < 1000000000000:
-                kickoff *= 1000
-            fixtures.append({
-                "home": event.get("hn", ""), "away": event.get("an", ""),
-                "kickoff": int(kickoff), "competition": (comps.get(str(event.get("ci")), {}) or {}).get("n", "")
-            })
-    except Exception:
-        pass
-    for row in rows:
-        match = next((f for f in fixtures if norm(f["home"]) == norm(row["home"]) and norm(f["away"]) == norm(row["away"])), None)
-        if not match:
-            match = next((f for f in fixtures if norm(f["home"]) == norm(row["away"]) and norm(f["away"]) == norm(row["home"])), None)
-        if match:
-            row["kickoff"] = match["kickoff"]
-            row["competition"] = match["competition"]
-        else:
-            row["kickoff"] = 0
-            row["competition"] = ""
-    # A match can appear several times because different markets are popular.
-    # Keep the largest verified count to avoid adding overlapping coupon counts.
+def deduplicate_matches(rows):
     grouped = {}
     for row in rows:
         key = tuple(sorted((norm(row["home"]), norm(row["away"]))))
@@ -103,6 +80,7 @@ def enrich(rows):
     return sorted(grouped.values(), key=lambda x: x["play_count"], reverse=True)[:20]
 
 def main():
+    fixtures = load_fixtures()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(user_agent=UA, locale="tr-TR")
@@ -115,16 +93,16 @@ def main():
         texts = page.locator("body").evaluate("""body => {
           const nodes = [...document.querySelectorAll('tr,[role=row],article,li,div')];
           return nodes.map(el => (el.innerText || '').trim())
-            .filter(t => t && t.length < 1200 && /\\d[\\d.]*\\+?\\s*kez/i.test(t) && /oynand[ıi]/i.test(t));
+            .filter(t => t && t.length < 900 && /\\d[\\d.]*\\+?\\s*kez/i.test(t));
         }""")
         body_text = page.locator("body").inner_text()
         browser.close()
-    rows = parse_rows(texts)
+    rows = parse_rows(texts, fixtures)
     if not rows:
-        rows = parse_rows(body_text.splitlines())
-    matches = enrich(rows)
+        rows = parse_rows(body_text.splitlines(), fixtures)
+    matches = deduplicate_matches(rows)
     if not matches:
-        print("Sayfada oynanma sayısı içeren futbol maç satırı bulunamadı.", file=sys.stderr)
+        print("Sayfada doğrulanmış maç adıyla eşleşen oynanma sayısı bulunamadı.", file=sys.stderr)
         print("Sayfa metni (tanılama):", body_text[:5000], file=sys.stderr)
         raise RuntimeError("Popüler maç verisi doğrulanamadı; eski veri dosyası korunacak.")
     result = {

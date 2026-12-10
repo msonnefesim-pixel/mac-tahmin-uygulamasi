@@ -5078,12 +5078,9 @@ function betTrendsRender(){
  const status=$("betTrendsStatus"),summary=$("betTrendsSummary"),area=$("betTrendsMatches");
  if(!status||!summary||!area)return;
  if(!betTrendsData){if(!betTrendsLoading)betTrendsLoad();return;}
- if(!iddaaYuklendi){status.textContent="Maç fikstürü doğrulanıyor...";if(!iddaaLoading)iddaaBaslat();return;}
- const verifiedFixtures=new Set(IDDAA_EVENTS.map(e=>iddaaNorm(e.hn)+"|"+iddaaNorm(e.an)));
- const verifiedMatches=betTrendsData.matches.filter(x=>verifiedFixtures.has(iddaaNorm(x.home)+"|"+iddaaNorm(x.away)));
  const now=Date.now(),today=betTrendsDateKey(now),tomorrow=betTrendsDateKey(now+86400000);
  const search=iddaaNorm($("betTrendsSearch")?.value||""),dateFilter=$("betTrendsDate")?.value||"all";
- const rows=verifiedMatches.filter(x=>{
+ const rows=betTrendsData.matches.filter(x=>{
   const text=iddaaNorm((x.home||"")+" "+(x.away||"")+" "+(x.competition||""));
   const kickoff=Number(x.kickoff||0),dateKey=kickoff?betTrendsDateKey(kickoff):"";
   const dateOk=dateFilter==="all"||(dateFilter==="today"&&dateKey===today)||(dateFilter==="tomorrow"&&dateKey===tomorrow)||(dateFilter==="7days"&&kickoff>now&&kickoff<=now+7*86400000);
@@ -5091,7 +5088,7 @@ function betTrendsRender(){
  }).sort((a,b)=>Number(b.play_count||0)-Number(a.play_count||0)).slice(0,20);
  status.innerHTML="<span class='good'>Gerçek oynanma sayısı verisi yüklendi.</span> · Son güncelleme: "+(betTrendsData.updated_at?new Date(betTrendsData.updated_at).toLocaleString("tr-TR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"short"}):"—");
  summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+rows.length+"</span><span class='summary-label'>Gösterilen maç</span></div><div class='summary-item'><span class='summary-number'>"+betTrendsData.matches.length+"</span><span class='summary-label'>Kaynakta bulunan maç</span></div><div class='summary-item'><span class='summary-number'>"+(betTrendsData.source_updated||"—")+"</span><span class='summary-label'>Kaynak verisi</span></div>";
- if(!rows.length){area.innerHTML="<div class='panel'>Kaynakta bulunan maçlar resmî fikstürle doğrulanamadı veya seçtiğin filtrelere uymuyor. Doğrulanmayan maç gösterilmiyor.</div>";return;}
+ if(!rows.length){area.innerHTML="<div class='panel'>Seçtiğin filtrelere uygun popüler maç bulunamadı.</div>";return;}
  area.innerHTML=rows.map((x,i)=>{
   const date=x.kickoff?new Date(Number(x.kickoff)).toLocaleString("tr-TR",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):(x.date_text||"Saat bilgisi yok");
   return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(i+1)+"</b><span class='kickoff'>"+iddaaEsc(date)+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(x.home)+" – "+iddaaEsc(x.away)+"</div><div class='meta'>"+iddaaEsc(x.competition||"Futbol")+" · En çok oynanan tercih: "+iddaaEsc(x.market||"Popüler bahis")+(x.selection?" · "+iddaaEsc(x.selection):"")+"</div><div style='margin-top:8px;font-weight:800;color:#f5c400'>"+iddaaEsc(x.play_count_text||Number(x.play_count||0).toLocaleString("tr-TR")+" kez")+" oynandı</div></article>";

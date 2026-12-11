@@ -968,6 +968,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <div class="panel">
   <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
   <div class="bet-trends-filters">
+   <select id="detectiveLeague" aria-label="Lig seç" onchange="istatistikDedektifiRender()"><option value="">🌍 Tüm ligler</option></select>
    <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="istatistikDedektifiRender()">
    <select id="detectiveDate" onchange="istatistikDedektifiRender()">
     <option value="7days">Önümüzdeki 7 gün</option>
@@ -1014,7 +1015,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V479";
+const APP_VERSION="V480";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5072,13 +5073,36 @@ function istatistikDedektifiRender(){
  const now=Date.now(),todayKey=today();
  const range=$("detectiveDate")?.value||"7days";
  const search=iddaaNorm($("detectiveSearch")?.value||"");
+ const leagueSelect=$("detectiveLeague"),selectedLeague=leagueSelect?.value||"";
+ if(leagueSelect){
+  const leagueMap=new Map();
+  for(const m of FIXTURES){
+   const id=String(m.league_id||"").trim();
+   if(!id||!m.league)continue;
+   const country=countryInfo(m),name=leagueTR(m.league);
+   if(name==="Lig adı doğrulanamadı")continue;
+   if(!leagueMap.has(id))leagueMap.set(id,{id,name,country:country.name,flag:country.flag});
+  }
+  const leagues=[...leagueMap.values()].sort((a,b)=>a.country.localeCompare(b.country,"tr")||a.name.localeCompare(b.name,"tr"));
+  const groups=new Map();
+  for(const league of leagues){if(!groups.has(league.country))groups.set(league.country,{flag:league.flag,items:[]});groups.get(league.country).items.push(league);}
+  const options=['<option value="">🌍 Tüm ligler</option>'];
+  for(const [country,group] of groups){
+   options.push("<optgroup label='"+iddaaEsc(group.flag+" "+country)+"'>");
+   for(const league of group.items)options.push("<option value='"+iddaaEsc(league.id)+"'>"+iddaaEsc(league.flag+" "+league.name)+"</option>");
+   options.push("</optgroup>");
+  }
+  const markup=options.join("");
+  if(leagueSelect.dataset.options!==markup){leagueSelect.innerHTML=markup;leagueSelect.dataset.options=markup;}
+  leagueSelect.value=selectedLeague;
+ }
  const fixtures=FIXTURES.filter(m=>{
   const date=String(m.date||"").slice(0,10);
   if(!date||date<todayKey||!m.home||!m.away)return false;
   const kickoff=Date.parse(date+"T"+String(m.time||"12:00").slice(0,5)+":00");
   const dateOk=range==="all"||(range==="today"&&date===todayKey)||(range==="3days"&&date>=todayKey&&date<new Date(now+3*86400000).toISOString().slice(0,10))||(range==="7days"&&date>=todayKey&&date<new Date(now+7*86400000).toISOString().slice(0,10));
   const names=iddaaNorm([m.home,m.away,m.league].join(" "));
-  return dateOk&&(!search||names.includes(search))&&(!Number.isFinite(kickoff)||kickoff>=now-2*60*60*1000);
+  return dateOk&&(!selectedLeague||String(m.league_id||"")===selectedLeague)&&(!search||names.includes(search))&&(!Number.isFinite(kickoff)||kickoff>=now-2*60*60*1000);
  }).sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||""))).slice(0,20);
  status.textContent="Kaynak: uygulamanın doğrulanmış maç geçmişi · Her takım için en fazla 10 son maç incelenir.";
  summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.length+"</span><span class='summary-label'>İncelenen yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>20</span><span class='summary-label'>En fazla maç</span></div>";

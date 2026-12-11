@@ -666,7 +666,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">Maç Tahmin Merkezi</span></button>
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">⚽</span><span class="tab-label">Özel Skor Merkezi</span></button>
  <button id="surpriseButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('surprise')"><span class="tab-icon">🎯</span><span class="tab-label">Sürpriz Avcısı</span></button>
- <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🌍</span><span class="tab-label">Bahis Gündemi</span></button>
+ <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🌍</span><span class="tab-label">İstatistik Dedektifi</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
@@ -963,17 +963,21 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 
 <section id="betTrendsBolumu" class="hidden">
- <h2>🇹🇷 TÜRKİYE BAHİS PAZARINDA EN ÇOK OYNANAN MAÇLAR</h2>
- <div class="panel small">Maçlar, yayımlanan gerçek oynanma sayısına göre sıralanır. Liste erişilebilen popüler tercih verisini gösterir; Türkiye’deki tüm platformların toplam bahis hacmi değildir. En fazla 20 farklı maç gösterilir; kaynakta daha az maç varsa liste kısa kalır.</div>
+ <h2>🕵️ İSTATİSTİK DEDEKTİFİ</h2>
+ <div class="panel small">Yaklaşan maçları, takımların doğrulanmış son karşılaşmalarındaki gol, savunma, karşılıklı gol ve form verileriyle incele. Gösterilen yüzdeler geçmiş maçların istatistiğidir; gelecek maç için garanti veya kesin tahmin değildir.</div>
  <div class="panel">
-  <div id="betTrendsStatus">Gerçek popülerlik verileri yüklenmeye hazır.</div>
-  <button type="button" class="secondary" onclick="betTrendsLoad(true)">↻ Popüler Maçları Yenile</button>
+  <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
   <div class="bet-trends-filters">
-   <input id="betTrendsSearch" type="search" placeholder="Takım veya lig ara..." oninput="betTrendsRender()">
-   <select id="betTrendsDate" onchange="betTrendsRender()"><option value="all">Tüm yaklaşan günler</option><option value="today">Bugün</option><option value="tomorrow">Yarın</option><option value="7days">Önümüzdeki 7 gün</option></select>
+   <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="istatistikDedektifiRender()">
+   <select id="detectiveDate" onchange="istatistikDedektifiRender()">
+    <option value="7days">Önümüzdeki 7 gün</option>
+    <option value="today">Bugün</option>
+    <option value="3days">Önümüzdeki 3 gün</option>
+    <option value="all">Tüm yaklaşan maçlar</option>
+   </select>
   </div>
-  <div id="betTrendsSummary" class="summary"></div>
-  <div id="betTrendsMatches"><div class="panel">Gerçek oynanma sayıları hazırlanıyor...</div></div>
+  <div id="detectiveSummary" class="summary"></div>
+  <div id="detectiveMatches"><div class="panel">Maç istatistikleri hazırlanıyor...</div></div>
  </div>
 </section>
 
@@ -1010,7 +1014,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V478";
+const APP_VERSION="V479";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -2994,6 +2998,7 @@ async function baslat(force=false){
   // V452: Kullanıcı indeksler hazırlanırken İY/MS sekmesine girdiyse bekleyen analizi şimdi başlat.
   if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
+  if(activeTabName==="betTrends")istatistikDedektifiRender();
   // V420: Veri indeksleri hazır olduğunda açık gol analiz sekmelerini de otomatik yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="sixPlus")sixPlusRender();
@@ -3345,7 +3350,7 @@ function sekmeAc(name,fromBack=false){
   if(name==="periodAnalysis")testleriHesapla();
    if(name==="sixPlus")sixPlusRender();
   if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
-  if(name==="betTrends"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else betTrendsRender();}
+  if(name==="betTrends")istatistikDedektifiRender();
  },0);
  });
 }
@@ -5032,70 +5037,66 @@ function iddaaDahaFazla(){
  iddaaShown+=20;
  iddaaListele(false);
 }
-/* V374 - Bahis Gündemi: gerçek hacim ile doğrulanabilir piyasa kapsamını ayır. */
-let betTrendsMode="interest";
-function betTrendsModeSet(mode){
- betTrendsMode=mode==="volume"?"volume":"interest";
- const volume=$("betTrendsVolumeBtn"),interest=$("betTrendsInterestBtn"),filters=$("betTrendsFilters"),note=$("betTrendsModeNote");
- if(volume)volume.classList.toggle("active",betTrendsMode==="volume");
- if(interest)interest.classList.toggle("active",betTrendsMode==="interest");
- if(filters)filters.classList.toggle("hidden",betTrendsMode==="volume");
- if(note)note.textContent=betTrendsMode==="volume"
-  ?"Gerçek bahis hacmi: Resmî Türkiye bülteninde maç bazında oynanan tutar veya oyuncu sayısı yayımlanmadığı için doğrulanabilir veri yok. Bu alanda tahmini yüzde ya da sıralama üretilmez."
-  :"Piyasa ilgisi: Resmî bültende açık ve doğrulanmış bahis türü çeşitliliği. Bu değer oynanan bahis miktarı veya kişi sayısı değildir.";
- betTrendsRender();
+/* V479 · İstatistik Dedektifi: yalnızca doğrulanmış maç geçmişinden takım istatistikleri */
+function istatistikDedektifiTeamStats(team,league,date){
+ const rows=previousMatches(team,league,date,10).filter(m=>num(m.ft_home)&&num(m.ft_away)).slice(0,10);
+ if(!rows.length)return {sample:0,form:"—",scored:null,conceded:null,over25:null,btts:null,clean:null};
+ const values=rows.map(m=>{
+  const isHome=sameTeamName(m.home,team);
+  const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
+  return {own,opp};
+ });
+ const lastFive=values.slice(0,5);
+ const form=lastFive.map(x=>x.own>x.opp?"G":x.own===x.opp?"B":"M").join(" ");
+ return {
+  sample:rows.length,form,
+  scored:avg(values.map(x=>x.own)),
+  conceded:avg(values.map(x=>x.opp)),
+  over25:values.filter(x=>x.own+x.opp>=3).length/values.length,
+  btts:values.filter(x=>x.own>0&&x.opp>0).length/values.length,
+  clean:values.filter(x=>x.opp===0).length/values.length
+ };
 }
-function betTrendsDateKey(timestamp){
- const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(timestamp));
- const get=t=>parts.find(x=>x.type===t)?.value||"";
- return get("year")+"-"+get("month")+"-"+get("day");
+function istatistikDedektifiPercent(value){
+ return Number.isFinite(value)?"%"+(value*100).toFixed(0):"—";
 }
-function betTrendsCategoryLabel(category){
- const labels={result:"Maç sonucu",goals:"Gol Alt / Üst",totals:"Gol Alt / Üst",btts:"KG Var / Yok",corners:"Korner",cards:"Kart",other:"Diğer bahisler"};
- return labels[category]||String(category||"Diğer bahisler");
-}
-/* V478 · Gerçek oynanma sayısına dayalı Türkiye popüler maç listesi */
-let betTrendsData=null,betTrendsLoading=false;
-async function betTrendsLoad(force=false){
- const status=$("betTrendsStatus"),area=$("betTrendsMatches");
- if(betTrendsLoading)return;
- betTrendsLoading=true;
- if(status)status.textContent="Gerçek popülerlik verileri yükleniyor...";
- try{
-  const response=await fetch("./popular-bets.json?v="+(force?Date.now():"latest"),{cache:"no-store"});
-  if(!response.ok)throw new Error("Popüler maç verisi henüz hazır değil ("+response.status+").");
-  const payload=await response.json();
-  if(!payload||!Array.isArray(payload.matches))throw new Error("Popüler maç verisi okunamadı.");
-  betTrendsData=payload;
-  betTrendsRender();
- }catch(error){
-  if(status)status.textContent="Popüler maç verisi şu anda alınamadı.";
-  if(area)area.innerHTML="<div class='panel'>Gerçek oynanma sayısı verisi henüz alınamadı. Biraz sonra yeniden deneyebilirsin.</div>";
-  console.warn("Bahis Gündemi verisi:",error);
- }finally{betTrendsLoading=false}
-}
-function betTrendsRender(){
- const status=$("betTrendsStatus"),summary=$("betTrendsSummary"),area=$("betTrendsMatches");
+function istatistikDedektifiRender(){
+ const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");
  if(!status||!summary||!area)return;
- if(!betTrendsData){if(!betTrendsLoading)betTrendsLoad();return;}
- const now=Date.now(),today=betTrendsDateKey(now),tomorrow=betTrendsDateKey(now+86400000);
- const search=iddaaNorm($("betTrendsSearch")?.value||""),dateFilter=$("betTrendsDate")?.value||"all";
- const rows=betTrendsData.matches.filter(x=>{
-  const text=iddaaNorm((x.home||"")+" "+(x.away||"")+" "+(x.competition||""));
-  const kickoff=Number(x.kickoff||0),dateKey=kickoff?betTrendsDateKey(kickoff):"";
-  const dateOk=dateFilter==="all"||(dateFilter==="today"&&dateKey===today)||(dateFilter==="tomorrow"&&dateKey===tomorrow)||(dateFilter==="7days"&&kickoff>now&&kickoff<=now+7*86400000);
-  return (!search||text.includes(search))&&dateOk;
- }).sort((a,b)=>Number(b.play_count||0)-Number(a.play_count||0)).slice(0,20);
- status.innerHTML="<span class='good'>Gerçek oynanma sayısı verisi yüklendi.</span> · Son güncelleme: "+(betTrendsData.updated_at?new Date(betTrendsData.updated_at).toLocaleString("tr-TR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"short"}):"—");
- summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+rows.length+"</span><span class='summary-label'>Gösterilen maç</span></div><div class='summary-item'><span class='summary-number'>"+betTrendsData.matches.length+"</span><span class='summary-label'>Kaynakta bulunan maç</span></div><div class='summary-item'><span class='summary-number'>"+(betTrendsData.source_updated||"—")+"</span><span class='summary-label'>Kaynak verisi</span></div>";
- if(!rows.length){area.innerHTML="<div class='panel'>Seçtiğin filtrelere uygun popüler maç bulunamadı.</div>";return;}
- area.innerHTML=rows.map((x,i)=>{
-  const date=x.kickoff?new Date(Number(x.kickoff)).toLocaleString("tr-TR",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):(x.date_text||"Saat bilgisi yok");
-  return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(i+1)+"</b><span class='kickoff'>"+iddaaEsc(date)+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(x.home)+" – "+iddaaEsc(x.away)+"</div><div class='meta'>"+iddaaEsc(x.competition||"Futbol")+"</div><div style='margin-top:8px;font-weight:800;color:#f5c400'>"+iddaaEsc(x.play_count_text||Number(x.play_count||0).toLocaleString("tr-TR")+" kez")+" oynandı</div></article>";
+ if(!footballIndexesReady){
+  status.textContent="Futbol verileri ve geçmiş maç indeksleri hazırlanıyor...";
+  area.innerHTML="<div class='panel'>Gerçek maç geçmişi hazır olduğunda istatistikler otomatik gösterilecek.</div>";
+  return;
+ }
+ const now=Date.now(),todayKey=today();
+ const range=$("detectiveDate")?.value||"7days";
+ const search=iddaaNorm($("detectiveSearch")?.value||"");
+ const fixtures=FIXTURES.filter(m=>{
+  const date=String(m.date||"").slice(0,10);
+  if(!date||date<todayKey||!m.home||!m.away)return false;
+  const kickoff=Date.parse(date+"T"+String(m.time||"12:00").slice(0,5)+":00");
+  const dateOk=range==="all"||(range==="today"&&date===todayKey)||(range==="3days"&&date>=todayKey&&date<new Date(now+3*86400000).toISOString().slice(0,10))||(range==="7days"&&date>=todayKey&&date<new Date(now+7*86400000).toISOString().slice(0,10));
+  const names=iddaaNorm([m.home,m.away,m.league].join(" "));
+  return dateOk&&(!search||names.includes(search))&&(!Number.isFinite(kickoff)||kickoff>=now-2*60*60*1000);
+ }).sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||""))).slice(0,20);
+ status.textContent="Kaynak: uygulamanın doğrulanmış maç geçmişi · Her takım için en fazla 10 son maç incelenir.";
+ summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.length+"</span><span class='summary-label'>İncelenen yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>20</span><span class='summary-label'>En fazla maç</span></div>";
+ if(!fixtures.length){area.innerHTML="<div class='panel'>Seçilen tarih ve arama ölçütlerine uygun yaklaşan maç bulunamadı.</div>";return;}
+ area.innerHTML=fixtures.map((m,index)=>{
+  const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);
+  const away=istatistikDedektifiTeamStats(m.away,m.league_id,m.date);
+  const dateLabel=new Date(String(m.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short"});
+  const signals=[];
+  if(home.sample>=5&&away.sample>=5){
+   if(home.over25>=.6&&away.over25>=.6)signals.push("İki takımda yüksek gol geçmişi");
+   if(home.btts>=.6&&away.btts>=.6)signals.push("Karşılıklı gol geçmişi güçlü");
+   if(home.conceded>=1.6&&away.conceded>=1.6)signals.push("İki savunmada gol yeme eğilimi");
+   if(home.over25<=.3&&away.over25<=.3)signals.push("Düşük skorlu maç geçmişi");
+  }
+  const teamBlock=(name,label,stats)=>"<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div></div>";
+  return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";
  }).join("");
 }
-
-
 function iddaaListele(reset=true){
  if(reset)iddaaShown=20;
  const q=iddaaNorm($("iddaaArama")?.value||"");

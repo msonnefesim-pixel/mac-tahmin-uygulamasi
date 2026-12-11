@@ -1015,7 +1015,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V480";
+const APP_VERSION="V481";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5112,11 +5112,31 @@ function istatistikDedektifiRender(){
   const away=istatistikDedektifiTeamStats(m.away,m.league_id,m.date);
   const dateLabel=new Date(String(m.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short"});
   const signals=[];
-  if(home.sample>=5&&away.sample>=5){
-   if(home.over25>=.6&&away.over25>=.6)signals.push("İki takımda yüksek gol geçmişi");
-   if(home.btts>=.6&&away.btts>=.6)signals.push("Karşılıklı gol geçmişi güçlü");
-   if(home.conceded>=1.6&&away.conceded>=1.6)signals.push("İki savunmada gol yeme eğilimi");
-   if(home.over25<=.3&&away.over25<=.3)signals.push("Düşük skorlu maç geçmişi");
+  if(home.sample>=3&&away.sample>=3){
+   if(home.over25>=.6&&away.over25>=.6)signals.push("İki takımın da geçmiş maçlarında 2,5 üst eğilimi yüksek");
+   if(home.btts>=.6&&away.btts>=.6)signals.push("İki takımın da geçmişinde karşılıklı gol oranı yüksek");
+   if(home.conceded>=1.5&&away.conceded>=1.5)signals.push("İki takım da maç başına en az 1,5 gol yiyor");
+   if(home.over25<=.3&&away.over25<=.3)signals.push("İki takımın geçmişinde düşük skorlu maç eğilimi var");
+  }
+  const teamSignals=(name,stats)=>{
+   if(stats.sample<3)return stats.sample?name+": yalnızca "+stats.sample+" doğrulanmış geçmiş maç var; eğilim çıkarmak için örnek az.":name+": doğrulanmış geçmiş maç bulunamadı.";
+   const found=[];
+   if(stats.scored>=1.6)found.push("gol üretimi yüksek ("+stats.scored.toFixed(2)+" gol/maç)");
+   else if(stats.scored<=.8)found.push("gol üretimi düşük ("+stats.scored.toFixed(2)+" gol/maç)");
+   if(stats.conceded>=1.5)found.push("savunmada maç başına "+stats.conceded.toFixed(2)+" gol yiyor");
+   else if(stats.conceded<=.7)found.push("savunması az gol yiyor ("+stats.conceded.toFixed(2)+"/maç)");
+   if(stats.over25>=.6)found.push("maçlarının %"+Math.round(stats.over25*100)+"’inde 2,5 üst çıkmış");
+   else if(stats.over25<=.3)found.push("maçlarının yalnızca %"+Math.round(stats.over25*100)+"’inde 2,5 üst çıkmış");
+   if(stats.btts>=.6)found.push("KG oranı %"+Math.round(stats.btts*100));
+   else if(stats.btts<=.3)found.push("KG oranı düşük (%"+Math.round(stats.btts*100)+")");
+   if(stats.clean>=.4)found.push("maçlarının %"+Math.round(stats.clean*100)+"’inde gol yememiş");
+   return found.length?name+": "+found.slice(0,2).join("; "):"";
+  };
+  const individual=[teamSignals(m.home,home),teamSignals(m.away,away)].filter(Boolean);
+  signals.push(...individual);
+  if(!signals.length){
+   if(home.sample&&away.sample)signals.push("Son "+home.sample+" ev sahibi maçında "+m.home+" maç başına "+home.scored.toFixed(2)+" gol atıp "+home.conceded.toFixed(2)+" gol yemiş; "+away.sample+" deplasman geçmiş maçında "+m.away+" "+away.scored.toFixed(2)+" gol atıp "+away.conceded.toFixed(2)+" gol yemiş. Belirgin eşik aşan ortak eğilim yok.");
+   else signals.push("Yeterli doğrulanmış geçmiş maç verisi bulunmadığından bu eşleşme için güvenilir ortak istatistik notu oluşturulamıyor.");
   }
   const teamBlock=(name,label,stats)=>"<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div></div>";
   return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";

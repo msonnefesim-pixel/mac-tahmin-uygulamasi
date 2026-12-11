@@ -1015,7 +1015,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V481";
+const APP_VERSION="V482";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5103,9 +5103,9 @@ function istatistikDedektifiRender(){
   const dateOk=range==="all"||(range==="today"&&date===todayKey)||(range==="3days"&&date>=todayKey&&date<new Date(now+3*86400000).toISOString().slice(0,10))||(range==="7days"&&date>=todayKey&&date<new Date(now+7*86400000).toISOString().slice(0,10));
   const names=iddaaNorm([m.home,m.away,m.league].join(" "));
   return dateOk&&(!selectedLeague||String(m.league_id||"")===selectedLeague)&&(!search||names.includes(search))&&(!Number.isFinite(kickoff)||kickoff>=now-2*60*60*1000);
- }).sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||""))).slice(0,20);
+ }).sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||""))).slice(0,100);
  status.textContent="Kaynak: uygulamanın doğrulanmış maç geçmişi · Her takım için en fazla 10 son maç incelenir.";
- summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.length+"</span><span class='summary-label'>İncelenen yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>20</span><span class='summary-label'>En fazla maç</span></div>";
+ summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.length+"</span><span class='summary-label'>İncelenen yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>100</span><span class='summary-label'>En fazla maç</span></div>";
  if(!fixtures.length){area.innerHTML="<div class='panel'>Seçilen tarih ve arama ölçütlerine uygun yaklaşan maç bulunamadı.</div>";return;}
  area.innerHTML=fixtures.map((m,index)=>{
   const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);

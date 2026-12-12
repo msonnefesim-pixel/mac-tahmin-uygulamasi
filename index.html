@@ -643,8 +643,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  #sporTotoBolumu .toto-status button{width:100%}
 }
 
-/* V495: Uzun geçmiş listesinde mobil kaydırma/paint yükünü azalt. */
-#detectiveHistoryMatches .match{content-visibility:auto;contain-intrinsic-size:auto 190px;contain:layout paint style}
+/* V502: Samsung mobil tarayıcılarda geçmiş kartlarının boş yer tutucu olarak kalmasını önle. */
+#detectiveHistoryMatches .match{content-visibility:visible;contain:none}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1039,7 +1039,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V501";
+const APP_VERSION="V502";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5163,6 +5163,19 @@ function detectiveSetTab(tab){
 }
 let detectiveHistoryShown=40;
 let detectiveExternalResults=new Map();
+let detectiveArchiveIndexHistory=null,detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map();
+function detectiveArchiveBuildResultIndexes(){
+ if(detectiveArchiveIndexHistory===HISTORY)return;
+ const exact=new Map(),teams=new Map();
+ for(const m of HISTORY||[]){
+  const date=String(m.date||"").slice(0,10);
+  if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
+  exact.set(fixtureHistoryKey(m,date),m);
+  const key=detectiveResultTeamKey(m,date);teams.set(key,m);
+  teams.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
+ }
+ detectiveArchiveResultIndex=exact;detectiveArchiveTeamIndex=teams;detectiveArchiveIndexHistory=HISTORY;
+}
 function detectiveResultTeamNorm(value){
  const key=fixtureTeamNorm(value);
  // ESPN bazı karşılaşmalarda Paris Saint-Germain takımını kısaca "Paris" adıyla döndürüyor.
@@ -5274,17 +5287,9 @@ function detectiveArchiveRender(resetCount=true){
   const key=fixtureHistoryKey(m,date);
   if(!byKey.has(key))byKey.set(key,{key,date,time:String(m.time||""),home:String(m.home),away:String(m.away),league:String(m.league||""),league_id:String(m.league_id||""),cid:String(m.cid||""),country:String(m.country||m.country_name||""),html:""});
  }
- // Lig filtresi geçmişteki doğrulanmış sonuçları da dikkate alır.
- const results=new Map(),resultsByTeams=new Map();
- for(const m of HISTORY){
-  const date=String(m.date||"").slice(0,10);
-  if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
-  const key=fixtureHistoryKey(m,date);
-  results.set(key,m);
-  resultsByTeams.set(detectiveResultTeamKey(m,date),m);
-  resultsByTeams.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
-  if(date===todayKey&&!byKey.has(key))byKey.set(key,{key,date,time:String(m.time||""),home:String(m.home||""),away:String(m.away||""),league:String(m.league||""),league_id:String(m.league_id||""),cid:String(m.cid||""),country:String(m.country||m.country_name||""),html:""});
- }
+ // Büyük HISTORY arşivini her ekran çiziminde baştan tarama; indeks bir kez hazırlanır.
+ detectiveArchiveBuildResultIndexes();
+ const results=detectiveArchiveResultIndex,resultsByTeams=new Map(detectiveArchiveTeamIndex);
  for(const [key,m] of detectiveExternalResults)resultsByTeams.set(key,m);
  const started=[...byKey.values()];
  if(leagueSelect){
@@ -5292,11 +5297,6 @@ function detectiveArchiveRender(resetCount=true){
   for(const x of started){
    const country=countryInfo(x),name=leagueTR(x.league)||"Lig bilgisi yok";
    const id=String(x.league_id||("NOID:"+country.name+":"+name));
-   if(!leagueMap.has(id))leagueMap.set(id,{id,name,country:country.name,flag:country.flag});
-  }
-  for(const m of HISTORY){
-   const country=countryInfo(m),name=leagueTR(m.league)||"Lig bilgisi yok";
-   const id=String(m.league_id||("NOID:"+country.name+":"+name));
    if(!leagueMap.has(id))leagueMap.set(id,{id,name,country:country.name,flag:country.flag});
   }
   const groups=new Map();
@@ -5331,8 +5331,19 @@ function detectiveArchiveRender(resetCount=true){
    const near=cFindNear(HISTORY,x,"home","away");
    if(validArchiveScore(near))m=near;
   }
+  // ESPN takım adları fikstür adından farklıysa tarih ve takım benzerliğiyle eşleştir.
+  if(!validArchiveScore(m)){
+   const external=[...detectiveExternalResults.values()];
+   const near=cFindNear(external,x,"home","away");
+   if(validArchiveScore(near))m=near;
+  }
   if(!validArchiveScore(m)){
    const reversed=cFindNear(HISTORY,{...x,home:x.away,away:x.home},"home","away");
+   if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
+  }
+  if(!validArchiveScore(m)){
+   const external=[...detectiveExternalResults.values()];
+   const reversed=cFindNear(external,{...x,home:x.away,away:x.home},"home","away");
    if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
   }
   const dateLabel=new Date(String(x.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});

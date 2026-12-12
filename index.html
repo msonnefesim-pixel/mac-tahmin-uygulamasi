@@ -643,6 +643,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  #sporTotoBolumu .toto-status button{width:100%}
 }
 
+/* V495: Uzun geçmiş listesinde mobil kaydırma/paint yükünü azalt. */
+#detectiveHistoryMatches .match{content-visibility:auto;contain-intrinsic-size:auto 190px;contain:layout paint style}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1037,7 +1039,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V494";
+const APP_VERSION="V495";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1701,23 +1703,35 @@ async function dailyEspnFetchLeague(code,date,ymd){
 async function dailyEspnResults(date){
  if(DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
  const ymd=String(date).replace(/-/g,"");
- // Genel akış bazı ligleri eksik döndürebilir; lig bazlı yanıtlarla birleştir.
+ // Genel skor akışı + maçın kendi ligine göre kesin lig akışını birleştir.
  const globalFeed=await dailyEspnFetchLeague("all",date,ymd);
- const results=[...(globalFeed.rows||[])];
- const ids=new Set();
- for(const m of [...(FIXTURES||[]),...(HISTORY||[])])if(String(m.date||"").slice(0,10)===date&&m.league_id)ids.add(String(m.league_id));
+ const results=[...(globalFeed.rows||[])],ids=new Set(),leagueRows=[];
+ for(const m of [...(FIXTURES||[]),...(HISTORY||[])])if(String(m.date||"").slice(0,10)===date){leagueRows.push(m);if(m.league_id)ids.add(String(m.league_id));}
  try{
   const saved=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");
-  if(Array.isArray(saved))for(const x of saved)if(String(x&&x.date||"").slice(0,10)===date&&x.league_id)ids.add(String(x.league_id));
+  if(Array.isArray(saved))for(const x of saved)if(String(x&&x.date||"").slice(0,10)===date){leagueRows.push(x);if(x.league_id)ids.add(String(x.league_id));}
  }catch(e){}
  const mapped=[...ids].map(id=>{
   const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");
   for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];
   return null;
  }).filter(Boolean);
- const codes=[...new Set(mapped)];
+ // Bazı fikstür kaynakları lig kimliğini farklı yazıyor; arşivdeki lig adından ESPN kodunu da çıkar.
+ const named=leagueRows.map(m=>{
+  const league=iddaaNorm([m.league,m.country,m.country_name].filter(Boolean).join(" "));
+  if(/ligue\\s*1/.test(league))return "fra.1";
+  if(/ligue\\s*2/.test(league))return "fra.2";
+  if(/premier league/.test(league))return "eng.1";
+  if(/championship/.test(league))return "eng.2";
+  if(/la liga/.test(league))return "esp.1";
+  if(/bundesliga/.test(league))return "ger.1";
+  if(/serie a/.test(league))return "ita.1";
+  if(/eredivisie/.test(league))return "ned.1";
+  if(/super lig/.test(league))return "tur.1";
+  return null;
+ }).filter(Boolean);
+ const codes=[...new Set([...mapped,...named])];
  let failed=[];
- // Mobil tarayıcıların bağlantı sınırına takılmamak için küçük gruplar kullan.
  for(let i=0;i<codes.length;i+=8){
   const batch=codes.slice(i,i+8),responses=await Promise.all(batch.map(code=>dailyEspnFetchLeague(code,date,ymd)));
   responses.forEach((r,j)=>{results.push(...(r.rows||[]));if(!r.ok)failed.push(batch[j])});
@@ -5137,9 +5151,12 @@ function detectiveSetTab(tab){
  $("detectiveHistoryTab")?.classList.toggle("secondary",!history);
  $("detectiveUpcomingTab")?.setAttribute("aria-pressed",String(!history));
  $("detectiveHistoryTab")?.setAttribute("aria-pressed",String(history));
- if(history)detectiveArchiveRender();
+ if(history){
+  detectiveArchiveRender();
+  if(Date.now()-detectiveArchiveLastRefresh>5*60*1000&&!detectiveArchiveRefreshBusy)detectiveArchiveRefresh();
+ }
 }
-let detectiveHistoryShown=100;
+let detectiveHistoryShown=40;
 let detectiveExternalResults=new Map();
 function detectiveResultTeamKey(m,date){
  return [String(date||m.date||"").slice(0,10),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|");
@@ -5172,6 +5189,7 @@ async function detectiveLoadExternalResults(){
  return next.size;
 }
 let detectiveArchiveRefreshBusy=false;
+let detectiveArchiveLastRefresh=0;
 async function detectiveArchiveRefresh(){
  if(detectiveArchiveRefreshBusy)return;
  detectiveArchiveRefreshBusy=true;
@@ -5188,12 +5206,14 @@ async function detectiveArchiveRefresh(){
   }
   if(footballRefreshBusy)throw new Error("Futbol verisi hâlâ yükleniyor. Biraz sonra yeniden dene.");
   if(status)status.textContent="Güncel maç verileri indiriliyor...";
-  await baslat(true);
+  // İndeksler zaten hazırsa büyük futbol veri dosyasını tekrar indirme.
+  if(!footballIndexesReady)await baslat(true);
   if(!footballIndexesReady)throw new Error("Maç verileri hazır değil; tekrar deneyebilirsin.");
   if(status)status.textContent="Liglerin gerçek skorları kontrol ediliyor...";
-  await detectiveLoadExternalResults();
+  const found=await detectiveLoadExternalResults();
+  detectiveArchiveLastRefresh=Date.now();
   detectiveArchiveRender();
-  if(status)status.textContent="Skor kontrolü tamamlandı. Bulunan gerçek sonuçlar listede gösteriliyor.";
+  if(status)status.textContent=found?"Skor kontrolü tamamlandı · "+Math.floor(found/2)+" gerçek maç sonucu bulundu.":"Skor kaynağı tarandı; eşleşen doğrulanmış sonuç bulunamadı. Daha sonra yeniden kontrol edilecek.";
  }catch(error){
   console.warn("Dedektif sonuç güncelleme:",error);
   if(status)status.textContent=error.message||"Sonuçlar şu anda güncellenemedi. Daha sonra tekrar dene.";
@@ -5208,7 +5228,7 @@ function detectiveArchiveClearFilters(){
  detectiveArchiveRender();
 }
 function detectiveArchiveShowMore(){
- detectiveHistoryShown+=100;
+ detectiveHistoryShown+=40;
  detectiveArchiveRender(false);
 }
 function detectiveArchiveRender(resetCount=true){

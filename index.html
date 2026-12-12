@@ -1039,7 +1039,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V495";
+const APP_VERSION="V496";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5158,8 +5158,14 @@ function detectiveSetTab(tab){
 }
 let detectiveHistoryShown=40;
 let detectiveExternalResults=new Map();
+function detectiveResultTeamNorm(value){
+ const key=fixtureTeamNorm(value);
+ // ESPN bazı karşılaşmalarda Paris Saint-Germain takımını kısaca "Paris" adıyla döndürüyor.
+ if(["paris","paris sg","psg","paris saint germain","paris saint-germain"].includes(key))return "paris saint germain";
+ return key;
+}
 function detectiveResultTeamKey(m,date){
- return [String(date||m.date||"").slice(0,10),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|");
+ return [String(date||m.date||"").slice(0,10),detectiveResultTeamNorm(m.home),detectiveResultTeamNorm(m.away)].join("|");
 }
 async function detectiveLoadExternalResults(){
  const dates=new Set([today()]);

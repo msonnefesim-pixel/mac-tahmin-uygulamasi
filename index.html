@@ -1039,7 +1039,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V498";
+const APP_VERSION="V499";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5225,7 +5225,22 @@ async function detectiveArchiveRefresh(){
   const found=await detectiveLoadExternalResults();
   detectiveArchiveLastRefresh=Date.now();
   detectiveArchiveRender();
-  if(status)status.textContent=found?"Skor kontrolü tamamlandı · "+Math.floor(found/2)+" gerçek maç sonucu bulundu.":"Skor kaynağı tarandı; eşleşen doğrulanmış sonuç bulunamadı. Daha sonra yeniden kontrol edilecek.";
+  // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
+  const cutoffDate=new Date(Date.now()-120*86400000).toISOString().slice(0,10);
+  const archiveResults=new Set();
+  for(const m of HISTORY||[]){
+   const d=String(m.date||"").slice(0,10);
+   if(!d||d<cutoffDate||!m.home||!m.away)continue;
+   if(m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()==="")continue;
+   if(!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
+   archiveResults.add(d+"|"+detectiveResultTeamNorm(m.home)+"|"+detectiveResultTeamNorm(m.away));
+  }
+  if(status){
+   const archived=archiveResults.size;
+   status.textContent=archived||found
+    ?"Kontrol tamamlandı · Ana arşivde "+archived+" doğrulanmış skor, dış kaynakta "+Math.floor(found/2)+" yeni skor bulundu."
+    :"Ana maç arşivi ve dış skor kaynağı son 120 gün için tarandı; doğrulanmış skor kaydı bulunamadı. Kaynak verisi geldiğinde otomatik eşleştirilecek.";
+  }
  }catch(error){
   console.warn("Dedektif sonuç güncelleme:",error);
   if(status)status.textContent=error.message||"Sonuçlar şu anda güncellenemedi. Daha sonra tekrar dene.";

@@ -1719,8 +1719,8 @@ async function dailyEspnResults(date){
  // Bazı fikstür kaynakları lig kimliğini farklı yazıyor; arşivdeki lig adından ESPN kodunu da çıkar.
  const named=leagueRows.map(m=>{
   const league=iddaaNorm([m.league,m.country,m.country_name].filter(Boolean).join(" "));
-  if(/ligue\\s*1/.test(league))return "fra.1";
-  if(/ligue\\s*2/.test(league))return "fra.2";
+  if(/ligue\s*1/.test(league))return "fra.1";
+  if(/ligue\s*2/.test(league))return "fra.2";
   if(/premier league/.test(league))return "eng.1";
   if(/championship/.test(league))return "eng.2";
   if(/la liga/.test(league))return "esp.1";

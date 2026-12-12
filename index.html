@@ -966,22 +966,22 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <h2>🕵️ İSTATİSTİK DEDEKTİFİ</h2>
  <div class="panel small">Yaklaşan maçları, takımların doğrulanmış son karşılaşmalarındaki gol, savunma, karşılıklı gol ve form verileriyle incele. Gösterilen yüzdeler geçmiş maçların istatistiğidir; gelecek maç için garanti veya kesin tahmin değildir.</div>
  <div class="panel">
-  <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
-  <div class="bet-trends-filters">
-   <select id="detectiveLeague" aria-label="Lig seç" onchange="istatistikDedektifiRender()"><option value="">🌍 Tüm ligler</option></select>
-   <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="istatistikDedektifiRender()">
-   <select id="detectiveDate" onchange="istatistikDedektifiRender()">
-    <option value="7days">Önümüzdeki 7 gün</option>
-    <option value="today">Bugün</option>
-    <option value="3days">Önümüzdeki 3 gün</option>
-    <option value="all">Tüm yaklaşan maçlar</option>
-   </select>
-  </div>
-  <div class="bet-trends-filters" style="margin:10px 0">
+  <div class="bet-trends-filters" style="margin:0 0 10px">
    <button type="button" id="detectiveUpcomingTab" onclick="detectiveSetTab('upcoming')" aria-pressed="true">⚽ Yaklaşan Maçlar</button>
    <button type="button" id="detectiveHistoryTab" class="secondary" onclick="detectiveSetTab('history')" aria-pressed="false">📚 Geçmiş Analizler</button>
   </div>
   <div id="detectiveUpcomingView">
+   <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
+   <div class="bet-trends-filters">
+    <select id="detectiveLeague" aria-label="Lig seç" onchange="istatistikDedektifiRender()"><option value="">🌍 Tüm ligler</option></select>
+    <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="istatistikDedektifiRender()">
+    <select id="detectiveDate" onchange="istatistikDedektifiRender()">
+     <option value="7days">Önümüzdeki 7 gün</option>
+     <option value="today">Bugün</option>
+     <option value="3days">Önümüzdeki 3 gün</option>
+     <option value="all">Tüm yaklaşan maçlar</option>
+    </select>
+   </div>
    <div id="detectiveSummary" class="summary"></div>
    <div id="detectiveMatches"><div class="panel">Maç istatistikleri hazırlanıyor...</div></div>
   </div>

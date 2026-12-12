@@ -968,7 +968,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  <div class="panel">
   <div class="bet-trends-filters" style="margin:0 0 10px">
    <button type="button" id="detectiveUpcomingTab" onclick="detectiveSetTab('upcoming')" aria-pressed="true">⚽ Yaklaşan Maçlar</button>
-   <button type="button" id="detectiveHistoryTab" class="secondary" onclick="detectiveSetTab('history')" aria-pressed="false">📚 Geçmiş Analizler</button>
+   <button type="button" id="detectiveHistoryTab" class="secondary" onclick="detectiveSetTab('history')" aria-pressed="false">📚 Geçmiş Maçlar</button>
   </div>
   <div id="detectiveUpcomingView">
    <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
@@ -987,7 +987,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   </div>
   <div id="detectiveHistoryView" class="hidden">
    <div class="analysis-box" style="margin:10px 0">
-    <b>📚 GEÇMİŞ ANALİZ FİLTRELERİ</b>
+    <b>📚 GEÇMİŞ MAÇ FİLTRELERİ</b>
     <label for="detectiveHistoryLeague" style="display:block;margin:10px 0 5px;font-weight:700">🌍 Ülke / Lig</label>
     <select id="detectiveHistoryLeague" onchange="detectiveArchiveRender()" style="width:100%;min-height:44px"><option value="">🌍 Tüm ligler</option></select>
     <label for="detectiveHistoryFrom" style="display:block;margin:10px 0 5px;font-weight:700">📅 Başlangıç tarihi</label>
@@ -997,7 +997,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
     <input id="detectiveHistorySearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveArchiveRender()" style="width:100%;margin-top:10px">
     <button type="button" class="secondary" onclick="detectiveArchiveClearFilters()">↻ Filtreleri temizle</button>
    </div>
-   <div id="detectiveHistoryStatus" class="small">Kaydedilmiş analizlerin maç sonuçları kontrol ediliyor...</div>
+   <div id="detectiveHistoryStatus" class="small">Gerçek maç geçmişi yükleniyor...</div>
    <div id="detectiveHistoryMatches"><div class="panel">Geçmiş analizler hazırlanıyor...</div></div>
   </div>
  </div>
@@ -1036,7 +1036,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V485";
+const APP_VERSION="V486";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5112,29 +5112,31 @@ function detectiveSetTab(tab){
  $("detectiveHistoryTab")?.setAttribute("aria-pressed",String(history));
  if(history)detectiveArchiveRender();
 }
+let detectiveHistoryShown=100;
 function detectiveArchiveClearFilters(){
  ["detectiveHistoryLeague","detectiveHistoryFrom","detectiveHistoryTo","detectiveHistorySearch"].forEach(id=>{const el=$(id);if(el)el.value=""});
+ detectiveHistoryShown=100;
  detectiveArchiveRender();
 }
-function detectiveArchiveRender(){
+function detectiveArchiveShowMore(){
+ detectiveHistoryShown+=100;
+ detectiveArchiveRender(false);
+}
+function detectiveArchiveRender(resetCount=true){
  const status=$("detectiveHistoryStatus"),area=$("detectiveHistoryMatches"),leagueSelect=$("detectiveHistoryLeague");
  if(!status||!area)return;
- let saved=[];
- try{const parsed=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");if(Array.isArray(parsed))saved=parsed}catch(error){}
- const results=new Map();
- for(const m of HISTORY){
+ if(resetCount)detectiveHistoryShown=100;
+ const completed=HISTORY.filter(m=>{
   const date=String(m.date||"").slice(0,10);
-  if(!date||!num(m.ft_home)||!num(m.ft_away))continue;
-  results.set(fixtureHistoryKey(m,date),m);
- }
+  const home=m.ft_home,away=m.ft_away;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&home!==null&&home!==undefined&&String(home).trim()!==""&&away!==null&&away!==undefined&&String(away).trim()!==""&&Number.isFinite(Number(home))&&Number.isFinite(Number(away));
+ });
  if(leagueSelect){
   const leagueMap=new Map();
-  for(const x of saved){
-   if(!x||!x.league_id)continue;
-   const source=HISTORY.find(m=>String(m.league_id||"")===String(x.league_id))||x;
-   const country=countryInfo(source),id=String(x.league_id);
-   const key=id;
-   if(!leagueMap.has(key))leagueMap.set(key,{id,name:leagueTR(x.league)||x.league,country:country.name,flag:country.flag});
+  for(const m of completed){
+   const country=countryInfo(m),name=leagueTR(m.league)||"Lig bilgisi yok";
+   const id=String(m.league_id||("NOID:"+country.name+":"+name));
+   if(!leagueMap.has(id))leagueMap.set(id,{id,name,country:country.name,flag:country.flag});
   }
   const groups=new Map();
   for(const l of leagueMap.values()){
@@ -5147,41 +5149,39 @@ function detectiveArchiveRender(){
    for(const l of g.items.sort((a,b)=>a.name.localeCompare(b.name,"tr")))options.push("<option value='"+iddaaEsc(l.id)+"'>"+iddaaEsc(l.flag+" "+l.name)+"</option>");
    options.push("</optgroup>");
   }
-  const markup=options.join("");
-  const old=leagueSelect.value;
+  const markup=options.join(""),old=leagueSelect.value;
   if(leagueSelect.dataset.options!==markup){leagueSelect.innerHTML=markup;leagueSelect.dataset.options=markup;}
   if([...leagueSelect.options].some(o=>o.value===old))leagueSelect.value=old;
  }
  const selectedLeague=leagueSelect?.value||"";
  const from=$("detectiveHistoryFrom")?.value||"",to=$("detectiveHistoryTo")?.value||"";
  const search=iddaaNorm($("detectiveHistorySearch")?.value||"");
- const rows=saved.filter(x=>{
-  if(!x||!x.key)return false;
-  if(selectedLeague&&String(x.league_id||"")!==selectedLeague)return false;
-  if(from&&String(x.date)<from)return false;
-  if(to&&String(x.date)>to)return false;
-  const names=iddaaNorm([x.home,x.away,x.league].join(" "));
-  return !search||names.includes(search);
- }).sort((a,b)=>(String(b.date)+String(b.time||"")).localeCompare(String(a.date)+String(a.time||""))).slice(0,100);
- status.textContent="Bu cihazda kaydedilmiş analiz · "+rows.length+" maç bulundu. Gerçek sonuç geldiyse skor gösterilir.";
- if(!saved.length){
-  area.innerHTML="<div class='panel small'>Henüz geçmiş analiz kaydı yok. Bir maçı başlamadan önce Yaklaşan Maçlar sekmesinde görüntülediğinde analizi bu cihazda saklanır.</div>";
+ const rows=completed.filter(m=>{
+  const date=String(m.date).slice(0,10),country=countryInfo(m),name=leagueTR(m.league)||"Lig bilgisi yok";
+  const leagueKey=String(m.league_id||("NOID:"+country.name+":"+name));
+  if(selectedLeague&&leagueKey!==selectedLeague)return false;
+  if(from&&date<from)return false;
+  if(to&&date>to)return false;
+  return !search||iddaaNorm([m.home,m.away,m.league,country.name].join(" ")).includes(search);
+ }).sort((a,b)=>(String(b.date)+String(b.time||"")).localeCompare(String(a.date)+String(a.time||"")));
+ status.textContent="Gerçek maç geçmişi · "+rows.length.toLocaleString("tr-TR")+" maç bulundu · Tahmin arşivinden bağımsız.";
+ if(!completed.length){
+  area.innerHTML="<div class='panel'>Doğrulanmış geçmiş maç verisi şu anda bulunamadı.</div>";
   return;
  }
  if(!rows.length){
-  area.innerHTML="<div class='panel small'>Bu filtrelere uygun kayıt bulunamadı. Lig veya tarih filtresini değiştirebilirsin.</div>";
+  area.innerHTML="<div class='panel'>Bu filtrelere uygun tamamlanmış maç bulunamadı. Lig, tarih veya arama filtresini değiştirebilirsin.</div>";
   return;
  }
- area.innerHTML=rows.map(x=>{
-  const m=results.get(x.key);
-  const dateLabel=new Date(x.date+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
-  const country=countryInfo(m||x);
-  const leagueLabel=country.flag+" "+country.name+" · "+leagueTR((m&&m.league)||x.league);
-  const resultBar=m
-   ? "<div class='analysis-box' style='margin:10px 0 0;border-color:#315c3c;border-left-color:#45b866'><b style='color:#80d99a'>✓ TAMAMLANAN MAÇ · GERÇEK SONUÇ</b><div style='font-size:20px;font-weight:900;text-align:center;color:#f5c400;margin-top:6px'>"+liveEsc(Number(m.ft_home)+" – "+Number(m.ft_away))+"</div><div class='small' style='text-align:center'>"+liveEsc(dateLabel)+" · "+liveEsc(leagueLabel)+"</div></div>"
-   : "<div class='analysis-box' style='margin:10px 0 0'><b>⌛ SONUÇ BEKLENİYOR</b><div class='small' style='text-align:center'>"+liveEsc(dateLabel)+" · "+liveEsc(leagueLabel)+"</div></div>";
-  return String(x.html||"").replace("</article>",resultBar+"</article>");
+ const visible=rows.slice(0,detectiveHistoryShown);
+ area.innerHTML=visible.map(m=>{
+  const date=String(m.date).slice(0,10);
+  const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  const country=countryInfo(m),leagueLabel=country.flag+" "+country.name+" · "+leagueTR(m.league);
+  const time=m.time?" · "+String(m.time).slice(0,5):"";
+  return "<article class='match'><div class='match-top'><span class='small'>"+liveEsc(dateLabel+time)+"</span><b style='color:#80d99a'>TAMAMLANDI</b></div><div style='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px'><b style='font-size:15px;flex:1'>"+liveEsc(m.home||"Ev sahibi")+"</b><b style='font-size:22px;color:#f5c400;white-space:nowrap'>"+liveEsc(Number(m.ft_home)+" – "+Number(m.ft_away))+"</b><b style='font-size:15px;flex:1;text-align:right'>"+liveEsc(m.away||"Deplasman")+"</b></div><div class='meta' style='margin-top:8px'>"+liveEsc(leagueLabel)+"</div></article>";
  }).join("");
+ if(rows.length>visible.length)area.innerHTML+="<button type='button' class='secondary' onclick='detectiveArchiveShowMore()'>Daha fazla maç göster ("+visible.length+" / "+rows.length+")</button>";
 }
 function istatistikDedektifiRender(){
  const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");

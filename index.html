@@ -997,7 +997,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
     <input id="detectiveHistorySearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveArchiveRender()" style="width:100%;margin-top:10px">
     <button type="button" class="secondary" onclick="detectiveArchiveClearFilters()">↻ Filtreleri temizle</button>
    </div>
-   <button type="button" class="secondary" onclick="detectiveArchiveRefresh()" style="width:100%;margin:8px 0">↻ Gerçek sonuçları şimdi güncelle</button>
+   <button id="detectiveArchiveRefreshButton" type="button" class="secondary" onclick="detectiveArchiveRefresh()" style="width:100%;margin:8px 0" aria-live="polite">↻ Gerçek sonuçları şimdi güncelle</button>
    <div id="detectiveHistoryStatus" class="small">Gerçek maç geçmişi yükleniyor...</div>
    <div id="detectiveHistoryMatches"><div class="panel">Geçmiş analizler hazırlanıyor...</div></div>
   </div>
@@ -1037,7 +1037,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V493";
+const APP_VERSION="V494";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5171,15 +5171,35 @@ async function detectiveLoadExternalResults(){
  detectiveExternalResults=next;
  return next.size;
 }
+let detectiveArchiveRefreshBusy=false;
 async function detectiveArchiveRefresh(){
- if(footballRefreshBusy)return;
- const status=$("detectiveHistoryStatus");
- if(status)status.textContent="Güncel gerçek maç sonuçları kontrol ediliyor...";
- await baslat(true);
- if(footballIndexesReady){
-  if(status)status.textContent="Ek gerçek skor kaynağı kontrol ediliyor...";
+ if(detectiveArchiveRefreshBusy)return;
+ detectiveArchiveRefreshBusy=true;
+ const status=$("detectiveHistoryStatus"),button=$("detectiveArchiveRefreshButton");
+ const originalText="↻ Gerçek sonuçları şimdi güncelle";
+ if(button){button.disabled=true;button.textContent="⏳ Sonuçlar kontrol ediliyor...";}
+ try{
+  if(status)status.textContent="Güncelleme hazırlanıyor...";
+  // Uygulamanın ilk veri yüklemesi sürüyorsa sessizce vazgeçme; bitmesini bekle.
+  let waited=0;
+  while(footballRefreshBusy&&waited<45000){
+   await new Promise(resolve=>setTimeout(resolve,250));
+   waited+=250;
+  }
+  if(footballRefreshBusy)throw new Error("Futbol verisi hâlâ yükleniyor. Biraz sonra yeniden dene.");
+  if(status)status.textContent="Güncel maç verileri indiriliyor...";
+  await baslat(true);
+  if(!footballIndexesReady)throw new Error("Maç verileri hazır değil; tekrar deneyebilirsin.");
+  if(status)status.textContent="Liglerin gerçek skorları kontrol ediliyor...";
   await detectiveLoadExternalResults();
   detectiveArchiveRender();
+  if(status)status.textContent="Skor kontrolü tamamlandı. Bulunan gerçek sonuçlar listede gösteriliyor.";
+ }catch(error){
+  console.warn("Dedektif sonuç güncelleme:",error);
+  if(status)status.textContent=error.message||"Sonuçlar şu anda güncellenemedi. Daha sonra tekrar dene.";
+ }finally{
+  detectiveArchiveRefreshBusy=false;
+  if(button){button.disabled=false;button.textContent=originalText;}
  }
 }
 function detectiveArchiveClearFilters(){

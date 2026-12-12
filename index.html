@@ -1037,7 +1037,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V491";
+const APP_VERSION="V492";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5127,12 +5127,47 @@ function detectiveSetTab(tab){
  if(history)detectiveArchiveRender();
 }
 let detectiveHistoryShown=100;
+let detectiveExternalResults=new Map();
+function detectiveResultTeamKey(m,date){
+ return [String(date||m.date||"").slice(0,10),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|");
+}
+async function detectiveLoadExternalResults(){
+ const dates=new Set([today()]);
+ const cutoff=Date.now()-8*86400000;
+ try{
+  const saved=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");
+  if(Array.isArray(saved))for(const x of saved){
+   const date=String(x&&x.date||"").slice(0,10);
+   if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
+  }
+ }catch(error){}
+ for(const m of FIXTURES||[]){
+  const date=String(m.date||"").slice(0,10);
+  if(date&&detectiveMatchStarted(m)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
+ }
+ const recent=[...dates].sort().slice(-8);
+ const feeds=await Promise.all(recent.map(date=>dailyEspnResults(date).catch(()=>[])));
+ const next=new Map();
+ for(let i=0;i<feeds.length;i++)for(const m of feeds[i]||[]){
+  if(!m||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
+  const date=String(m.date||recent[i]).slice(0,10);
+  if(!date||!m.home||!m.away)continue;
+  next.set(detectiveResultTeamKey(m,date),m);
+  next.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
+ }
+ detectiveExternalResults=next;
+ return next.size;
+}
 async function detectiveArchiveRefresh(){
  if(footballRefreshBusy)return;
  const status=$("detectiveHistoryStatus");
  if(status)status.textContent="Güncel gerçek maç sonuçları kontrol ediliyor...";
  await baslat(true);
- if(footballIndexesReady)detectiveArchiveRender();
+ if(footballIndexesReady){
+  if(status)status.textContent="Ek gerçek skor kaynağı kontrol ediliyor...";
+  await detectiveLoadExternalResults();
+  detectiveArchiveRender();
+ }
 }
 function detectiveArchiveClearFilters(){
  ["detectiveHistoryLeague","detectiveHistoryFrom","detectiveHistoryTo","detectiveHistorySearch"].forEach(id=>{const el=$(id);if(el)el.value=""});
@@ -5160,14 +5195,17 @@ function detectiveArchiveRender(resetCount=true){
   if(!byKey.has(key))byKey.set(key,{key,date,time:String(m.time||""),home:String(m.home),away:String(m.away),league:String(m.league||""),league_id:String(m.league_id||""),cid:String(m.cid||""),country:String(m.country||m.country_name||""),html:""});
  }
  // Lig filtresi geçmişteki doğrulanmış sonuçları da dikkate alır.
- const results=new Map();
+ const results=new Map(),resultsByTeams=new Map();
  for(const m of HISTORY){
   const date=String(m.date||"").slice(0,10);
   if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
   const key=fixtureHistoryKey(m,date);
   results.set(key,m);
+  resultsByTeams.set(detectiveResultTeamKey(m,date),m);
+  resultsByTeams.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
   if(date===todayKey&&!byKey.has(key))byKey.set(key,{key,date,time:String(m.time||""),home:String(m.home||""),away:String(m.away||""),league:String(m.league||""),league_id:String(m.league_id||""),cid:String(m.cid||""),country:String(m.country||m.country_name||""),html:""});
  }
+ for(const [key,m] of detectiveExternalResults)resultsByTeams.set(key,m);
  const started=[...byKey.values()];
  if(leagueSelect){
   const leagueMap=new Map();
@@ -5205,7 +5243,7 @@ function detectiveArchiveRender(resetCount=true){
  if(!rows.length){area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
  area.innerHTML=visible.map(x=>{
-  const m=results.get(x.key),dateLabel=new Date(String(x.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  const m=results.get(x.key)||resultsByTeams.get(detectiveResultTeamKey(x,x.date)),dateLabel=new Date(String(x.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
   const country=countryInfo(m||x),leagueLabel=country.flag+" "+country.name+" · "+leagueTR((m&&m.league)||x.league);
   const resultBar=m
    ? "<div class='analysis-box' style='margin:10px 0 0;border-color:#315c3c;border-left-color:#45b866'><b style='color:#80d99a'>✓ TAMAMLANDI · GERÇEK SONUÇ</b><div style='font-size:20px;font-weight:900;text-align:center;color:#f5c400;margin-top:6px'>"+liveEsc(Number(m.ft_home)+" – "+Number(m.ft_away))+"</div><div class='small' style='text-align:center'>"+liveEsc(dateLabel)+" · "+liveEsc(leagueLabel)+"</div></div>"

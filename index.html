@@ -1037,7 +1037,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V492";
+const APP_VERSION="V493";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1701,37 +1701,50 @@ async function dailyEspnFetchLeague(code,date,ymd){
 async function dailyEspnResults(date){
  if(DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
  const ymd=String(date).replace(/-/g,"");
- // Önce ESPN'in tüm futbol liglerini tek yanıtta sunan küresel skor akışını kullan.
- // Böylece tarayıcının eşzamanlı bağlantı sınırına takılıp onlarca lig isteğinin zaman aşımına uğraması önlenir.
+ // Genel akış bazı ligleri eksik döndürebilir; lig bazlı yanıtlarla birleştir.
  const globalFeed=await dailyEspnFetchLeague("all",date,ymd);
- if(globalFeed.ok&&globalFeed.rows.length){
-  const results=globalFeed.rows;
-  DAILY_ESPN_CACHE.set(date,results);
-  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
-  return results;
+ const results=[...(globalFeed.rows||[])];
+ const ids=new Set();
+ for(const m of [...(FIXTURES||[]),...(HISTORY||[])])if(String(m.date||"").slice(0,10)===date&&m.league_id)ids.add(String(m.league_id));
+ try{
+  const saved=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");
+  if(Array.isArray(saved))for(const x of saved)if(String(x&&x.date||"").slice(0,10)===date&&x.league_id)ids.add(String(x.league_id));
+ }catch(e){}
+ const mapped=[...ids].map(id=>{
+  const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");
+  for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];
+  return null;
+ }).filter(Boolean);
+ const codes=[...new Set(mapped)];
+ let failed=[];
+ // Mobil tarayıcıların bağlantı sınırına takılmamak için küçük gruplar kullan.
+ for(let i=0;i<codes.length;i+=8){
+  const batch=codes.slice(i,i+8),responses=await Promise.all(batch.map(code=>dailyEspnFetchLeague(code,date,ymd)));
+  responses.forEach((r,j)=>{results.push(...(r.rows||[]));if(!r.ok)failed.push(batch[j])});
  }
- // Küresel akış yanıt vermez veya boş dönerse mevcut lig bazlı kaynaklarla yedek tarama yap.
- const ids=[...new Set([...(FIXTURES||[]),...(HISTORY||[])].map(x=>String(x.league_id||"")).filter(Boolean))];
- const mapped=ids.map(id=>{const key=id.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");for(const prefix of Object.keys(DAILY_ESPN_LEAGUES))if(key===prefix||key.startsWith(prefix+"_"))return DAILY_ESPN_LEAGUES[prefix];return null}).filter(Boolean);
- const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped])];
- let responses=await Promise.all(codes.map(code=>dailyEspnFetchLeague(code,date,ymd)));
- let failed=codes.filter((code,i)=>!responses[i].ok);
  if(failed.length){
-  const retry=await Promise.all(failed.map(code=>dailyEspnFetchLeague(code,date,ymd)));
-  const retryMap=new Map(failed.map((code,i)=>[code,retry[i]]));
-  responses=responses.map((result,i)=>result.ok?result:retryMap.get(codes[i]));
-  failed=codes.filter((code,i)=>!responses[i].ok);
+  const retryCodes=[...failed];failed=[];
+  for(let i=0;i<retryCodes.length;i+=8){
+   const batch=retryCodes.slice(i,i+8),responses=await Promise.all(batch.map(code=>dailyEspnFetchLeague(code,date,ymd)));
+   responses.forEach((r,j)=>{results.push(...(r.rows||[]));if(!r.ok)failed.push(batch[j])});
+  }
  }
- const results=responses.flatMap(x=>x.rows||[]);
- if(failed.length===0){
-  DAILY_ESPN_CACHE.set(date,results);
-  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+ const unique=new Map();
+ for(const m of results){
+  if(!m||!m.home||!m.away||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
+  const key=[String(m.date||date).slice(0,10),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|");
+  unique.set(key,m);
+ }
+ const finalRows=[...unique.values()];
+ if(failed.length){
+  finalRows._incomplete=true;
+  finalRows._failedFeeds=failed.length;
+  finalRows._totalFeeds=codes.length+1;
  }else{
-  results._incomplete=true;
-  results._failedFeeds=failed.length;
-  results._totalFeeds=codes.length;
+  DAILY_ESPN_CACHE.set(date,finalRows);
+  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
  }
- return results;
+ return finalRows;
 }
 function dailyScoreCollect(date,archived,sourceRows){
  const completed=[];
@@ -5138,7 +5151,7 @@ async function detectiveLoadExternalResults(){
   const saved=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");
   if(Array.isArray(saved))for(const x of saved){
    const date=String(x&&x.date||"").slice(0,10);
-   if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
+   if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
   }
  }catch(error){}
  for(const m of FIXTURES||[]){

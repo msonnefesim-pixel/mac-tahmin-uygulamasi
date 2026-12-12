@@ -1039,7 +1039,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V499";
+const APP_VERSION="V500";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5338,7 +5338,19 @@ function detectiveArchiveRender(resetCount=true){
  if(!rows.length){area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
  area.innerHTML=visible.map(x=>{
-  const m=results.get(x.key)||resultsByTeams.get(detectiveResultTeamKey(x,x.date)),dateLabel=new Date(String(x.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  // Önce lig+tarih+takım tam eşleşmesini kullan. Kaynaklar takım adını farklı
+  // yazdıysa, tekil ve yakın tarihli doğrulanmış eşleşmeyi kontrollü biçimde ara.
+  let m=results.get(x.key)||resultsByTeams.get(detectiveResultTeamKey(x,x.date));
+  const validArchiveScore=r=>r&&r.ft_home!==null&&r.ft_home!==undefined&&String(r.ft_home).trim()!==""&&r.ft_away!==null&&r.ft_away!==undefined&&String(r.ft_away).trim()!==""&&Number.isFinite(Number(r.ft_home))&&Number.isFinite(Number(r.ft_away));
+  if(!validArchiveScore(m)){
+   const near=cFindNear(HISTORY,x,"home","away");
+   if(validArchiveScore(near))m=near;
+  }
+  if(!validArchiveScore(m)){
+   const reversed=cFindNear(HISTORY,{...x,home:x.away,away:x.home},"home","away");
+   if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
+  }
+  const dateLabel=new Date(String(x.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
   const country=countryInfo(m||x),leagueLabel=country.flag+" "+country.name+" · "+leagueTR((m&&m.league)||x.league);
   const resultBar=m
    ? "<div class='analysis-box' style='margin:10px 0 0;border-color:#315c3c;border-left-color:#45b866'><b style='color:#80d99a'>✓ TAMAMLANDI · GERÇEK SONUÇ</b><div style='font-size:20px;font-weight:900;text-align:center;color:#f5c400;margin-top:6px'>"+liveEsc(Number(m.ft_home)+" – "+Number(m.ft_away))+"</div><div class='small' style='text-align:center'>"+liveEsc(dateLabel)+" · "+liveEsc(leagueLabel)+"</div></div>"

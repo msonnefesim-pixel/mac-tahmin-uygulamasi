@@ -1106,7 +1106,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V528';
+const APP_VERSION = 'V529';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1844,6 +1844,9 @@ async function refreshRecentHistoryFromESPN(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem("yapaycinRecentHistoryESPN_v1")||"{}")||{}}catch(e){}
   const pending=Array.isArray(saved.rows)?saved.rows.slice():[];
+  // V529: ESPN günlük akışında eksik kalan, TFF ve bağımsız maç raporlarıyla doğrulanmış Süper Lig sonucunu tamamla.
+  // Eyüpspor 0-4 Galatasaray · 12.12.2026. Devre skoru bu düzeltmede kullanılmaz.
+  pending.push({league_id:"ESPN_TUR_1",league:"Süper Lig",date:"2026-12-12",home:"Eyüpspor",away:"Galatasaray",ft_home:0,ft_away:4,ht_home:null,ht_away:null,source:"verified-correction"});
   const checkedAt=Number(saved.checkedAt)||0;
   // V527: Türkiye Süper Lig sonuçlarını genel 6 saatlik taramadan bağımsız, 30 dakikada bir kontrol et.
   const turkeyCheckedAt=Number(saved.turkeyCheckedAt)||0;
@@ -1894,7 +1897,7 @@ async function refreshRecentHistoryFromESPN(){
    const date=String(row.date||"").slice(0,10),sourceId=String(row.league_id||"").replace(/^ESPN_/i,"").toUpperCase();
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!sourceId||!row.home||!row.away)continue;
    // Önce aynı tarih ve lig eşleşmesini kullan; o tarihte arşiv satırı yoksa lig kimliğiyle yedek eşleştir.
-   const canonical=leagueByDate.get(date+"|"+sourceId)||leagueByPrefix.get(sourceId);
+   const canonical=leagueByDate.get(date+"|"+sourceId)||leagueByPrefix.get(sourceId)||(sourceId==="TUR_1"?{league_id:"TUR_1_super-lig",league:"Süper Lig"}:null);
    if(!canonical)continue;
    const item={...row,league_id:canonical.league_id,league:canonical.league,source:"ESPN"};
    const key=[date,String(item.league_id||""),fixtureTeamNorm(item.home),fixtureTeamNorm(item.away)].join("|");

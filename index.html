@@ -666,6 +666,25 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #halfBothBolumu .coupon-total{background:linear-gradient(100deg,#26352c,#1b2420);border:1px solid #82948a;color:#e1e9e4}
 #halfBothBolumu .coupon-no-odds{color:#b8c5bd}
 #halfBothBolumu .coupon-status.pending{color:#d7d8b2}#halfBothBolumu .coupon-status.hit{color:#67e1a8}#halfBothBolumu .coupon-status.miss{color:#ff9696}
+
+/* V504 · Özel kupon kartları: örnek görsel düzeni + mevcut analiz korunur */
+#halfBothBolumu .coupon-card,#couponCards .coupon-card{padding:10px;margin:13px 0;background:linear-gradient(145deg,#202923,#141b17);border:1px solid #52645a;border-left:4px solid #22c98b;border-radius:14px;box-shadow:0 5px 16px #0005}
+#halfBothBolumu .coupon-heading,#couponCards .coupon-heading{min-height:54px;padding:13px 14px;background:linear-gradient(100deg,#193b2b,#26362d);border:1px solid #3e8060;border-radius:10px;color:#e9f7ef;font-size:14px;letter-spacing:.2px}
+#halfBothBolumu .coupon-heading .coupon-arrow,#couponCards .coupon-heading .coupon-arrow{color:#8ce8ba;font-size:12px}
+#halfBothBolumu .coupon-card-body,#couponCards .coupon-card-body{padding:5px 3px 2px}
+#halfBothBolumu .coupon-match,#couponCards .coupon-match{position:relative;margin:10px 0 0;padding:12px 11px;background:linear-gradient(135deg,#202a24,#18201b);border:1px solid #405247;border-left:3px solid #36c98c;border-radius:10px}
+#halfBothBolumu .coupon-match .match-top,#couponCards .coupon-match .match-top{align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid #39483f}
+#halfBothBolumu .coupon-match .match-top>b,#couponCards .coupon-match .match-top>b{flex:1;color:#f0f5f1!important;font-size:15px;line-height:1.4}
+#halfBothBolumu .coupon-status,#couponCards .coupon-status{padding:4px 7px;background:#29352e;border:1px solid #53675a;border-radius:6px;font-size:10px}
+#halfBothBolumu .coupon-pick,#couponCards .coupon-pick{justify-content:space-between;gap:8px;margin-top:10px;padding:10px 11px;background:linear-gradient(100deg,#1c4934,#26382d);border:1px solid #4b9871;border-left:3px solid #27d394;border-radius:8px;color:#e0f7e9}
+#halfBothBolumu .coupon-pick-label,#couponCards .coupon-pick-label{color:#b8d7c5;font-size:10px;letter-spacing:.6px}
+#halfBothBolumu .coupon-pick-value,#couponCards .coupon-pick-value{color:#8af0bb;font-size:15px;font-weight:900;text-align:right}
+#halfBothBolumu .coupon-meta,#couponCards .coupon-meta{margin-top:10px;padding:9px 10px;background:#171e1a;border:1px solid #35443a;border-radius:8px;color:#c2cec6;font-size:11px;line-height:1.65}
+#halfBothBolumu .coupon-meta b,#couponCards .coupon-meta b{color:#eff6f1}
+#couponCards .coupon-odds{display:block;width:max-content;max-width:100%;margin-top:9px;padding:7px 10px;background:linear-gradient(100deg,#d9e2dc,#aebbb3);border:1px solid #e4ece6;border-radius:7px;color:#1c2921;font-size:11px;font-weight:900}
+#halfBothBolumu .coupon-total,#couponCards .coupon-total{margin-top:12px;padding:13px 12px;background:linear-gradient(110deg,#233b2d,#19231d);border:1px solid #a6b5aa;border-radius:10px;color:#dff5e7;font-size:15px;font-weight:900;text-align:center;box-shadow:inset 0 0 16px #fff1}
+#halfBothBolumu .coupon-no-odds,#couponCards .coupon-no-odds{color:#b9c9bf;font-size:10px;font-weight:400;line-height:1.5}
+#halfBothBolumu .coupon-card-body>p,#couponCards .coupon-card-body>p{padding:10px;background:#1b241e;border:1px dashed #53675a;border-radius:8px;color:#c5d1c9;font-size:12px;line-height:1.5}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1061,7 +1080,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V503";
+const APP_VERSION="V504";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

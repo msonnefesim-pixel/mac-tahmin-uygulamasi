@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V509";
+const APP_VERSION="V510";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6285,26 +6285,68 @@ function ligRadarRender(){
   selectedLeague=league.value;
  }
  const selectedCountry=country?.value||"",period=$("ligRadarPeriod")?.value||"35";
- let source=selectedLeague?(ligRadarCacheByLeague.get(selectedLeague)||[]):ligRadarCacheRows;
- let rows=selectedCountry?source.filter(x=>x.country===selectedCountry):source;
+ const source=selectedLeague?(ligRadarCacheByLeague.get(selectedLeague)||[]):ligRadarCacheRows;
+ const baseRows=selectedCountry?source.filter(x=>x.country===selectedCountry):source;
  let latest="";
- for(const item of rows){const d=String(item.m.date||"");if(d>latest)latest=d}
+ for(const item of baseRows){const d=String(item.m.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>latest)latest=d}
+ let rows=baseRows;
  if(period!=="all"&&latest){
   const cutoff=new Date(latest+"T12:00:00");cutoff.setDate(cutoff.getDate()-Number(period));
   const key=cutoff.getFullYear()+"-"+String(cutoff.getMonth()+1).padStart(2,"0")+"-"+String(cutoff.getDate()).padStart(2,"0");
-  rows=rows.filter(x=>String(x.m.date||"")>=key);
+  rows=baseRows.filter(x=>String(x.m.date||"").slice(0,10)>=key);
  }
  const n=rows.length;
  if(!n){status.textContent="Seçilen ülke/lig ve dönemde doğrulanmış maç kaydı bulunamadı.";stats.innerHTML="";details.innerHTML='<div class="panel">Bu seçim için gösterilecek yeterli geçmiş veri yok. Dönemi veya ligi değiştirebilirsin.</div>';return}
  let goals=0,btts=0,o25=0,o35=0,home=0,draw=0,away=0,homeGoals=0,awayGoals=0;
- for(const item of rows){const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;goals+=total;homeGoals+=h;awayGoals+=a;if(h>0&&a>0)btts++;if(total>=3)o25++;if(total>=4)o35++;if(h>a)home++;else if(h===a)draw++;else away++}
- const rate=v=>(v/n*100).toFixed(1)+"%",average=(goals/n).toFixed(2);
+ let halfCount=0,firstGoals=0,secondGoals=0,firstGoalMatches=0,secondGoalMatches=0;
+ for(const item of rows){
+  const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;
+  goals+=total;homeGoals+=h;awayGoals+=a;
+  if(h>0&&a>0)btts++;if(total>=3)o25++;if(total>=4)o35++;
+  if(h>a)home++;else if(h===a)draw++;else away++;
+  const hh=m.ht_home,ha=m.ht_away;
+  const halfValid=hh!==null&&hh!==undefined&&hh!==""&&ha!==null&&ha!==undefined&&ha!==""&&Number.isFinite(Number(hh))&&Number.isFinite(Number(ha))&&Number(m.ft_home)>=Number(hh)&&Number(m.ft_away)>=Number(ha);
+  if(halfValid){
+   const first=Number(hh)+Number(ha),second=total-first;
+   halfCount++;firstGoals+=first;secondGoals+=second;
+   if(first>0)firstGoalMatches++;if(second>0)secondGoalMatches++;
+  }
+ }
+ const rate=(v,total=n)=>(total?v/total*100:0).toFixed(1)+"%",average=(goals/n).toFixed(2);
  const selectedName=selectedLeague?ligRadarCacheCatalog.find(x=>x.key===selectedLeague):null;
  status.textContent=(selectedName?selectedName.flag+" "+selectedName.name:selectedCountry||"Tüm ülkeler ve ligler")+" · "+n+" doğrulanmış maç · "+(period==="all"?"Tüm kayıtlı geçmiş":"Son 5 hafta (verideki en güncel maç: "+latest+")");
- const cards=[["⚽",average,"Maç başı gol"],["🤝",rate(btts),"KG Var"],["2.5",rate(o25),"2.5 Üst"],["3.5",rate(o35),"3.5 Üst"]];
- stats.innerHTML=cards.map(x=>'<div class="summary-item" style="border-color:#315b4a;background:#17231f"><span class="summary-number" style="color:#75e6a8">'+x[1]+'</span><span class="summary-label">'+x[2]+'</span></div>').join("");
- const bars=[["Ev sahibi galibiyeti",home],["Beraberlik",draw],["Deplasman galibiyeti",away],["Ev sahibi gol ortalaması",(homeGoals/n).toFixed(2)],["Deplasman gol ortalaması",(awayGoals/n).toFixed(2)]];
- details.innerHTML='<div class="panel" style="border-left-color:#39d98a"><b>📈 Maç sonuçlarının dağılımı</b>'+bars.slice(0,3).map(x=>'<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>'+x[0]+'</span><b>'+rate(x[1])+'</b></div><div style="height:7px;background:#343b3a;border-radius:8px;overflow:hidden;margin-top:5px"><div style="height:100%;width:'+rate(x[1])+';background:#39d98a;border-radius:8px"></div></div></div>').join("")+'<div class="small" style="margin-top:14px">Ev sahibi gol ort.: <b>'+bars[3][1]+'</b> · Deplasman gol ort.: <b>'+bars[4][1]+'</b></div></div><div class="panel small">Örneklem: '+n+' maç. Yüzdeler bu geçmiş maç grubunun gerçekleşmiş oranlarıdır; geleceğe dönük olasılık değildir.</div>';
+ const cards=[[average,"Maç başı gol"],[rate(btts),"KG Var"],[rate(o25),"2.5 Üst"],[rate(o35),"3.5 Üst"]];
+ stats.innerHTML=cards.map(x=>'<div class="summary-item" style="border-color:#315b4a;background:#17231f"><span class="summary-number" style="color:#75e6a8">'+x[0]+'</span><span class="summary-label">'+x[1]+'</span></div>').join("");
+ const bars=[["Ev sahibi galibiyeti",home],["Beraberlik",draw],["Deplasman galibiyeti",away]];
+ let html='<div class="panel" style="border-left-color:#39d98a"><b>📈 Ev sahibi / deplasman karşılaştırması</b>'+bars.map(x=>'<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>'+x[0]+'</span><b>'+rate(x[1])+'</b></div><div style="height:7px;background:#343b3a;border-radius:8px;overflow:hidden;margin-top:5px"><div style="height:100%;width:'+rate(x[1])+';background:#39d98a;border-radius:8px"></div></div></div>').join("")+'<div class="small" style="margin-top:14px">Ev sahibi takımın gol ortalaması: <b>'+(homeGoals/n).toFixed(2)+'</b> · Deplasman takımının gol ortalaması: <b>'+(awayGoals/n).toFixed(2)+'</b></div></div>';
+ if(halfCount>=10){
+  html+='<div class="panel"><b>⏱️ İlk yarı / ikinci yarı gol analizi</b><div class="summary" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="summary-item"><span class="summary-number">'+(firstGoals/halfCount).toFixed(2)+'</span><span class="summary-label">İlk yarı gol ort.</span></div><div class="summary-item"><span class="summary-number">'+(secondGoals/halfCount).toFixed(2)+'</span><span class="summary-label">İkinci yarı gol ort.</span></div></div><div class="small">İlk yarıda gol çıkan maç: <b>'+rate(firstGoalMatches,halfCount)+'</b> · İkinci yarıda gol çıkan maç: <b>'+rate(secondGoalMatches,halfCount)+'</b><br>Devre skoru doğrulanmış '+halfCount+' maç kullanıldı.</div></div>';
+ }else{
+  html+='<div class="panel"><b>⏱️ İlk yarı / ikinci yarı gol analizi</b><p>Devre skoru doğrulanmış maç sayısı: '+halfCount+'. Güvenilir oran göstermek için en az 10 maç gerekli; veri yetersiz.</p></div>';
+ }
+ if(latest){
+  const latestDate=new Date(latest+"T12:00:00");
+  const currentStart=new Date(latestDate);currentStart.setDate(currentStart.getDate()-34);
+  const previousStart=new Date(latestDate);previousStart.setDate(previousStart.getDate()-69);
+  const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const currentKey=dateKey(currentStart),previousKey=dateKey(previousStart);
+  const currentRows=baseRows.filter(x=>{const d=String(x.m.date||"").slice(0,10);return d>=currentKey&&d<=latest});
+  const previousRows=baseRows.filter(x=>{const d=String(x.m.date||"").slice(0,10);return d>=previousKey&&d<currentKey});
+  const aggregate=list=>{
+   let g=0,b=0,o=0;
+   for(const item of list){const h=Number(item.m.ft_home),a=Number(item.m.ft_away);g+=h+a;if(h>0&&a>0)b++;if(h+a>=3)o++}
+   return {n:list.length,goals:list.length?g/list.length:0,btts:list.length?b/list.length*100:0,o25:list.length?o/list.length*100:0};
+  };
+  const cur=aggregate(currentRows),prev=aggregate(previousRows);
+  if(cur.n>=10&&prev.n>=10){
+   const diff=(a,b,unit=" puan")=>{const v=a-b;return (v>0?"+":"")+v.toFixed(1)+unit};
+   html+='<div class="panel"><b>📅 Haftalık değişim · son 5 hafta / önceki 5 hafta</b><div class="small" style="margin:7px 0">Güncel dönem: '+cur.n+' maç · Önceki dönem: '+prev.n+' maç</div><div class="analysis-box">Maç başı gol: <b>'+cur.goals.toFixed(2)+'</b> <span class="small">('+diff((cur.goals-prev.goals)*100,0," / 100 maç")+'; önceki '+prev.goals.toFixed(2)+')</span><br>KG Var: <b>'+cur.btts.toFixed(1)+'%</b> <span class="small">('+diff(cur.btts,prev.btts)+')</span><br>2.5 Üst: <b>'+cur.o25.toFixed(1)+'%</b> <span class="small">('+diff(cur.o25,prev.o25)+')</span></div></div>';
+  }else{
+   html+='<div class="panel"><b>📅 Haftalık değişim</b><p>Karşılaştırma için son 10 haftalık iki dönemin her birinde en az 10 doğrulanmış maç gerekli. Güncel dönem: '+cur.n+' maç · Önceki dönem: '+prev.n+' maç. Veri yetersiz.</p></div>';
+  }
+ }
+ html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
+ details.innerHTML=html;
 }
 </script>
 

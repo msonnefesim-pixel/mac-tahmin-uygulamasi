@@ -1890,19 +1890,24 @@ async function refreshRecentHistoryFromESPN(){
    if(date&&!leagueByDate.has(date+"|"+prefix))leagueByDate.set(date+"|"+prefix,m);
    if(!leagueByPrefix.has(prefix))leagueByPrefix.set(prefix,m);
   }
-  const seen=new Set(HISTORY.map(m=>[String(m.date||"").slice(0,10),String(m.league_id||""),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|")));
+  const historyByKey=new Map(HISTORY.map(m=>[[String(m.date||"").slice(0,10),String(m.league_id||""),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|"),m]));
   const added=[];
   for(const row of pending){
-   if(!row||!num(row.ft_home)||!num(row.ft_away))continue;
+   if(!row||row.ft_home===null||row.ft_home===undefined||String(row.ft_home).trim()===""||row.ft_away===null||row.ft_away===undefined||String(row.ft_away).trim()===""||!Number.isFinite(Number(row.ft_home))||!Number.isFinite(Number(row.ft_away)))continue;
    const date=String(row.date||"").slice(0,10),sourceId=String(row.league_id||"").replace(/^ESPN_/i,"").toUpperCase();
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!sourceId||!row.home||!row.away)continue;
    // Önce aynı tarih ve lig eşleşmesini kullan; o tarihte arşiv satırı yoksa lig kimliğiyle yedek eşleştir.
    const canonical=leagueByDate.get(date+"|"+sourceId)||leagueByPrefix.get(sourceId)||(sourceId==="TUR_1"?{league_id:"TUR_1_super-lig",league:"Süper Lig"}:null);
    if(!canonical)continue;
-   const item={...row,league_id:canonical.league_id,league:canonical.league,source:"ESPN"};
+   const item={...row,league_id:canonical.league_id,league:canonical.league,source:row.source||"ESPN"};
    const key=[date,String(item.league_id||""),fixtureTeamNorm(item.home),fixtureTeamNorm(item.away)].join("|");
-   if(seen.has(key))continue;
-   seen.add(key);added.push(item);
+   const existing=historyByKey.get(key);
+   if(existing){
+    const hasScore=existing.ft_home!==null&&existing.ft_home!==undefined&&String(existing.ft_home).trim()!==""&&existing.ft_away!==null&&existing.ft_away!==undefined&&String(existing.ft_away).trim()!==""&&Number.isFinite(Number(existing.ft_home))&&Number.isFinite(Number(existing.ft_away));
+    if(!hasScore){Object.assign(existing,item);added.push(item);}
+    continue;
+   }
+   historyByKey.set(key,item);added.push(item);
   }
   if(added.length)HISTORY=HISTORY.concat(added).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
   return added;
@@ -3216,6 +3221,7 @@ async function baslat(force=false){
    if(!added||!added.length)return;
    footballIndexesReady=false;
    await buildIndexesAsync();
+   detectiveArchiveIndexHistory=null;
    footballIndexesReady=true;
    $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor")+" · Yeni sonuç: "+added.length;
    if(activeTabName==="ligRadar")ligRadarRender();
@@ -5360,6 +5366,18 @@ async function detectiveLoadExternalResults(){
  const recent=[...dates].sort().slice(-8);
  const feeds=await Promise.all(recent.map(date=>dailyEspnResults(date).catch(()=>[])));
  const next=new Map();
+ // V530: Önceki sonuç yenilemesinde cihazda saklanan doğrulanmış skorları da kullan.
+ // 0-0, 0-1 gibi sonuçlar geçerlidir; sıfır skor hiçbir aşamada eksik sayılmaz.
+ try{
+  const stored=JSON.parse(localStorage.getItem("yapaycinRecentHistoryESPN_v2")||"{}");
+  for(const m of Array.isArray(stored.rows)?stored.rows:[]){
+   if(!m||!m.home||!m.away||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
+   const date=String(m.date||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+   next.set(detectiveResultTeamKey(m,date),m);
+   next.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
+  }
+ }catch(error){console.warn("Dedektif kayıtlı sonuç arşivi okunamadı:",error)}
  for(let i=0;i<feeds.length;i++)for(const m of feeds[i]||[]){
   if(!m||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
   const date=String(m.date||recent[i]).slice(0,10);

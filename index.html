@@ -1080,7 +1080,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V505";
+const APP_VERSION="V506";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5768,7 +5768,10 @@ async function kuponlariYenile(){
   const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&o.safe).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:"Orta"})}));const selected=choose(pool,count);return selected.length===count?selected:[]};
   const btts3=marketCoupon("btts",3),firstOver153=marketCoupon("firstOver15",3),six3=marketCoupon("six",3),over253=marketCoupon("over25",3),over353=marketCoupon("over35",3);
   const pack=arr=>arr.map(({score,matchKey,...x})=>x);
-  archive[date]={version:8,iddaaUpdatedAt:iddaaSourceUpdatedAt,banko:pack(banko),surprise:pack(surprise),mixed:pack(mixed),btts3:pack(btts3),firstOver153:pack(firstOver153),six3:pack(six3),over253:pack(over253),over353:pack(over353)};cSave(archive);if(activeTabName==="coupons")kuponlariGoster();const groups=[banko,surprise,mixed,btts3,firstOver153,six3,over253,over353],pickCount=groups.reduce((n,a)=>n+a.length,0);$("couponDate").textContent=date+" · "+pickCount+" seçim hazırlandı · Tarama: "+fixtures.length+" maç, "+marketMatchedFixtures+" oran eşleşmesi, "+modelEligible+" model uygun, "+verifiedSelectionCount+" doğrulanmış oran. Kuponlar eksik maçla tamamlanmaz.";
+  // Aynı gün yeniden tarandığında önceki kupon kayıtlarını silme; eski seçimleri koru ve yenileri ekle.
+  const previous=archive[date]&&typeof archive[date]==="object"?archive[date]:{};
+  const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set();return combined.filter(x=>{const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away),cNorm(x.pick)].join("|");if(seen.has(key))return false;seen.add(key);return true})};
+  archive[date]={version:8,iddaaUpdatedAt:iddaaSourceUpdatedAt,banko:keepAndAdd("banko",banko),surprise:keepAndAdd("surprise",surprise),mixed:keepAndAdd("mixed",mixed),btts3:keepAndAdd("btts3",btts3),firstOver153:keepAndAdd("firstOver153",firstOver153),six3:keepAndAdd("six3",six3),over253:keepAndAdd("over253",over253),over353:keepAndAdd("over353",over353)};cSave(archive);if(activeTabName==="coupons")kuponlariGoster();const groups=[banko,surprise,mixed,btts3,firstOver153,six3,over253,over353],pickCount=groups.reduce((n,a)=>n+a.length,0);$("couponDate").textContent=date+" · "+pickCount+" seçim hazırlandı · Tarama: "+fixtures.length+" maç, "+marketMatchedFixtures+" oran eşleşmesi, "+modelEligible+" model uygun, "+verifiedSelectionCount+" doğrulanmış oran. Kuponlar eksik maçla tamamlanmaz.";
  }catch(e){$("couponDate").textContent="Kupon hazırlanamadı: "+e.message}finally{couponBuildBusy=false}
 }
 function couponTarihKaydir(n){const el=$("couponTarih");if(!el)return;el.value=dateAdd(el.value||today(),n);couponTarihiDegisti()}

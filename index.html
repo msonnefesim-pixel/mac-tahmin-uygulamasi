@@ -1106,7 +1106,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V525';
+const APP_VERSION = 'V526';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1797,7 +1797,7 @@ async function dailyEspnResults(date){
   if(/super lig/.test(league))return "tur.1";
   return null;
  }).filter(Boolean);
- const codes=[...new Set([...mapped,...named])];
+ const codes=[...new Set([...mapped,...named,"tur.1"])]; // Türkiye Süper Ligini, o tarihte yerel fikstürde görünmese de ayrıca sorgula.
  let failed=[];
  // Genel akış, lig akışlarıyla aynı anda çalışsın; boş veya yavaş "all" yanıtı lig sonuçlarını bekletmesin.
  const globalFeed=await globalFeedPromise;
@@ -1839,9 +1839,9 @@ let recentHistoryRefreshPromise=null;
 async function refreshRecentHistoryFromESPN(){
  if(recentHistoryRefreshPromise)return recentHistoryRefreshPromise;
  recentHistoryRefreshPromise=(async()=>{
-  const storageKey="yapaycinRecentHistoryESPN_v1";
+  const storageKey="yapaycinRecentHistoryESPN_v2";
   let saved={};
-  try{saved=JSON.parse(localStorage.getItem(storageKey)||"{}")||{}}catch(e){}
+  try{saved=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem("yapaycinRecentHistoryESPN_v1")||"{}")||{}}catch(e){}
   const pending=Array.isArray(saved.rows)?saved.rows.slice():[];
   const checkedAt=Number(saved.checkedAt)||0;
   if(Date.now()-checkedAt>6*60*60*1000){

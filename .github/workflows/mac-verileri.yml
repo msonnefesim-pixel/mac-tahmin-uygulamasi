@@ -164,6 +164,28 @@ jobs:
                   key = "den haag"
               return key
 
+          # V535: Resmi kaynaklarla doğrulanan Eyüpspor-Galatasaray sonucu,
+          # upstream CSV eksik gelse bile ana geçmiş arşivine kalıcı olarak yazılır.
+          verified_match = {
+              "league_id": "TUR_1_super-lig",
+              "league": "Süper Lig",
+              "date": "2026-12-12",
+              "home": "Eyüpspor",
+              "away": "Galatasaray",
+              "ft_home": 0,
+              "ft_away": 4,
+              "ht_home": None,
+              "ht_away": None
+          }
+          existing_match = next((m for m in history
+              if m.get("date") == verified_match["date"]
+              and norm_team(m.get("home")) == norm_team(verified_match["home"])
+              and norm_team(m.get("away")) == norm_team(verified_match["away"])), None)
+          if existing_match:
+              existing_match.update(verified_match)
+          else:
+              history.append(verified_match)
+
           fixture_pairs = {}
           team_names = set()
           for fixture in fixtures:

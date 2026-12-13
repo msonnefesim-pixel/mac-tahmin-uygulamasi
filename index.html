@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V517';
+const APP_VERSION = 'V518';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6445,7 +6445,7 @@ function ligRadarRender(){
  html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
  html+=ligRadarRankingHtml(selectedCountry,period);
 
- // V517 · Takım Radar: takımları tek havuzda yarıştırma; öncelikli liglerin her birini kendi içinde sırala.
+ // V517 · Takım Radar: takımları tek havuzda yarıştırma; öncelikli liglerin her birini kendi içinde sırala. V518 · Son 5 haftada 4 maçlık örneklemi de dahil et; 5 maç şartı takımları hatalı dışarıda bırakıyordu.
  const radarPriority=[
   {country:["İngiltere","Birleşik Krallık"],names:["premier league","premier lig"],flag:"🇬🇧",label:"İngiltere Premier League"},
   {country:["İspanya"],names:["laliga","la liga","primera división","primera division"],flag:"🇪🇸",label:"İspanya LaLiga"},
@@ -6472,13 +6472,13 @@ function ligRadarRender(){
   };
   add(homeName,h,a);add(awayName,a,h);
  }
- let teamRadarHtml='<div class="panel" style="border:1px solid #38634c;background:linear-gradient(145deg,#172a20,#202d2b)"><b style="color:#a7f1c3">🧭 TAKIM RADAR · LİG BAZLI</b><p class="small">Her takım yalnızca kendi ligindeki takımlarla karşılaştırılır. En az 5 doğrulanmış maç şartı uygulanır.</p>';
+ let teamRadarHtml='<div class="panel" style="border:1px solid #38634c;background:linear-gradient(145deg,#172a20,#202d2b)"><b style="color:#a7f1c3">🧭 TAKIM RADAR · LİG BAZLI</b><p class="small">Her takım yalnızca kendi ligindeki takımlarla karşılaştırılır. En az 4 doğrulanmış maç şartı uygulanır.</p>';
  let radarLeagueCount=0;
  for(const p of radarPriority){
   if(selectedCountry&&!p.country.includes(selectedCountry))continue;
   const leagueInfos=ligRadarCacheCatalog.filter(info=>p.country.includes(info.country)&&p.names.some(n=>info.name.toLocaleLowerCase("tr").includes(n)));
   for(const info of leagueInfos){
-   const teams=[...(radarLeagueStats.get(info.key)?.values()||[])].filter(t=>t.matches>=5);
+   const teams=[...(radarLeagueStats.get(info.key)?.values()||[])].filter(t=>t.matches>=4);
    if(!teams.length)continue;
    radarLeagueCount++;
    const attack=[...teams].sort((a,b)=>b.scored/b.matches-a.scored/a.matches).slice(0,5);

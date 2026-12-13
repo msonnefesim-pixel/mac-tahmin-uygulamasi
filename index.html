@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V510";
+const APP_VERSION="V511";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6345,6 +6345,38 @@ function ligRadarRender(){
    html+='<div class="panel"><b>📅 Haftalık değişim</b><p>Karşılaştırma için son 10 haftalık iki dönemin her birinde en az 10 doğrulanmış maç gerekli. Güncel dönem: '+cur.n+' maç · Önceki dönem: '+prev.n+' maç. Veri yetersiz.</p></div>';
   }
  }
+ // V511 · Lig Güç Haritası: seçili ülke/dönemde yeterli geçmişi olan ligleri gerçek verilerle karşılaştır.
+ const powerCatalog=ligRadarCacheCatalog.filter(x=>!selectedCountry||x.country===selectedCountry);
+ const powerRows=[];
+ for(const leagueInfo of powerCatalog){
+  const allLeagueRows=ligRadarCacheByLeague.get(leagueInfo.key)||[];
+  let leagueLatest="";
+  for(const item of allLeagueRows){const d=String(item.m.date||"").slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>leagueLatest)leagueLatest=d}
+  let leagueCutoff="";
+  if(period!=="all"&&leagueLatest){
+   const dt=new Date(leagueLatest+"T12:00:00");dt.setDate(dt.getDate()-Number(period));
+   leagueCutoff=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+  }
+  let count=0,g=0,b=0,o=0;
+  for(const item of allLeagueRows){
+   const d=String(item.m.date||"").slice(0,10);
+   if(period!=="all"&&leagueCutoff&&d<leagueCutoff)continue;
+   const h=Number(item.m.ft_home),a=Number(item.m.ft_away);
+   count++;g+=h+a;if(h>0&&a>0)b++;if(h+a>=3)o++;
+  }
+  if(count>=10)powerRows.push({name:leagueInfo.name,country:leagueInfo.country,flag:leagueInfo.flag,key:leagueInfo.key,count,goals:g/count,btts:b/count*100,o25:o/count*100});
+ }
+ powerRows.sort((a,b)=>b.goals-a.goals||b.o25-a.o25);
+ const topPower=powerRows.slice(0,7),maxGoals=Math.max(3,...topPower.map(x=>x.goals));
+ const metricBar=(label,value,max,suffix)=>'<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><span style="width:48px;font-size:10px;color:#aab8b1">'+label+'</span><div style="height:8px;flex:1;background:#303a35;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,value/max*100)).toFixed(1)+'%;background:linear-gradient(90deg,#20bd78,#b4f36b);border-radius:20px"></div></div><b style="width:48px;text-align:right;font-size:11px;color:#e8fff1">'+value.toFixed(1)+suffix+'</b></div>';
+ let powerHtml='<div class="panel" style="border:1px solid #315b4a;background:linear-gradient(145deg,#14251f,#1b2d35)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#a4f2c6;font-size:14px">🏆 LİG GÜÇ HARİTASI</b><span class="small">'+(selectedCountry||"Tüm ülkeler")+'</span></div><p class="small" style="margin:6px 0 12px">Gol ortalaması en yüksek ligler · lig başına en az 10 doğrulanmış maç · '+(period==="all"?"tüm kayıtlı geçmiş":"son 5 hafta")+'</p>';
+ if(topPower.length){
+  powerHtml+=topPower.map((x,i)=>'<div style="padding:10px 0;border-top:1px solid #34443d"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="min-width:0"><b style="color:#f0fff6">'+(i+1)+'. '+liveEsc(x.flag+" "+x.name)+'</b><div class="small">'+liveEsc(x.country)+' · '+x.count+' maç'+(x.key===selectedLeague?' · seçili lig':'')+'</div></div><b style="font-size:17px;color:#8cf0b5">'+x.goals.toFixed(2)+' <span class="small">gol</span></b></div>'+metricBar("KG Var",x.btts,100,"%")+metricBar("2.5 Üst",x.o25,100,"%")+'</div>').join("");
+ }else{
+  powerHtml+='<div class="small" style="padding:12px 0">Bu dönem için karşılaştırmaya yetecek en az 10 maçlık lig bulunamadı.</div>';
+ }
+ powerHtml+='<div class="small" style="margin-top:8px;color:#aab8b1">Çubuklar liglerin gerçekleşmiş istatistik oranlarını gösterir; gelecek maç tahmini değildir.</div></div>';
+ html+=powerHtml;
  html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
  details.innerHTML=html;
 }

@@ -1107,7 +1107,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V532';
+const APP_VERSION = 'V533';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1910,11 +1910,47 @@ async function refreshRecentHistoryFromESPN(){
    }
    historyByKey.set(key,item);added.push(item);
   }
-  if(added.length)HISTORY=HISTORY.concat(added).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  if(added.length)HISTORY=HISTORY.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
   return added;
  })().finally(()=>{recentHistoryRefreshPromise=null});
  return recentHistoryRefreshPromise;
 }
+async function refreshRecentHistoryAndIndexes(startup=false){
+ if(recentHistoryAutoRefreshBusy)return [];
+ if(!footballIndexesReady||(!startup&&footballRefreshBusy))return [];
+ recentHistoryAutoRefreshBusy=true;
+ try{
+  const added=await refreshRecentHistoryFromESPN();
+  recentHistoryAutoLastRun=Date.now();
+  if(!added||!added.length)return [];
+  // Yeni kayıt veya mevcut kaydın skor tamamlaması, tüm istatistik önbelleklerini yenilesin.
+  HISTORY=HISTORY.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();predictionCache.clear();
+  footballIndexesReady=false;
+  await buildIndexesAsync();
+  detectiveArchiveIndexHistory=null;
+  footballIndexesReady=true;
+  const status=$("sayilar");
+  if(status)status.textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Sonuç güncellemesi: "+new Date().toLocaleTimeString("tr-TR")+" · Yeni sonuç: "+added.length;
+  if(activeTabName==="ligRadar")ligRadarRender();
+  if(activeTabName==="betTrends")istatistikDedektifiRender();
+  if(activeTabName==="scoreCenter")scoreCenterRender();
+  if(activeTabName==="futbol")listele();
+  if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
+  return added;
+ }finally{recentHistoryAutoRefreshBusy=false}
+}
+let recentHistoryAutoRefreshBusy=false,recentHistoryAutoLastRun=0;
+function scheduleRecentHistoryAutoRefresh(){
+ const run=()=>{
+  if(document.visibilityState!=="visible"||!footballIndexesReady||footballRefreshBusy||Date.now()-recentHistoryAutoLastRun<30*60*1000)return;
+  refreshRecentHistoryAndIndexes().catch(error=>console.warn("Otomatik maç sonucu yenilemesi başarısız:",error));
+ };
+ setInterval(run,5*60*1000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")run()});
+ window.addEventListener("focus",run);
+}
+
 function dailyScoreCollect(date,archived,sourceRows){
  const completed=[];
  for(const m of sourceRows){
@@ -3218,18 +3254,8 @@ async function baslat(force=false){
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
   // Sonuç güncellemesi arka planda çalışır; ilk ekranın açılışını bekletmez.
-  refreshRecentHistoryFromESPN().then(async added=>{
-   if(!added||!added.length)return;
-   footballIndexesReady=false;
-   await buildIndexesAsync();
-   detectiveArchiveIndexHistory=null;
-   footballIndexesReady=true;
-   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor")+" · Yeni sonuç: "+added.length;
-   if(activeTabName==="ligRadar")ligRadarRender();
-   if(activeTabName==="betTrends")istatistikDedektifiRender();
-   if(activeTabName==="scoreCenter")scoreCenterRender();
-   if(activeTabName==="futbol")listele();
-  }).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
+  refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
+  scheduleRecentHistoryAutoRefresh();
   // Mobil cihazlarda ana ekranı rahat tut: ağır sekmeleri kullanıcı açınca yükle.
   // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);

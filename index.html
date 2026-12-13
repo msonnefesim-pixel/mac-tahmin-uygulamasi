@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V518';
+const APP_VERSION = 'V519';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6445,7 +6445,7 @@ function ligRadarRender(){
  html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
  html+=ligRadarRankingHtml(selectedCountry,period);
 
- // V517 · Takım Radar: takımları tek havuzda yarıştırma; öncelikli liglerin her birini kendi içinde sırala. V518 · Son 5 haftada 4 maçlık örneklemi de dahil et; 5 maç şartı takımları hatalı dışarıda bırakıyordu.
+ // V517 · Takım Radar lig bazlı sıralama. V518 · Son 5 haftada 4 maçlık örneklem. V519 · Farklı yazılan aynı takım adlarını birleştir ve yalnızca doğrulanmış skorları say.
  const radarPriority=[
   {country:["İngiltere","Birleşik Krallık"],names:["premier league","premier lig"],flag:"🇬🇧",label:"İngiltere Premier League"},
   {country:["İspanya"],names:["laliga","la liga","primera división","primera division"],flag:"🇪🇸",label:"İspanya LaLiga"},
@@ -6461,13 +6461,15 @@ function ligRadarRender(){
   const homeName=String(m.home||m.home_team||m.home_name||"").trim();
   const awayName=String(m.away||m.away_team||m.away_name||"").trim();
   const h=Number(m.ft_home),a=Number(m.ft_away);
-  if(!homeName||!awayName||!Number.isFinite(h)||!Number.isFinite(a))continue;
+  if(!homeName||!awayName||!num(m.ft_home)||!num(m.ft_away))continue;
   if(!radarLeagueStats.has(item.leagueKey))radarLeagueStats.set(item.leagueKey,new Map());
   const teams=radarLeagueStats.get(item.leagueKey);
   const add=(name,scored,conceded)=>{
-   const key=name.toLocaleLowerCase("tr");
+   // Aynı takımın farklı kaynaklardan gelen yazım biçimlerini tek istatistikte birleştir.
+   const key=teamNameKey(name);
+   if(!key)return;
    if(!teams.has(key))teams.set(key,{name,matches:0,scored:0,conceded:0,wins:0,draws:0,losses:0});
-   const t=teams.get(key);t.matches++;t.scored+=scored;t.conceded+=conceded;
+   const t=teams.get(key);t.name=name;t.matches++;t.scored+=scored;t.conceded+=conceded;
    if(scored>conceded)t.wins++;else if(scored===conceded)t.draws++;else t.losses++;
   };
   add(homeName,h,a);add(awayName,a,h);

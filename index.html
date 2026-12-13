@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V513";
+const APP_VERSION="V514";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6258,6 +6258,37 @@ function ligRadarCountryChange(){
  league.innerHTML='<option value="">Tüm ligler</option>'+available.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
  ligRadarRender();
 }
+function ligRadarRankingHtml(selectedCountry,period){
+ const groups=[{key:"goals",label:"⚽ Gol ligi",desc:"Maç başına gol ortalaması",unit:" gol"},{key:"btts",label:"🥅 KG Var ligi",desc:"KG Var gerçekleşme yüzdesi",unit:"%"},{key:"o25",label:"🔥 2.5 Üst ligi",desc:"2.5 Üst gerçekleşme yüzdesi",unit:"%"},{key:"o35",label:"🚀 3.5 Üst ligi",desc:"3.5 Üst gerçekleşme yüzdesi",unit:"%"},{key:"ht05",label:"⏱️ İlk yarı 0.5 Üst ligi",desc:"Geçerli devre skorları içinden",unit:"%"}];
+ const rows=[];
+ for(const info of ligRadarCacheCatalog){
+  if(selectedCountry&&info.country!==selectedCountry)continue;
+  const list=ligRadarCacheByLeague.get(info.key)||[];
+  let latest="";
+  for(const item of list){const d=String(item.m.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>latest)latest=d}
+  let cutoff="";
+  if(period!=="all"&&latest){const dt=new Date(latest+"T12:00:00");dt.setDate(dt.getDate()-Number(period));cutoff=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0")}
+  let n=0,g=0,b=0,o25=0,o35=0,htN=0,ht05=0;
+  for(const item of list){
+   const d=String(item.m.date||"").slice(0,10);if(period!=="all"&&cutoff&&d<cutoff)continue;
+   const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;
+   n++;g+=total;if(h>0&&a>0)b++;if(total>=3)o25++;if(total>=4)o35++;
+   const hh=m.ht_home,ha=m.ht_away;
+   if(hh!==null&&hh!==undefined&&hh!==""&&ha!==null&&ha!==undefined&&ha!==""&&Number.isFinite(Number(hh))&&Number.isFinite(Number(ha))&&h>=Number(hh)&&a>=Number(ha)){htN++;if(Number(hh)+Number(ha)>=1)ht05++}
+  }
+  if(n>=10)rows.push({name:info.name,country:info.country,flag:info.flag,n,goals:g/n,btts:b/n*100,o25:o25/n*100,o35:o35/n*100,ht05:htN>=10?ht05/htN*100:null,htN});
+ }
+ let html='<div class="panel" style="border:1px solid #705d2a;background:linear-gradient(145deg,#292313,#242b32)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#ffe18a;font-size:14px">🏆 LİG SIRALAMASI</b><span class="small">'+(selectedCountry?liveEsc(selectedCountry):"Tüm ülkeler")+'</span></div><p class="small">Her kategoride en iyi 5 lig · lig başına en az 10 doğrulanmış maç · '+(period==="all"?"tüm kayıtlı geçmiş":"seçili dönem")+'. Türkiye ligleri 🇹🇷 bayrağıyla gösterilir.</p>';
+ for(const group of groups){
+  const ranked=rows.filter(x=>x[group.key]!==null).sort((a,b)=>b[group.key]-a[group.key]||b.n-a.n).slice(0,5);
+  html+='<div style="margin-top:14px;padding-top:10px;border-top:1px solid #51472d"><b style="color:#ffe6a6">'+group.label+'</b><div class="small">'+group.desc+'</div>';
+  if(!ranked.length){html+='<div class="small" style="margin-top:8px">Bu kategori için yeterli doğrulanmış veri yok.</div>'}
+  else html+=ranked.map((x,i)=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #3b382d"><div style="min-width:0"><b>'+ (i+1)+'. '+liveEsc(x.flag+" "+x.name)+'</b><div class="small">'+liveEsc(x.country)+' · '+x.n+' maç'+(group.key==="ht05"?' · devre skoru '+x.htN+' maç':'')+'</div></div><b style="font-size:16px;color:#ffe18a;white-space:nowrap">'+x[group.key].toFixed(1)+group.unit+'</b></div>').join("");
+  html+='</div>';
+ }
+ html+='<div class="small" style="margin-top:10px">Sıralamalar yalnızca geçmişte tamamlanmış ve doğrulanmış maçlardan hesaplanır; tahmin veya bahis önerisi değildir.</div></div>';
+ return html;
+}
 function ligRadarRender(){
  const status=$("ligRadarStatus"),stats=$("ligRadarStats"),details=$("ligRadarDetails");
  if(!status||!stats||!details)return;
@@ -6378,6 +6409,7 @@ function ligRadarRender(){
  powerHtml+='<div class="small" style="margin-top:8px;color:#aab8b1">Çubuklar liglerin gerçekleşmiş istatistik oranlarını gösterir; gelecek maç tahmini değildir.</div></div>';
  html+=powerHtml;
  // V513 · Geçmiş piyasa gerçekleşme oranları; her piyasa kendi doğrulanmış örneklemini kullanır.
+ // V514 · Lig Sıralaması: kategori bazında yalnızca doğrulanmış geçmiş maçlar ve ülke bayrakları.
  let marketStats={btts:{label:"KG Var",yes:0,total:0},ht05:{label:"İY 0.5 Üst",yes:0,total:0},ht15:{label:"İY 1.5 Üst",yes:0,total:0},ft15:{label:"1.5 Üst",yes:0,total:n},ft25:{label:"2.5 Üst",yes:0,total:n},ft35:{label:"3.5 Üst",yes:0,total:n},ft45:{label:"4.5 Üst",yes:0,total:n}};
  for(const item of rows){
   const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;
@@ -6395,6 +6427,7 @@ function ligRadarRender(){
  const marketHtml='<div class="panel" style="border:1px solid #3b5268;background:linear-gradient(145deg,#17232d,#202b36)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px;color:#a9d8ff">🎯 GEÇMİŞ PİYASA İSTATİSTİKLERİ</b><span class="small">'+n+' maçlık seçili örneklem</span></div><p class="small" style="margin:6px 0 12px">Bu lig/ülke ve dönem içinde piyasaların geçmiş maçlarda gerçekleşme sıklığı. Devre piyasaları yalnızca devre skoru doğrulanmış maçları kullanır.</p>'+marketList.map(x=>{const pct=x.yes/x.total*100;return '<div style="margin:13px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px"><b>'+x.label+'</b><span><b style="color:#a9d8ff;font-size:15px">'+pct.toFixed(1)+'%</b> <span class="small">'+x.yes+'/'+x.total+'</span></span></div><div style="height:11px;background:#34404a;border-radius:20px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct.toFixed(1)+'%;background:linear-gradient(90deg,#398bdb,#63d8e8);border-radius:20px"></div></div></div>'}).join('')+'<div class="small" style="margin-top:10px;color:#b8c6d2">Oranlar yalnızca gerçekleşmiş sonuçlardan hesaplanır; tahmin, kesinlik veya bahis önerisi değildir. İY piyasalarında kullanılan maç sayısı ayrıca belirtilir.</div></div>';
  html+=marketHtml;
  html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
+ html+=ligRadarRankingHtml(selectedCountry,period);
  details.innerHTML=html;
 }
 </script>

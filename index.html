@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V511";
+const APP_VERSION="V512";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1160,7 +1160,7 @@ const countries={
  KAZ:["🇰🇿","Kazakistan"],MKD:["🇲🇰","Kuzey Makedonya"],HKG:["🇭🇰","Hong Kong"],
  LVA:["🇱🇻","Letonya"],LTU:["🇱🇹","Litvanya"],TCD:["🇹🇩","Çad"],BHR:["🇧🇭","Bahreyn"],
  SYR:["🇸🇾","Suriye"],JOR:["🇯🇴","Ürdün"],GRD:["🇬🇩","Grenada"],LBY:["🇱🇾","Libya"],
- RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"]
+ RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"],LIE:["🇱🇮","Lihtenştayn"]
 };
 /* V401 · Yalnızca İsrail yerel liglerini filtrele; Avrupa kupalarındaki İsrail takımlarını dışlama */
 function isIsraeliLeagueMatch(m){
@@ -1176,7 +1176,7 @@ function isIsraeliLeagueMatch(m){
 function countryInfo(m){
  // Resmî oran kaynağındaki competition.cid iki harfli ülke kodudur.
  const cid=String(m.cid||"").trim().toUpperCase();
- const iddaaCountryNames={ES:"İspanya",IT:"İtalya",UA:"Ukrayna",HU:"Macaristan",US:"ABD",LB:"Lübnan",DE:"Almanya",CZ:"Çekya",AT:"Avusturya",BE:"Belçika",VE:"Venezuela",IN:"Hindistan",BO:"Bolivya",GB:"Birleşik Krallık",CR:"Kosta Rika",FR:"Fransa",TR:"Türkiye",AU:"Avustralya",GR:"Yunanistan",BW:"Botsvana",DK:"Danimarka",SE:"İsveç",PL:"Polonya",IQ:"Irak",NL:"Hollanda",JP:"Japonya",JO:"Ürdün",KE:"Kenya",SK:"Slovakya",KR:"Güney Kore",ET:"Etiyopya",RO:"Romanya",KW:"Kuveyt",UZ:"Özbekistan",AR:"Arjantin",PT:"Portekiz",MT:"Malta",CA:"Kanada",EG:"Mısır",RU:"Rusya",MA:"Fas",SI:"Slovenya",SA:"Suudi Arabistan",TP:"Tayvan",AE:"Birleşik Arap Emirlikleri",EC:"Ekvador",IE:"İrlanda",DZ:"Cezayir",PY:"Paraguay",MX:"Meksika",BR:"Brezilya",QA:"Katar",BH:"Bahreyn",LT:"Litvanya",FI:"Finlandiya",AZ:"Azerbaycan",UY:"Uruguay",ID:"Endonezya",NO:"Norveç",IR:"İran",CN:"Çin",ME:"Karadağ",TH:"Tayland",HR:"Hırvatistan",PE:"Peru",TN:"Tunus",ZA:"Güney Afrika",AL:"Arnavutluk",IS:"İzlanda",GT:"Guatemala",RS:"Sırbistan",BY:"Belarus",UG:"Uganda",CH:"İsviçre",SC:"Seyşeller",HN:"Honduras",BA:"Bosna Hersek",CL:"Şili",IL:"İsrail",PH:"Filipinler"};
+ const iddaaCountryNames={ES:"İspanya",IT:"İtalya",UA:"Ukrayna",HU:"Macaristan",US:"ABD",LB:"Lübnan",DE:"Almanya",CZ:"Çekya",AT:"Avusturya",BE:"Belçika",VE:"Venezuela",IN:"Hindistan",BO:"Bolivya",GB:"Birleşik Krallık",CR:"Kosta Rika",FR:"Fransa",TR:"Türkiye",AU:"Avustralya",GR:"Yunanistan",BW:"Botsvana",DK:"Danimarka",SE:"İsveç",PL:"Polonya",IQ:"Irak",NL:"Hollanda",JP:"Japonya",JO:"Ürdün",KE:"Kenya",SK:"Slovakya",KR:"Güney Kore",ET:"Etiyopya",RO:"Romanya",KW:"Kuveyt",UZ:"Özbekistan",AR:"Arjantin",PT:"Portekiz",MT:"Malta",CA:"Kanada",EG:"Mısır",RU:"Rusya",MA:"Fas",SI:"Slovenya",SA:"Suudi Arabistan",TP:"Tayvan",AE:"Birleşik Arap Emirlikleri",EC:"Ekvador",IE:"İrlanda",DZ:"Cezayir",PY:"Paraguay",MX:"Meksika",BR:"Brezilya",QA:"Katar",BH:"Bahreyn",LT:"Litvanya",FI:"Finlandiya",AZ:"Azerbaycan",UY:"Uruguay",ID:"Endonezya",NO:"Norveç",IR:"İran",CN:"Çin",ME:"Karadağ",TH:"Tayland",HR:"Hırvatistan",PE:"Peru",TN:"Tunus",ZA:"Güney Afrika",AL:"Arnavutluk",IS:"İzlanda",GT:"Guatemala",RS:"Sırbistan",BY:"Belarus",UG:"Uganda",CH:"İsviçre",SC:"Seyşeller",HN:"Honduras",BA:"Bosna Hersek",CL:"Şili",IL:"İsrail",PH:"Filipinler",LI:"Lihtenştayn"};
  if(iddaaCountryNames[cid]){
   const flag=String.fromCodePoint(...[...cid].map(ch=>127397+ch.charCodeAt(0)));
   return {flag,name:iddaaCountryNames[cid]};
@@ -1201,7 +1201,7 @@ function countryInfo(m){
  if(countries[resolved])return {flag:countries[resolved][0],name:countries[resolved][1]};
  const rawCountry=String(m.country||m.country_name||m.country_code||m.countryCode||m.area||m.region||m.nation||m.nation_name||"").trim();
  if(rawCountry){
-  const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya"};
+  const aliases={"England":"İngiltere","United States":"ABD","United States of America":"ABD","Türkiye":"Türkiye","Turkey":"Türkiye","Netherlands":"Hollanda","Germany":"Almanya","Spain":"İspanya","Italy":"İtalya","France":"Fransa","Brazil":"Brezilya","Portugal":"Portekiz","Scotland":"İskoçya","Wales":"Galler","Ireland":"İrlanda","Belgium":"Belçika","Greece":"Yunanistan","Austria":"Avusturya","Switzerland":"İsviçre","Denmark":"Danimarka","Norway":"Norveç","Sweden":"İsveç","Poland":"Polonya","Liechtenstein":"Lihtenştayn","United Kingdom":"Birleşik Krallık","Northern Ireland":"Kuzey İrlanda","Czech Republic":"Çekya","Czechia":"Çekya","South Korea":"Güney Kore","North Korea":"Kuzey Kore","Saudi Arabia":"Suudi Arabistan","United Arab Emirates":"Birleşik Arap Emirlikleri","New Zealand":"Yeni Zelanda","South Africa":"Güney Afrika","Ivory Coast":"Fildişi Sahili","Côte d’Ivoire":"Fildişi Sahili","Bosnia and Herzegovina":"Bosna Hersek","North Macedonia":"Kuzey Makedonya","Türkiye":"Türkiye","Turkey":"Türkiye","United States of America":"ABD","United States":"ABD","Japan":"Japonya","China":"Çin","India":"Hindistan","Ukraine":"Ukrayna","Russia":"Rusya","Romania":"Romanya","Hungary":"Macaristan","Croatia":"Hırvatistan","Serbia":"Sırbistan","Slovakia":"Slovakya","Slovenia":"Slovenya","Bulgaria":"Bulgaristan","Iceland":"İzlanda","Finland":"Finlandiya","Ireland":"İrlanda","Wales":"Galler","Scotland":"İskoçya","Argentina":"Arjantin","Mexico":"Meksika","Canada":"Kanada","Australia":"Avustralya","Egypt":"Mısır","Morocco":"Fas","Albania":"Arnavutluk","Montenegro":"Karadağ","Georgia":"Gürcistan","Armenia":"Ermenistan","Cyprus":"Kıbrıs","Latvia":"Letonya","Lithuania":"Litvanya","Estonia":"Estonya","Malta":"Malta","Luxembourg":"Lüksemburg","Andorra":"Andorra","Faroe Islands":"Faroe Adaları","Kosovo":"Kosova"};
   const name=aliases[rawCountry]||rawCountry;
   const found=Object.values(countries).find(x=>x[1].toLocaleLowerCase("tr")===name.toLocaleLowerCase("tr"));
   return {flag:found?.[0]||"🌍",name};
@@ -1209,7 +1209,7 @@ function countryInfo(m){
  return {flag:"🌍",name:"Uluslararası / Diğer"};
 }
 function leagueTR(s){
- const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A"};
+ const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A","Premier League":"Premier Lig","English Premier League":"İngiltere Premier Lig","Spanish La Liga":"İspanya La Liga","Italian Serie A":"İtalya Serie A","German Bundesliga":"Almanya Bundesliga","French Ligue 1":"Fransa Ligue 1","Turkish Cup":"Türkiye Kupası","FA Cup":"İngiltere Federasyon Kupası","EFL Cup":"İngiltere Lig Kupası","Copa del Rey":"İspanya Kral Kupası","DFB Pokal":"Almanya Kupası","Coppa Italia":"İtalya Kupası","Coupe de France":"Fransa Kupası","UEFA Champions League":"UEFA Şampiyonlar Ligi","UEFA Europa League":"UEFA Avrupa Ligi","UEFA Conference League":"UEFA Konferans Ligi"};
  const raw=String(s||"").trim(),countryOnly=new Set(["japan","norway","colombia","bolivia","united-states","united_states","united states"]);
  if(countryOnly.has(raw.toLowerCase()))return "Lig adı doğrulanamadı";
  return map[raw]||raw||"Diğer";

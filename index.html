@@ -1105,7 +1105,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V522';
+const APP_VERSION = 'V523';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1830,6 +1830,57 @@ async function dailyEspnResults(date){
   if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
  }
  return finalRows;
+}
+// V523: Son iki günün doğrulanmış ESPN sonuçlarını geçmişe ekle; lig/takım indekslerini otomatik yenile.
+let recentHistoryRefreshPromise=null;
+async function refreshRecentHistoryFromESPN(){
+ if(recentHistoryRefreshPromise)return recentHistoryRefreshPromise;
+ recentHistoryRefreshPromise=(async()=>{
+  const storageKey="yapaycinRecentHistoryESPN_v1";
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(storageKey)||"{}")||{}}catch(e){}
+  const pending=Array.isArray(saved.rows)?saved.rows.slice():[];
+  const checkedAt=Number(saved.checkedAt)||0;
+  if(Date.now()-checkedAt>6*60*60*1000){
+   let successfulDate=false;
+   for(let offset=1;offset<=2;offset++){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-offset);
+    const date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    try{
+     const rows=await dailyEspnResults(date);
+     if(Array.isArray(rows)&&rows.length){
+      pending.push(...rows);
+      if(!rows._incomplete)successfulDate=true;
+     }
+    }catch(e){console.warn("Son maç sonuçları alınamadı:",e)}
+   }
+   try{localStorage.setItem(storageKey,JSON.stringify({checkedAt:successfulDate?Date.now():0,rows:pending.slice(-300)}))}catch(e){}
+  }
+  const prefixes=Object.keys(DAILY_ESPN_LEAGUES);
+  const leagueByDate=new Map();
+  for(const m of HISTORY){
+   const date=String(m.date||"").slice(0,10),id=String(m.league_id||"").toUpperCase();
+   if(!date||!id)continue;
+   const prefix=prefixes.find(p=>id===p||id.startsWith(p+"_"));
+   if(prefix&&!leagueByDate.has(date+"|"+prefix))leagueByDate.set(date+"|"+prefix,m);
+  }
+  const seen=new Set(HISTORY.map(m=>[String(m.date||"").slice(0,10),String(m.league_id||""),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|")));
+  const added=[];
+  for(const row of pending){
+   if(!row||!num(row.ft_home)||!num(row.ft_away))continue;
+   const date=String(row.date||"").slice(0,10),sourceId=String(row.league_id||"").replace(/^ESPN_/i,"").toUpperCase();
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!sourceId||!row.home||!row.away)continue;
+   const canonical=leagueByDate.get(date+"|"+sourceId);
+   if(!canonical)continue;
+   const item={...row,league_id:canonical.league_id,league:canonical.league,source:"ESPN"};
+   const key=[date,String(item.league_id||""),fixtureTeamNorm(item.home),fixtureTeamNorm(item.away)].join("|");
+   if(seen.has(key))continue;
+   seen.add(key);added.push(item);
+  }
+  if(added.length)HISTORY=HISTORY.concat(added).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  return added;
+ })().finally(()=>{recentHistoryRefreshPromise=null});
+ return recentHistoryRefreshPromise;
 }
 function dailyScoreCollect(date,archived,sourceRows){
  const completed=[];
@@ -3133,6 +3184,18 @@ async function baslat(force=false){
   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor");
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
+  // Sonuç güncellemesi arka planda çalışır; ilk ekranın açılışını bekletmez.
+  refreshRecentHistoryFromESPN().then(async added=>{
+   if(!added||!added.length)return;
+   footballIndexesReady=false;
+   await buildIndexesAsync();
+   footballIndexesReady=true;
+   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor")+" · Yeni sonuç: "+added.length;
+   if(activeTabName==="ligRadar")ligRadarRender();
+   if(activeTabName==="betTrends")istatistikDedektifiRender();
+   if(activeTabName==="scoreCenter")scoreCenterRender();
+   if(activeTabName==="futbol")listele();
+  }).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
   // Mobil cihazlarda ana ekranı rahat tut: ağır sekmeleri kullanıcı açınca yükle.
   // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);

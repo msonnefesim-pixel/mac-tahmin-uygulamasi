@@ -1107,7 +1107,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V533';
+const APP_VERSION = 'V534';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6430,8 +6430,11 @@ function ligRadarCatalog(){ligRadarBuildCache();return ligRadarCacheCatalog}
 function ligRadarCountryChange(){
  const country=$("ligRadarCountry")?.value||"",league=$("ligRadarLeague");
  if(!league)return;
+ const previous=league.value;
  const available=ligRadarCatalog().filter(x=>!country||x.country===country);
  league.innerHTML='<option value="">Tüm ligler</option>'+available.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
+ if(available.some(x=>x.key===previous))league.value=previous;
+ league.dataset.country=country;
  ligRadarRender();
 }
 function ligRadarRankingHtml(selectedCountry,period){
@@ -6483,7 +6486,7 @@ function ligRadarRankingHtml(selectedCountry,period){
 function ligRadarRender(){
  const status=$("ligRadarStatus"),stats=$("ligRadarStats"),details=$("ligRadarDetails"),teamDetails=$("ligRadarTeamDetails");
  if(!status||!stats||!details||!teamDetails)return;
- if(!footballIndexesReady){status.textContent="Gerçek maç geçmişi hazırlanıyor...";stats.innerHTML="";teamDetails.innerHTML="";details.innerHTML='<div class="panel">Veriler hazır olduğunda lig istatistikleri gösterilecek.</div>';return}
+ if(!footballIndexesReady&&!recentHistoryAutoRefreshBusy){status.textContent="Gerçek maç geçmişi hazırlanıyor...";stats.innerHTML="";teamDetails.innerHTML="";details.innerHTML='<div class="panel">Veriler hazır olduğunda lig istatistikleri gösterilecek.</div>';return}
  ligRadarBuildCache();
  const country=$("ligRadarCountry"),league=$("ligRadarLeague");
  const previousCountry=country?.value||"",previousLeague=league?.value||"";

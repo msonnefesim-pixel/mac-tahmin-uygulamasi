@@ -1106,7 +1106,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V526';
+const APP_VERSION = 'V527';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1833,6 +1833,7 @@ async function dailyEspnResults(date){
  return finalRows;
 }
 // V523: Son iki günün doğrulanmış ESPN sonuçlarını geçmişe ekle; lig/takım indekslerini otomatik yenile.
+// V527: Türkiye Süper Lig sonuçlarını genel taramadan bağımsız 30 dakikada bir yenile.
 // V524: Seçilen takımın istatistik kartını genel lig istatistiklerinden ayrı vurgula.
 // V525: ESPN sonuçlarını aynı tarihte maç bulunmasa da doğrulanmış lig kimliğiyle eşleştir.
 let recentHistoryRefreshPromise=null;
@@ -1844,6 +1845,23 @@ async function refreshRecentHistoryFromESPN(){
   try{saved=JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem("yapaycinRecentHistoryESPN_v1")||"{}")||{}}catch(e){}
   const pending=Array.isArray(saved.rows)?saved.rows.slice():[];
   const checkedAt=Number(saved.checkedAt)||0;
+  // V527: Türkiye Süper Lig sonuçlarını genel 6 saatlik taramadan bağımsız, 30 dakikada bir kontrol et.
+  const turkeyCheckedAt=Number(saved.turkeyCheckedAt)||0;
+  if(Date.now()-turkeyCheckedAt>30*60*1000){
+   let turkeyCheckOk=false;
+   for(let offset=0;offset<=2;offset++){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-offset);
+    const date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    try{
+     const result=await dailyEspnFetchLeague("tur.1",date,String(date).replace(/-/g,""));
+     if(result.ok){turkeyCheckOk=true;if(result.rows.length)pending.push(...result.rows);}
+    }catch(e){console.warn("Türkiye Süper Lig sonuç kontrolü başarısız:",e)}
+   }
+   if(turkeyCheckOk){
+    saved.turkeyCheckedAt=Date.now();
+    try{localStorage.setItem(storageKey,JSON.stringify({checkedAt,turkeyCheckedAt:saved.turkeyCheckedAt,rows:pending.slice(-300)}))}catch(e){}
+   }
+  }
   if(Date.now()-checkedAt>6*60*60*1000){
    let successfulDate=false;
    for(let offset=1;offset<=2;offset++){
@@ -1857,7 +1875,7 @@ async function refreshRecentHistoryFromESPN(){
      }
     }catch(e){console.warn("Son maç sonuçları alınamadı:",e)}
    }
-   try{localStorage.setItem(storageKey,JSON.stringify({checkedAt:successfulDate?Date.now():0,rows:pending.slice(-300)}))}catch(e){}
+   try{localStorage.setItem(storageKey,JSON.stringify({checkedAt:successfulDate?Date.now():0,turkeyCheckedAt:Number(saved.turkeyCheckedAt)||0,rows:pending.slice(-300)}))}catch(e){}
   }
   const prefixes=Object.keys(DAILY_ESPN_LEAGUES);
   const leagueByDate=new Map(),leagueByPrefix=new Map();

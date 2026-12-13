@@ -645,6 +645,27 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 
 /* V502: Samsung mobil tarayıcılarda geçmiş kartlarının boş yer tutucu olarak kalmasını önle. */
 #detectiveHistoryMatches .match{content-visibility:visible;contain:none}
+
+/* V503 · Özel kuponlar: zümrüt, antrasit ve gümüş tema */
+#halfBothButon{display:none!important}
+.special-coupon-entry{display:flex;align-items:center;gap:11px;width:100%;padding:14px;margin:12px 0;background:linear-gradient(115deg,#14251e,#202a25);border:1px solid #287b59;border-left:4px solid #20c997;border-radius:12px;color:#e8f5ee;text-align:left;box-shadow:0 4px 14px #0005}
+.special-coupon-entry-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #398c6a;border-radius:9px;color:#58e0ad;font-size:22px}
+.special-coupon-entry-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.special-coupon-entry-copy b{font-size:13px;letter-spacing:.5px;color:#65e2b0}.special-coupon-entry-copy small{font-size:10px;color:#b7c7be}.special-coupon-entry-arrow{font-size:10px;font-weight:900;color:#d2ddd7;white-space:nowrap}
+#halfBothBolumu.half-both-premium{padding-bottom:12px}
+.half-both-title{padding:17px 14px;margin:0 0 10px;text-align:center;background:radial-gradient(ellipse at top,#254536 0%,#17251e 55%,#111915 100%);border:1px solid #347b5c;border-radius:14px;box-shadow:inset 0 0 22px #20c99712}
+.half-both-title>span{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#63dfad}.half-both-title h2{margin:8px 0 4px!important;color:#f0f5f2!important;font-size:23px!important;letter-spacing:.5px}.half-both-title small{color:#b8c9c0;font-size:11px}
+.half-both-back{width:auto!important;padding:8px 12px!important;margin:0 0 8px!important;background:#26332c!important;border:1px solid #61766a!important;color:#e1e9e4!important;font-size:12px!important}
+#halfBothBolumu .panel{background:linear-gradient(145deg,#1d2923,#171e1a);border:1px solid #3a5547;border-left:4px solid #20c997;color:#e5eee8}
+#halfBothBolumu .panel p{color:#b9c8bf}#halfBothBolumu #halfBothStatus{color:#70ddb0;font-weight:700;font-size:12px;line-height:1.5}
+#halfBothBolumu .coupon-card{background:linear-gradient(145deg,#202a24,#151c18);border:1px solid #43564a;border-left:4px solid #20c997;border-radius:12px;box-shadow:0 5px 15px #0005}
+#halfBothBolumu .coupon-heading{background:linear-gradient(100deg,#1c3a2c,#25332b);border:1px solid #47745d;color:#a1efc9}
+#halfBothBolumu .coupon-heading .coupon-arrow{color:#d3ddd7}
+#halfBothBolumu .coupon-pick{background:#243b30;border:1px solid #4a8064;border-left:3px solid #20c997;color:#b9f3d5}
+#halfBothBolumu .coupon-pick-label{color:#a9c7b7}#halfBothBolumu .coupon-pick-value{color:#d8f6e6}
+#halfBothBolumu .coupon-meta{color:#c0ccc5}#halfBothBolumu .coupon-meta b{color:#f0f4f1}
+#halfBothBolumu .coupon-total{background:linear-gradient(100deg,#26352c,#1b2420);border:1px solid #82948a;color:#e1e9e4}
+#halfBothBolumu .coupon-no-odds{color:#b8c5bd}
+#halfBothBolumu .coupon-status.pending{color:#d7d8b2}#halfBothBolumu .coupon-status.hit{color:#67e1a8}#halfBothBolumu .coupon-status.miss{color:#ff9696}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -775,14 +796,15 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  </div>
 </section>
 
-<section id="couponsBolumu" class="hidden"><h2>🎟️ GÜNLÜK HAZIR KUPONLAR</h2><div class="panel"><div class="coupon-datebar"><label class="coupon-date-label" for="couponTarih">📅 Kupon tarihi</label><button type="button" class="secondary" onclick="couponTarihKaydir(-1)">◀</button><input type="date" id="couponTarih" aria-label="Kupon tarihi" onchange="couponTarihiDegisti()"><button type="button" class="secondary" onclick="couponTarihKaydir(1)">▶</button></div><div id="couponDate">Günün kuponları hazırlanıyor...</div><div id="couponStats"></div><div id="iddaaCouponStatus" class="coupon-meta">Piyasa verileri arka planda yükleniyor...</div><button class="secondary" onclick="iddaaBaslat(true)">Piyasa Verilerini Yenile</button><button onclick="kuponlariYenile()">Kuponları Yeniden Oluştur</button><div class="coupon-guide"><b>ℹ️ KUPON BİLGİSİ</b><p>Banko, Sürpriz ve Karışık kuponlar <strong>5 maç</strong>; KG Var, İY 1,5 Üst, +6 Gol, 2,5 Üst ve 3,5 Üst kuponları <strong>3 maç</strong> içerir. Yeterli gerçek maç ve güvenilir veri yoksa eksik kupon gösterilmez. Oranlar yalnızca doğrulandığında sunulur.</p><small>⚠️ Tahminler kesin sonuç değildir; garanti veya bahis tavsiyesi oluşturmaz.</small></div></div><div id="couponCards"></div><div id="couponHistory" style="margin-top:14px"></div><p class="small">Kupon geçmişi bu cihazın tarayıcısında saklanır.</p></section>
+<section id="couponsBolumu" class="hidden"><h2>🎟️ GÜNLÜK HAZIR KUPONLAR</h2><div class="panel"><div class="coupon-datebar"><label class="coupon-date-label" for="couponTarih">📅 Kupon tarihi</label><button type="button" class="secondary" onclick="couponTarihKaydir(-1)">◀</button><input type="date" id="couponTarih" aria-label="Kupon tarihi" onchange="couponTarihiDegisti()"><button type="button" class="secondary" onclick="couponTarihKaydir(1)">▶</button></div><div id="couponDate">Günün kuponları hazırlanıyor...</div><div id="couponStats"></div><div id="iddaaCouponStatus" class="coupon-meta">Piyasa verileri arka planda yükleniyor...</div><button class="secondary" onclick="iddaaBaslat(true)">Piyasa Verilerini Yenile</button><button onclick="kuponlariYenile()">Kuponları Yeniden Oluştur</button><div class="coupon-guide"><b>ℹ️ KUPON BİLGİSİ</b><p>Banko, Sürpriz ve Karışık kuponlar <strong>5 maç</strong>; KG Var, İY 1,5 Üst, +6 Gol, 2,5 Üst ve 3,5 Üst kuponları <strong>3 maç</strong> içerir. Yeterli gerçek maç ve güvenilir veri yoksa eksik kupon gösterilmez. Oranlar yalnızca doğrulandığında sunulur.</p><small>⚠️ Tahminler kesin sonuç değildir; garanti veya bahis tavsiyesi oluşturmaz.</small></div></div><button type="button" class="special-coupon-entry" onclick="sekmeAc('halfBoth')"><span class="special-coupon-entry-icon">✦</span><span class="special-coupon-entry-copy"><b>ÖZEL KUPONLAR</b><small>Her iki yarı KG · 3 farklı kombinasyon</small></span><span class="special-coupon-entry-arrow">İNCELE ›</span></button><div id="couponCards"></div><div id="couponHistory" style="margin-top:14px"></div><p class="small">Kupon geçmişi bu cihazın tarayıcısında saklanır.</p></section>
 
-<section id="halfBothBolumu" class="hidden">
- <h2>⚽ EVET / EVET · HER İKİ YARI KG</h2>
+<section id="halfBothBolumu" class="hidden half-both-premium">
+ <div class="half-both-title"><span>✦ ÖZEL KUPONLAR</span><h2>HER İKİ YARI KG</h2><small>İlk yarı ve ikinci yarı karşılıklı gol kombinasyonları</small></div>
+ <button type="button" class="half-both-back" onclick="sekmeAc('coupons')">‹ Kuponlara dön</button>
  <div class="panel">
   <div id="halfBothStatus">Önümüzdeki 7 günün maçları taranacak.</div>
-  <button type="button" onclick="halfBothBuild(true)">↻ Kuponları Yeniden Oluştur</button>
-  <p>Maçlar farklı günlerden seçilebilir. Evet/Evet seçiminde iki yarının KG olasılığı ayrı ayrı en az %30, geçmiş maçlardan hesaplanan ortak olasılık en az %10 olmalı; her takım için en az 6 geçerli yarı skorlu maç ve Orta/İyi veri kalitesi aranır. Ortak olasılık, iki yarının geçmişte birlikte gerçekleşme sıklığı ile model tahminini birleştirir; yalnızca iki yüzdeyi çarpmaya dayanmaz. Eşik altındaki maçlarla kupon tamamlanmaz. İki yarının da açık piyasa oranı bulunmalıdır.</p>
+  <button type="button" class="secondary" onclick="halfBothBuild(true)">↻ Özel kuponları yenile</button>
+  <p>Maçlar farklı günlerden seçilebilir. Her kombinasyon kendi olasılık eşikleri, geçmiş maç örneklemi ve veri kalitesiyle değerlendirilir. Eşik altındaki maçlarla kupon tamamlanmaz. Her iki yarının da açık piyasa oranı bulunmalıdır.</p>
  </div>
  <div id="halfBothCards"></div>
  <div id="halfBothHistory" style="margin-top:14px"></div>
@@ -1039,7 +1061,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V502";
+const APP_VERSION="V503";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();

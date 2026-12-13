@@ -1106,7 +1106,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V527';
+const APP_VERSION = 'V528';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6580,11 +6580,12 @@ function ligRadarRender(){
   const chosen=radarLeagueStats.get(selectedLeague)?.get(teamSelect.value);
   if(chosen){
    const teamKey=teamSelect.value;
-   const teamRows=rows.filter(item=>{
-    if(item.leagueKey!==selectedLeague)return false;
+   // V528: Takım kartı, 5 haftalık lig filtresinden bağımsız olarak son 5 tamamlanmış maçını gösterir.
+   const teamRows=(ligRadarCacheByLeague.get(selectedLeague)||[]).filter(item=>{
+    if(selectedCountry&&item.country!==selectedCountry)return false;
     const m=item.m;
     return teamNameKey(m.home||m.home_team||m.home_name||"")===teamKey||teamNameKey(m.away||m.away_team||m.away_name||"")===teamKey;
-   });
+   }).sort((a,b)=>String(b.m.date||"").slice(0,10).localeCompare(String(a.m.date||"").slice(0,10))).slice(0,5);
    let scored=0,conceded=0,wins=0,draws=0,losses=0,btts=0,o25=0,clean=0,htCount=0,htGoals=0;
    const recent=[];
    for(const item of teamRows){
@@ -6600,7 +6601,7 @@ function ligRadarRender(){
    }
    recent.sort((a,b)=>b.date.localeCompare(a.date));
    const stat=(value,total)=>total?(value/total*100).toFixed(1)+"%":"—";
-   selectedTeamHtml='<div class="panel team-specific-card" style="margin:8px 0 12px"><b style="color:#b5f4cb;font-size:14px">👕 '+liveEsc(chosen.name)+' · TAKIM İSTATİSTİKLERİ</b><p class="small">'+liveEsc(ligRadarCacheCatalog.find(x=>x.key===selectedLeague)?.name||"Seçili lig")+' · '+teamRows.length+' doğrulanmış maç · '+(period==="all"?"Tüm kayıtlı geçmiş":"Son 5 hafta")+'</p><div class="summary" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="summary-item"><span class="summary-number">'+(scored/teamRows.length).toFixed(2)+'</span><span class="summary-label">Attığı gol / maç</span></div><div class="summary-item"><span class="summary-number">'+(conceded/teamRows.length).toFixed(2)+'</span><span class="summary-label">Yediği gol / maç</span></div><div class="summary-item"><span class="summary-number">'+wins+'G · '+draws+'B · '+losses+'M</span><span class="summary-label">Galibiyet · Beraberlik · Mağlubiyet</span></div><div class="summary-item"><span class="summary-number">'+scored+'–'+conceded+'</span><span class="summary-label">Toplam gol</span></div><div class="summary-item"><span class="summary-number">'+stat(btts,teamRows.length)+'</span><span class="summary-label">KG Var çıkan maç</span></div><div class="summary-item"><span class="summary-number">'+stat(o25,teamRows.length)+'</span><span class="summary-label">2.5 Üst çıkan maç</span></div><div class="summary-item"><span class="summary-number">'+stat(clean,teamRows.length)+'</span><span class="summary-label">Gol yemediği maç</span></div><div class="summary-item"><span class="summary-number">'+(htCount? (htGoals/htCount).toFixed(2):"—")+'</span><span class="summary-label">İlk yarı attığı gol / geçerli devre skoru</span></div></div><b style="display:block;margin-top:12px;color:#b5f4cb">Son maçlar</b>'+recent.slice(0,5).map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #40594a"><span class="small">'+liveEsc(x.date)+' · '+liveEsc(x.opponent)+'</span><b>'+x.gf+'–'+x.ga+'</b></div>').join("")+'</div>';
+   selectedTeamHtml='<div class="panel team-specific-card" style="margin:8px 0 12px"><b style="color:#b5f4cb;font-size:14px">👕 '+liveEsc(chosen.name)+' · TAKIM İSTATİSTİKLERİ</b><p class="small">'+liveEsc(ligRadarCacheCatalog.find(x=>x.key===selectedLeague)?.name||"Seçili lig")+' · '+'Son '+teamRows.length+' doğrulanmış maç (tüm kayıtlı geçmişten)'+'</p><div class="summary" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="summary-item"><span class="summary-number">'+(scored/teamRows.length).toFixed(2)+'</span><span class="summary-label">Attığı gol / maç</span></div><div class="summary-item"><span class="summary-number">'+(conceded/teamRows.length).toFixed(2)+'</span><span class="summary-label">Yediği gol / maç</span></div><div class="summary-item"><span class="summary-number">'+wins+'G · '+draws+'B · '+losses+'M</span><span class="summary-label">Galibiyet · Beraberlik · Mağlubiyet</span></div><div class="summary-item"><span class="summary-number">'+scored+'–'+conceded+'</span><span class="summary-label">Toplam gol</span></div><div class="summary-item"><span class="summary-number">'+stat(btts,teamRows.length)+'</span><span class="summary-label">KG Var çıkan maç</span></div><div class="summary-item"><span class="summary-number">'+stat(o25,teamRows.length)+'</span><span class="summary-label">2.5 Üst çıkan maç</span></div><div class="summary-item"><span class="summary-number">'+stat(clean,teamRows.length)+'</span><span class="summary-label">Gol yemediği maç</span></div><div class="summary-item"><span class="summary-number">'+(htCount? (htGoals/htCount).toFixed(2):"—")+'</span><span class="summary-label">İlk yarı attığı gol / geçerli devre skoru</span></div></div><b style="display:block;margin-top:12px;color:#b5f4cb">Son maçlar</b>'+recent.slice(0,5).map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #40594a"><span class="small">'+liveEsc(x.date)+' · '+liveEsc(x.opponent)+'</span><b>'+x.gf+'–'+x.ga+'</b></div>').join("")+'</div>';
   }
  }
  for(const p of radarPriority){

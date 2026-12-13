@@ -1106,7 +1106,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V524';
+const APP_VERSION = 'V525';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1833,7 +1833,8 @@ async function dailyEspnResults(date){
  return finalRows;
 }
 // V523: Son iki günün doğrulanmış ESPN sonuçlarını geçmişe ekle; lig/takım indekslerini otomatik yenile.
-// V524: Seçilen takımın istatistik kartını genel lig istatistiklerinden ayrı, mavi tonla vurgula.
+// V524: Seçilen takımın istatistik kartını genel lig istatistiklerinden ayrı vurgula.
+// V525: ESPN sonuçlarını aynı tarihte maç bulunmasa da doğrulanmış lig kimliğiyle eşleştir.
 let recentHistoryRefreshPromise=null;
 async function refreshRecentHistoryFromESPN(){
  if(recentHistoryRefreshPromise)return recentHistoryRefreshPromise;
@@ -1859,12 +1860,14 @@ async function refreshRecentHistoryFromESPN(){
    try{localStorage.setItem(storageKey,JSON.stringify({checkedAt:successfulDate?Date.now():0,rows:pending.slice(-300)}))}catch(e){}
   }
   const prefixes=Object.keys(DAILY_ESPN_LEAGUES);
-  const leagueByDate=new Map();
+  const leagueByDate=new Map(),leagueByPrefix=new Map();
   for(const m of HISTORY){
    const date=String(m.date||"").slice(0,10),id=String(m.league_id||"").toUpperCase();
-   if(!date||!id)continue;
+   if(!id)continue;
    const prefix=prefixes.find(p=>id===p||id.startsWith(p+"_"));
-   if(prefix&&!leagueByDate.has(date+"|"+prefix))leagueByDate.set(date+"|"+prefix,m);
+   if(!prefix)continue;
+   if(date&&!leagueByDate.has(date+"|"+prefix))leagueByDate.set(date+"|"+prefix,m);
+   if(!leagueByPrefix.has(prefix))leagueByPrefix.set(prefix,m);
   }
   const seen=new Set(HISTORY.map(m=>[String(m.date||"").slice(0,10),String(m.league_id||""),fixtureTeamNorm(m.home),fixtureTeamNorm(m.away)].join("|")));
   const added=[];
@@ -1872,7 +1875,8 @@ async function refreshRecentHistoryFromESPN(){
    if(!row||!num(row.ft_home)||!num(row.ft_away))continue;
    const date=String(row.date||"").slice(0,10),sourceId=String(row.league_id||"").replace(/^ESPN_/i,"").toUpperCase();
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!sourceId||!row.home||!row.away)continue;
-   const canonical=leagueByDate.get(date+"|"+sourceId);
+   // Önce aynı tarih ve lig eşleşmesini kullan; o tarihte arşiv satırı yoksa lig kimliğiyle yedek eşleştir.
+   const canonical=leagueByDate.get(date+"|"+sourceId)||leagueByPrefix.get(sourceId);
    if(!canonical)continue;
    const item={...row,league_id:canonical.league_id,league:canonical.league,source:"ESPN"};
    const key=[date,String(item.league_id||""),fixtureTeamNorm(item.home),fixtureTeamNorm(item.away)].join("|");

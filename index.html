@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V508";
+const APP_VERSION="V509";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6228,64 +6228,84 @@ document.addEventListener("keydown",function(event){if(event.key==="Escape")foot
 
 
 // V508 · Lig Radar: yalnızca doğrulanmış geçmiş maç kayıtlarından lig eğilimleri.
-let ligRadarCatalogReady=false;
-function ligRadarCatalog(){
- const map=new Map();
+// V509 · Lig Radar seçimlerinde tekrar tekrar tüm geçmişi tarama; katalog ve maç gruplarını önbellekle.
+let ligRadarCacheHistory=null,ligRadarCacheCatalog=[],ligRadarCacheRows=[],ligRadarCacheByLeague=new Map(),ligRadarCacheCountries=[];
+function ligRadarBuildCache(){
+ if(ligRadarCacheHistory===HISTORY&&ligRadarCacheRows.length)return;
+ const catalog=new Map(),rows=[],byLeague=new Map(),countries=new Set();
  for(const m of HISTORY){
   if(!num(m.ft_home)||!num(m.ft_away)||isIsraeliLeagueMatch(m))continue;
   const id=String(m.league_id||"").trim(),name=leagueTR(m.league);
   if(!id||!name||name==="Lig adı doğrulanamadı")continue;
   const c=countryInfo(m),key=id+"|"+name;
-  if(!map.has(key))map.set(key,{key,id,name,country:c.name,flag:c.flag});
+  const item={m,country:c.name,leagueKey:key};
+  rows.push(item);countries.add(c.name);
+  if(!catalog.has(key))catalog.set(key,{key,id,name,country:c.name,flag:c.flag});
+  if(!byLeague.has(key))byLeague.set(key,[]);
+  byLeague.get(key).push(item);
  }
- return [...map.values()].sort((a,b)=>a.country.localeCompare(b.country,"tr")||a.name.localeCompare(b.name,"tr"));
+ ligRadarCacheHistory=HISTORY;
+ ligRadarCacheRows=rows;
+ ligRadarCacheCatalog=[...catalog.values()].sort((a,b)=>a.country.localeCompare(b.country,"tr")||a.name.localeCompare(b.name,"tr"));
+ ligRadarCacheByLeague=byLeague;
+ ligRadarCacheCountries=[...countries].sort((a,b)=>a.localeCompare(b,"tr"));
 }
+function ligRadarCatalog(){ligRadarBuildCache();return ligRadarCacheCatalog}
 function ligRadarCountryChange(){
  const country=$("ligRadarCountry")?.value||"",league=$("ligRadarLeague");
  if(!league)return;
- const catalog=ligRadarCatalog().filter(x=>!country||x.country===country);
- league.innerHTML='<option value="">Tüm ligler</option>'+catalog.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
+ const available=ligRadarCatalog().filter(x=>!country||x.country===country);
+ league.innerHTML='<option value="">Tüm ligler</option>'+available.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
  ligRadarRender();
 }
 function ligRadarRender(){
  const status=$("ligRadarStatus"),stats=$("ligRadarStats"),details=$("ligRadarDetails");
  if(!status||!stats||!details)return;
  if(!footballIndexesReady){status.textContent="Gerçek maç geçmişi hazırlanıyor...";stats.innerHTML="";details.innerHTML='<div class="panel">Veriler hazır olduğunda lig istatistikleri gösterilecek.</div>';return}
- const catalog=ligRadarCatalog(),country=$("ligRadarCountry"),league=$("ligRadarLeague");
- const countriesList=[...new Set(catalog.map(x=>x.country))].sort((a,b)=>a.localeCompare(b,"tr"));
- const previousCountry=country?.value||"";
- if(country){
-  country.innerHTML='<option value="">🌍 Tüm ülkeler</option>'+countriesList.map(x=>'<option value="'+liveEsc(x)+'">'+liveEsc(x)+'</option>').join("");
-  if(countriesList.includes(previousCountry))country.value=previousCountry;
+ ligRadarBuildCache();
+ const country=$("ligRadarCountry"),league=$("ligRadarLeague");
+ const previousCountry=country?.value||"",previousLeague=league?.value||"";
+ if(country&&!country.dataset.ready){
+  country.innerHTML='<option value="">🌍 Tüm ülkeler</option>'+ligRadarCacheCountries.map(x=>'<option value="'+liveEsc(x)+'">'+liveEsc(x)+'</option>').join("");
+  if(ligRadarCacheCountries.includes(previousCountry))country.value=previousCountry;
+  country.dataset.ready="1";
  }
- const available=catalog.filter(x=>!country?.value||x.country===country.value);
- const oldLeague=league?.value||"";
- if(league){
+ const available=ligRadarCacheCatalog.filter(x=>!country?.value||x.country===country.value);
+ if(league&&!league.dataset.country){
   league.innerHTML='<option value="">Tüm ligler</option>'+available.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
-  if(available.some(x=>x.key===oldLeague))league.value=oldLeague;
+  if(available.some(x=>x.key===previousLeague))league.value=previousLeague;
+  league.dataset.country=country?.value||"";
  }
- let rows=HISTORY.filter(m=>num(m.ft_home)&&num(m.ft_away)&&!isIsraeliLeagueMatch(m));
- const selectedCountry=country?.value||"",selectedLeague=league?.value||"",period=$("ligRadarPeriod")?.value||"35";
- if(selectedCountry)rows=rows.filter(m=>countryInfo(m).name===selectedCountry);
- if(selectedLeague)rows=rows.filter(m=>String(m.league_id||"").trim()+"|"+leagueTR(m.league)===selectedLeague);
- let latest=rows.reduce((v,m)=>String(m.date||"")>v?String(m.date||""):v,"");
+ let selectedLeague=league?.value||"";
+ if(league&&league.dataset.country!==(country?.value||"")){
+  const old=selectedLeague;
+  league.innerHTML='<option value="">Tüm ligler</option>'+available.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
+  if(available.some(x=>x.key===old))league.value=old;
+  league.dataset.country=country?.value||"";
+  selectedLeague=league.value;
+ }
+ const selectedCountry=country?.value||"",period=$("ligRadarPeriod")?.value||"35";
+ let source=selectedLeague?(ligRadarCacheByLeague.get(selectedLeague)||[]):ligRadarCacheRows;
+ let rows=selectedCountry?source.filter(x=>x.country===selectedCountry):source;
+ let latest="";
+ for(const item of rows){const d=String(item.m.date||"");if(d>latest)latest=d}
  if(period!=="all"&&latest){
   const cutoff=new Date(latest+"T12:00:00");cutoff.setDate(cutoff.getDate()-Number(period));
   const key=cutoff.getFullYear()+"-"+String(cutoff.getMonth()+1).padStart(2,"0")+"-"+String(cutoff.getDate()).padStart(2,"0");
-  rows=rows.filter(m=>String(m.date||"")>=key);
+  rows=rows.filter(x=>String(x.m.date||"")>=key);
  }
  const n=rows.length;
  if(!n){status.textContent="Seçilen ülke/lig ve dönemde doğrulanmış maç kaydı bulunamadı.";stats.innerHTML="";details.innerHTML='<div class="panel">Bu seçim için gösterilecek yeterli geçmiş veri yok. Dönemi veya ligi değiştirebilirsin.</div>';return}
  let goals=0,btts=0,o25=0,o35=0,home=0,draw=0,away=0,homeGoals=0,awayGoals=0;
- for(const m of rows){const h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;goals+=total;homeGoals+=h;awayGoals+=a;if(h>0&&a>0)btts++;if(total>=3)o25++;if(total>=4)o35++;if(h>a)home++;else if(h===a)draw++;else away++}
+ for(const item of rows){const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;goals+=total;homeGoals+=h;awayGoals+=a;if(h>0&&a>0)btts++;if(total>=3)o25++;if(total>=4)o35++;if(h>a)home++;else if(h===a)draw++;else away++}
  const rate=v=>(v/n*100).toFixed(1)+"%",average=(goals/n).toFixed(2);
- status.textContent=(selectedLeague?available.find(x=>x.key===selectedLeague)?.flag+" "+available.find(x=>x.key===selectedLeague)?.name:selectedCountry||"Tüm ülkeler ve ligler")+" · "+n+" doğrulanmış maç · "+(period==="all"?"Tüm kayıtlı geçmiş":"Son 5 hafta (verideki en güncel maç: "+latest+")");
+ const selectedName=selectedLeague?ligRadarCacheCatalog.find(x=>x.key===selectedLeague):null;
+ status.textContent=(selectedName?selectedName.flag+" "+selectedName.name:selectedCountry||"Tüm ülkeler ve ligler")+" · "+n+" doğrulanmış maç · "+(period==="all"?"Tüm kayıtlı geçmiş":"Son 5 hafta (verideki en güncel maç: "+latest+")");
  const cards=[["⚽",average,"Maç başı gol"],["🤝",rate(btts),"KG Var"],["2.5",rate(o25),"2.5 Üst"],["3.5",rate(o35),"3.5 Üst"]];
  stats.innerHTML=cards.map(x=>'<div class="summary-item" style="border-color:#315b4a;background:#17231f"><span class="summary-number" style="color:#75e6a8">'+x[1]+'</span><span class="summary-label">'+x[2]+'</span></div>').join("");
  const bars=[["Ev sahibi galibiyeti",home],["Beraberlik",draw],["Deplasman galibiyeti",away],["Ev sahibi gol ortalaması",(homeGoals/n).toFixed(2)],["Deplasman gol ortalaması",(awayGoals/n).toFixed(2)]];
  details.innerHTML='<div class="panel" style="border-left-color:#39d98a"><b>📈 Maç sonuçlarının dağılımı</b>'+bars.slice(0,3).map(x=>'<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>'+x[0]+'</span><b>'+rate(x[1])+'</b></div><div style="height:7px;background:#343b3a;border-radius:8px;overflow:hidden;margin-top:5px"><div style="height:100%;width:'+rate(x[1])+';background:#39d98a;border-radius:8px"></div></div></div>').join("")+'<div class="small" style="margin-top:14px">Ev sahibi gol ort.: <b>'+bars[3][1]+'</b> · Deplasman gol ort.: <b>'+bars[4][1]+'</b></div></div><div class="panel small">Örneklem: '+n+' maç. Yüzdeler bu geçmiş maç grubunun gerçekleşmiş oranlarıdır; geleceğe dönük olasılık değildir.</div>';
 }
-
 </script>
 
 

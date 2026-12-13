@@ -1105,7 +1105,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V520';
+const APP_VERSION = 'V522';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1213,7 +1213,7 @@ function countryInfo(m){
 }
 function leagueTR(s){
  const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A","Premier League":"Premier Lig","English Premier League":"İngiltere Premier Lig","Spanish La Liga":"İspanya La Liga","Italian Serie A":"İtalya Serie A","German Bundesliga":"Almanya Bundesliga","French Ligue 1":"Fransa Ligue 1","Turkish Cup":"Türkiye Kupası","FA Cup":"İngiltere Federasyon Kupası","EFL Cup":"İngiltere Lig Kupası","Copa del Rey":"İspanya Kral Kupası","DFB Pokal":"Almanya Kupası","Coppa Italia":"İtalya Kupası","Coupe de France":"Fransa Kupası","UEFA Champions League":"UEFA Şampiyonlar Ligi","UEFA Europa League":"UEFA Avrupa Ligi","UEFA Conference League":"UEFA Konferans Ligi"};
- const raw=String(s||"").trim(),countryOnly=new Set(["japan","norway","colombia","bolivia","united-states","united_states","united states"]);
+ const raw=String(s||"").trim(),countryOnly=new Set(["japan","norway","colombia","bolivia","united-states","united_states","united states","turkey","türkiye"]); // V522: ülke adı ligmiş gibi listelenmesin.
  if(countryOnly.has(raw.toLowerCase()))return "Lig adı doğrulanamadı";
  return map[raw]||raw||"Diğer";
 }

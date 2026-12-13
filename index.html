@@ -1102,7 +1102,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION="V512";
+const APP_VERSION="V513";
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6377,7 +6377,24 @@ function ligRadarRender(){
  }
  powerHtml+='<div class="small" style="margin-top:8px;color:#aab8b1">Çubuklar liglerin gerçekleşmiş istatistik oranlarını gösterir; gelecek maç tahmini değildir.</div></div>';
  html+=powerHtml;
- html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
+ // V513 · Geçmiş piyasa gerçekleşme oranları; her piyasa kendi doğrulanmış örneklemini kullanır.
+ let marketStats={btts:{label:"KG Var",yes:0,total:0},ht05:{label:"İY 0.5 Üst",yes:0,total:0},ht15:{label:"İY 1.5 Üst",yes:0,total:0},ft15:{label:"1.5 Üst",yes:0,total:n},ft25:{label:"2.5 Üst",yes:0,total:n},ft35:{label:"3.5 Üst",yes:0,total:n},ft45:{label:"4.5 Üst",yes:0,total:n}};
+ for(const item of rows){
+  const m=item.m,h=Number(m.ft_home),a=Number(m.ft_away),total=h+a;
+  if(h>0&&a>0)marketStats.btts.yes++;
+  if(total>=2)marketStats.ft15.yes++;
+  if(total>=3)marketStats.ft25.yes++;
+  if(total>=4)marketStats.ft35.yes++;
+  if(total>=5)marketStats.ft45.yes++;
+  const hh=m.ht_home,ha=m.ht_away;
+  const validHT=hh!==null&&hh!==undefined&&hh!==""&&ha!==null&&ha!==undefined&&ha!==""&&Number.isFinite(Number(hh))&&Number.isFinite(Number(ha))&&Number(h)>=Number(hh)&&Number(a)>=Number(ha);
+  if(validHT){const ht=Number(hh)+Number(ha);marketStats.ht05.total++;marketStats.ht15.total++;if(ht>=1)marketStats.ht05.yes++;if(ht>=2)marketStats.ht15.yes++;}
+ }
+ marketStats.btts.total=n;
+ const marketList=Object.values(marketStats).filter(x=>x.total>0);
+ const marketHtml='<div class="panel" style="border:1px solid #3b5268;background:linear-gradient(145deg,#17232d,#202b36)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px;color:#a9d8ff">🎯 GEÇMİŞ PİYASA İSTATİSTİKLERİ</b><span class="small">'+n+' maçlık seçili örneklem</span></div><p class="small" style="margin:6px 0 12px">Bu lig/ülke ve dönem içinde piyasaların geçmiş maçlarda gerçekleşme sıklığı. Devre piyasaları yalnızca devre skoru doğrulanmış maçları kullanır.</p>'+marketList.map(x=>{const pct=x.yes/x.total*100;return '<div style="margin:13px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px"><b>'+x.label+'</b><span><b style="color:#a9d8ff;font-size:15px">'+pct.toFixed(1)+'%</b> <span class="small">'+x.yes+'/'+x.total+'</span></span></div><div style="height:11px;background:#34404a;border-radius:20px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct.toFixed(1)+'%;background:linear-gradient(90deg,#398bdb,#63d8e8);border-radius:20px"></div></div></div>'}).join('')+'<div class="small" style="margin-top:10px;color:#b8c6d2">Oranlar yalnızca gerçekleşmiş sonuçlardan hesaplanır; tahmin, kesinlik veya bahis önerisi değildir. İY piyasalarında kullanılan maç sayısı ayrıca belirtilir.</div></div>';
+ html+=marketHtml;
+ html+='<div class="panel small">Genel örneklem: '+n+' doğrulanmış maç. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir. Devre analizi yalnızca geçerli devre skoru bulunan '+halfCount+' maçı kullanır. Yüzdeler geçmişte gerçekleşen oranlardır; gelecek maç tahmini veya bahis önerisi değildir.</div>';
  details.innerHTML=html;
 }
 </script>

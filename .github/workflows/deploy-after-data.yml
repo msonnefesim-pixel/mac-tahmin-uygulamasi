@@ -60,7 +60,6 @@ jobs:
 
       - name: Geçmiş Model Testi merkezi raporunu üret
         id: period_report
-        continue-on-error: true
         run: node scripts/build-period-analysis.mjs
 
       - name: Merkezi raporu depoya kaydet

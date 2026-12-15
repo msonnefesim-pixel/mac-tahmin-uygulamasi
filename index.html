@@ -4756,7 +4756,7 @@ async function testleriHesapla(force=false){
   const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
   for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
  }
- const cacheFingerprint="v576-clean-training-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV2";
+ const cacheFingerprint="v577-fallback-coverage-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV3";
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -4778,9 +4778,9 @@ async function testleriHesapla(force=false){
  const holdoutStart=Math.floor(allRows.length*.75),holdoutRows=allRows.slice(holdoutStart),calibrationRows=allRows.slice(Math.floor(allRows.length*.50),holdoutStart);
  const stats=new Map(),names=["2,5 Üst","3,5 Üst","4,5 Üst","6+ Gol","İY 1,5 Üst","İY KG Var","2. Yarı KG Var"];
  names.forEach(n=>stats.set(n,[]));
- const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0},adaptive:{brier:0,correct:0,n:0}};
- let i=0,eligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null,calibrationSampleCount=0,calibrationCached=false;
-  const calibrationCacheKey="yapaycinPeriodCalibrationV2";
+ const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0},adaptive:{brier:0,correct:0,n:0},fallback:{brier:0,correct:0,n:0}};
+ let i=0,eligible=0,fallbackEligible=0,marketEligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null,calibrationSampleCount=0,calibrationCached=false;
+  const calibrationCacheKey="yapaycinPeriodCalibrationV3";
   try{const savedCalibration=JSON.parse(localStorage.getItem(calibrationCacheKey)||"null");if(savedCalibration&&savedCalibration.fingerprint===cacheFingerprint&&savedCalibration.completed===true){calibrationIndex=calibrationRows.length;calibrationSampleCount=Number(savedCalibration.count)||0;adaptiveWeights=savedCalibration.weights||null;calibrationCached=true}}catch(e){}
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
@@ -4816,25 +4816,41 @@ async function testleriHesapla(force=false){
   for(;i<end;i++){
    const m=holdoutRows[i];let t;
    try{t=predictFootball(m)}catch(_){excluded++;continue}
-   if(!t?.baseProbabilities||!t?.recentProbabilities||!t?.ensembleProbabilities){excluded++;continue}
+   if(!t){excluded++;continue}
+   const results=testResult(m,t);
+   if(results&&results.some(x=>Number.isFinite(x[1]))){
+    marketEligible++;
+    results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
+   }
+   if(t.fallbackModel){
+    fallbackEligible++;
+    const p={one:t.one,draw:t.draw,two:t.two},actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
+    if([p.one,p.draw,p.two].every(Number.isFinite)){
+     const score=(p.one-(actual==="one"?1:0))**2+(p.draw-(actual==="draw"?1:0))**2+(p.two-(actual==="two"?1:0))**2;
+     const correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;
+     modelScores.fallback.brier+=score;modelScores.fallback.n++;modelScores.fallback.correct+=correct;
+    }
+    continue;
+   }
+   if(!t.baseProbabilities||!t.recentProbabilities||!t.ensembleProbabilities){excluded++;continue}
    eligible++;
    const leagueKey=leagueKeyOf(m);
    if(!leagueStats.has(leagueKey))leagueStats.set(leagueKey,{label:leagueView(m),n:0,leagueId:String(m.league_id||""),league:String(m.league||""),country:String(m.country||""),countryName:String(m.country_name||""),countryCode:String(m.country_code||m.countryCode||""),area:String(m.area||""),region:String(m.region||""),nation:String(m.nation||m.nation_name||""),base:{brier:0,correct:0},recent:{brier:0,correct:0},ensemble:{brier:0,correct:0}});
    const leagueStat=leagueStats.get(leagueKey);
-   const results=testResult(m,t);if(!results)continue;
+   if(!results)continue;
    leagueStat.n++;
-   results.forEach(x=>{if(x[1]!==null&&x[1]!==undefined&&Number.isFinite(x[1]))stats.get(x[0]).push({p:x[1],ok:x[2]})});
    const actual=Number(m.ft_home)>Number(m.ft_away)?"one":Number(m.ft_home)<Number(m.ft_away)?"two":"draw";
    ["base","recent","ensemble"].forEach(k=>{const p=t[k==="base"?"baseProbabilities":k==="recent"?"recentProbabilities":"ensembleProbabilities"],score=Math.pow(p.one-(actual==="one"?1:0),2)+Math.pow(p.draw-(actual==="draw"?1:0),2)+Math.pow(p.two-(actual==="two"?1:0),2),correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores[k].brier+=score;modelScores[k].n++;modelScores[k].correct+=correct;leagueStat[k].brier+=score;leagueStat[k].correct+=correct});
    if(adaptiveWeights&&t.blendedProbabilities){const w=[adaptiveWeights.blended,adaptiveWeights.base,adaptiveWeights.recent],models=[t.blendedProbabilities,t.baseProbabilities,t.recentProbabilities],p={one:0,draw:0,two:0};models.forEach((x,k)=>{p.one+=x.one*w[k];p.draw+=x.draw*w[k];p.two+=x.two*w[k]});const score=(p.one-(actual==="one"?1:0))**2+(p.draw-(actual==="draw"?1:0))**2+(p.two-(actual==="two"?1:0))**2,correct=["one","draw","two"].sort((a,b)=>p[b]-p[a])[0]===actual?1:0;modelScores.adaptive.brier+=score;modelScores.adaptive.n++;modelScores.adaptive.correct+=correct}
   }
   $("analizDurum").textContent="Kör test: "+i+" / "+holdoutRows.length+" maç · Kalibrasyon: "+calibrationSampleCount+" uygun maç"+(calibrationCached?" (önceden hesaplandı)":"");
   if(i<holdoutRows.length){setTimeout(batch,0);return}
-  if(!eligible){HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
+  if(!eligible&&!fallbackEligible){HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();$("analizDurum").textContent="Tahmin üretilebilen maç bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Mevcut birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   if(adaptiveWeights){const x=modelScores.adaptive;html+="<tr><td>Bağımsız ayarlı model</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
-  html+="</table><small>Veri denetimi: "+allRows.length+" tekil ve geçerli maç kullanıldı; "+historyAudit.invalid+" hatalı kayıt, "+historyAudit.duplicate+" yinelenen kayıt ("+historyAudit.conflicting+" çelişkili tekrar grubu) dışarıda bırakıldı. Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
+  if(fallbackEligible){const x=modelScores.fallback;html+="<tr><td>Yedek Poisson (sınırlı geçmiş)</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
+  html+="</table><small>Veri denetimi: "+allRows.length+" tekil ve geçerli maç kullanıldı; "+historyAudit.invalid+" hatalı kayıt, "+historyAudit.duplicate+" yinelenen kayıt ("+historyAudit.conflicting+" çelişkili tekrar grubu) dışarıda bırakıldı. Kör test kapsamı: ana model "+eligible+" maç, yedek model "+fallbackEligible+" maç, tahmin üretilemeyen "+excluded+" maç; gol marketleri "+marketEligible+" maçtan değerlendirildi. Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
   const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
   html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
   reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
@@ -4852,7 +4868,7 @@ async function testleriHesapla(force=false){
    const meanP=arr.reduce((sum,x)=>sum+x.p,0)/arr.length,hitRate=arr.filter(x=>x.ok).length/arr.length,brier=arr.reduce((sum,x)=>sum+(x.p-(x.ok?1:0))**2,0)/arr.length;
    html+=`<tr><td>${name}</td><td>${arr.length}</td><td>${(meanP*100).toFixed(1)}%</td><td>${(hitRate*100).toFixed(1)}%</td><td>${brier.toFixed(3)}</td><td>${(Math.abs(meanP-hitRate)*100).toFixed(1)} puan</td></tr>`;
   });
-  html+="</table><small>Brier skoru 0'a yaklaştıkça olasılık tahmini iyileşir. Fark, tahmin edilen ortalama olasılıkla gerçek gerçekleşme oranı arasındadır. Bu ölçüm bahis getirisi veya kâr garantisi değildir.</small></div><h3>Geçmiş başarı eşikleri</h3>";
+  html+="</table><small>Brier skoru sıfıra yaklaştıkça olasılık tahmini iyileşir. Fark, tahmin edilen ortalama olasılıkla gerçek gerçekleşme oranı arasındadır. Market örneklemi ana ve yedek motor tahminlerini kapsar. Bu ölçüm bahis getirisi veya kâr garantisi değildir.</small></div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;

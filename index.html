@@ -1107,7 +1107,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V539';
+const APP_VERSION = 'V540';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5442,7 +5442,7 @@ async function detectiveFetchSportScoreResults(date){
     const state=String(m.status||m.state||m.match_status||"").toLowerCase().replace(/[ _]+/g,"-");
     if(!home||!away||hs===null||hs===undefined||as===null||as===undefined||String(hs).trim()===""||String(as).trim()===""||!Number.isFinite(Number(hs))||!Number.isFinite(Number(as)))return null;
     if(state&&!["finished","ft","full-time","completed","complete","ended"].includes(state))return null;
-    const rawDate=m.time||m.date||m.kickoff||m.start_time||date;
+    const rawDate=m.date||m.kickoff||m.start_time||m.time||date;
     const matchDate=String(rawDate).slice(0,10);
     if(matchDate!==date)return null;
     const competition=typeof m.competition==="string"?m.competition:(m.competition?.name||m.league||"");

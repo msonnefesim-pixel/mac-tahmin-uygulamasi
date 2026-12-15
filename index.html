@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V542';
+const APP_VERSION = 'V543';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5379,8 +5379,11 @@ function detectiveArchiveBuildResultIndexes(){
  const exact=new Map(),teams=new Map(),byDate=new Map();
  // Günlük geçmiş ekranı için yalnızca bugünün ve tarih eşleşmesine yardımcı komşu günlerin skorlarını indeksle.
  const relevantDates=[day,dateAdd(day,-1),dateAdd(day,1)];
- for(const dateKey of relevantDates)for(const m of historyDateIndex.get(dateKey)||[]){
+ // Tarih indeksinin anahtar biçimine bağımlı kalma; HISTORY içindeki tarih alanını
+ // YYYY-MM-DD olarak normalize ederek bugünün ve komşu günlerin gerçek skorlarını al.
+ for(const m of HISTORY||[]){
   const date=String(m.date||"").slice(0,10);
+  if(!relevantDates.includes(date))continue;
   if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
   exact.set(fixtureHistoryKey(m,date),m);
   const key=detectiveResultTeamKey(m,date);teams.set(key,m);
@@ -5572,7 +5575,7 @@ async function detectiveArchiveRefresh(){
   detectiveArchiveLastRefresh=Date.now();
   detectiveArchiveRender();
   // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
-  const archived=(historyDateIndex.get(today())||[]).filter(m=>m&&num(m.ft_home)&&num(m.ft_away)&&m.home&&m.away).length;
+  const archived=(detectiveArchiveDateIndex.get(today())||[]).filter(m=>m&&num(m.ft_home)&&num(m.ft_away)&&m.home&&m.away).length;
   if(status)status.textContent="Bugünün maçları kontrol edildi · Ana arşivde "+archived+" doğrulanmış skor, dış kaynakta "+Math.floor(found/2)+" sonuç kaydı bulundu.";
  }catch(error){
   console.warn("Dedektif sonuç güncelleme:",error);
@@ -5642,7 +5645,7 @@ function detectiveArchiveRender(resetCount=true){
  status.textContent="Bugün başlayan maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
  if(!rows.length){area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
- const todayHistoryCandidates=[...(historyDateIndex.get(todayKey)||[]),...(historyDateIndex.get(dateAdd(todayKey,-1))||[]),...(historyDateIndex.get(dateAdd(todayKey,1))||[])];
+ const todayHistoryCandidates=[...(detectiveArchiveDateIndex.get(todayKey)||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,-1))||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,1))||[])];
  area.innerHTML=visible.map(x=>{
   // Önce lig+tarih+takım tam eşleşmesini kullan. Kaynaklar takım adını farklı
   // yazdıysa, tekil ve yakın tarihli doğrulanmış eşleşmeyi kontrollü biçimde ara.

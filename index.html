@@ -686,6 +686,49 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #halfBothBolumu .coupon-no-odds,#couponCards .coupon-no-odds{color:#b9c9bf;font-size:10px;font-weight:400;line-height:1.5}
 #halfBothBolumu .coupon-card-body>p,#couponCards .coupon-card-body>p{padding:10px;background:#1b241e;border:1px dashed #53675a;border-radius:8px;color:#c5d1c9;font-size:12px;line-height:1.5}
 .team-specific-card{background:linear-gradient(145deg,#10283d,#17364b)!important;border:1px solid #3284b5!important;border-left:5px solid #45c5ff!important;box-shadow:0 5px 18px rgba(0,110,170,.18)!important}.team-specific-card>b:first-child{color:#8edfff!important}.team-specific-card .summary-item{background:#102638!important;border:1px solid #286184!important}.team-specific-card .summary-number{color:#75d8ff!important}.team-specific-card .summary-label{color:#c5dce8!important}.team-specific-card>div[style*="border-top"]{border-top-color:#315b75!important}.team-specific-card>p.small{color:#b8d5e5!important}
+
+/* V571 · Ana ekranı sadeleştir, maçları yukarı taşı */
+body{padding:6px}
+.brand-banner{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:46px;margin:0 0 4px;padding:5px 9px}
+.brand-topline,.brand-tagline{display:none!important}
+.brand-wordmark{font-size:19px;gap:5px;letter-spacing:.3px}
+.brand-logo{width:28px;height:28px;flex-basis:28px}
+.brand-analysis{margin:0 0 0 auto;padding-right:2px;font-size:9px;letter-spacing:2px;text-indent:0;white-space:nowrap}
+.brand-clock{position:absolute;top:3px;right:7px;font-size:8px!important;opacity:.72}
+#appVersion{position:absolute;right:7px;bottom:3px;margin:0!important;font-size:8px!important;letter-spacing:.4px!important;opacity:.8}
+.analysis-menu-row{margin:0 0 3px}
+.analysis-menu-trigger{min-height:32px!important;margin:0!important;padding:6px 10px!important;font-size:11px!important}
+.tabbar{display:flex!important;flex-wrap:nowrap!important;gap:5px!important;margin:3px 0 6px!important;padding:0 0 3px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.tab-button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;min-height:36px!important;margin:0!important;padding:7px 10px!important;font-size:11px!important;white-space:nowrap}
+.tab-button .tab-icon{margin-right:4px}
+#sectionGuide{margin:3px 0 5px!important}
+#sectionGuide>summary{padding:6px 9px!important;font-size:10px!important}
+.home-welcome{display:none!important}
+#dataHealthStatus{margin:3px 0 6px!important;padding:5px 8px!important;font-size:10px!important;line-height:1.3!important;border-radius:8px!important}
+.home-refresh-actions{gap:5px!important;margin:0 0 6px!important}
+.home-refresh-actions .status-refresh,.home-refresh-actions .home-odds-refresh{min-height:31px!important;padding:6px 5px!important;font-size:10px!important}
+.home-section-heading{margin:2px 1px 5px!important}
+.home-section-heading h2.home-section-title{font-size:16px!important;margin:1px 0 0!important}
+.home-section-heading .home-eyebrow{font-size:7px!important}
+.quick-guide{margin:0 0 5px!important}
+.quick-guide summary{padding:6px 9px!important;font-size:10px!important}
+.match-filter-accordion{margin:0 0 7px;border:1px solid #4a4130;border-radius:9px;background:linear-gradient(145deg,#211f1c,#171717);overflow:hidden}
+.match-filter-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:8px 10px;color:#f5d45b;font-size:12px;font-weight:900;cursor:pointer}
+.match-filter-accordion>summary::-webkit-details-marker{display:none}
+.match-filter-accordion>summary:after{content:"＋";font-size:14px;color:#f5c400}
+.match-filter-accordion[open]>summary:after{content:"−"}
+.match-filter-accordion>summary small{margin-left:auto;color:#aaa;font-size:9px;font-weight:500}
+.match-filter-accordion #matchFilters{margin:0!important;padding:5px!important;border:0!important;border-top:1px solid #39332a!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.match-filter-accordion .filter-fold{margin:0 0 4px!important}
+.football-view-tabs{margin:5px 0 7px!important;gap:5px!important}
+@media(max-width:380px){
+ body{padding:5px}
+ .brand-wordmark{font-size:17px}
+ .brand-logo{width:26px;height:26px;flex-basis:26px}
+ .tab-button{padding:7px 9px!important;font-size:10px!important}
+ .home-refresh-actions{grid-template-columns:1fr 1fr!important}
+}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -765,6 +808,8 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
   <span class="home-heading-icon">⌕</span>
  </div>
  <details class="quick-guide"><summary>👋 İlk kez mi kullanıyorsun? Kısa kullanım rehberi</summary><ol><li><b>Tarih:</b> Bir veya birkaç gün seç; maçlar otomatik listelenir.</li><li><b>Ligler:</b> İstediğin ülke veya ligi seçebilir, istemediklerini gizleyebilirsin.</li><li><b>Tahmin türü:</b> Görmek istediğin analizleri filtrele.</li></ol><p>Yüzdeler tahmini olasılıklardır; kesin sonuç veya kazanç garantisi değildir.</p></details>
+ <details class="match-filter-accordion">
+  <summary>⚙️ Filtreler <small>Tarih · Lig · Tahmin türü</small></summary>
  <div id="matchFilters" class="filter-panel">
   <details class="filter-fold football-calendar-fold">
    <summary id="footballCalendarSummary">📅 Maç tarihlerini seç · 1 gün</summary>
@@ -812,6 +857,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    </div>
   </details>
  </div>
+ </details>
  <div class="football-view-tabs" role="tablist" aria-label="Maç analiz görünümü"><button type="button" id="footballReliableTab" class="football-view-tab active" aria-selected="true" onclick="footballSwitchView('reliable')">⭐ En Güvenilir Tahminler</button><button type="button" id="footballAllTab" class="football-view-tab" aria-selected="false" onclick="footballSwitchView('all')">📊 Tüm Maç Analizleri</button></div>
   <div id="footballReliablePanel" class="football-reliable-panel"><div class="football-reliable-head"><strong>Ön elemeden geçen tahminler</strong><small id="reliableCount">Analizler hazırlanıyor…</small></div><p class="football-reliable-note">Yalnızca veri kalitesi ve model uyumu belirlenen eşikleri geçen maçlar gösterilir. Yeterli aday yoksa liste boş kalabilir.</p><div id="featuredMatches" class="featured-list"></div></div>
   <div id="footballAllPanel" class="hidden"><div id="macOzet" class="summary"></div><div id="maclar">Maçlar hazırlanıyor...</div></div>
@@ -1105,7 +1151,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V570';
+const APP_VERSION = 'V571';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

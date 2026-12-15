@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V558';
+const APP_VERSION = 'V559';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6870,7 +6870,16 @@ function ligRadarRender(){
  // Takım listesi yalnızca seçili lig ve seçili tarih aralığındaki doğrulanmış kayıtlardan oluşur.
  const teamSelect=$("ligRadarTeam");
  const selectedTeamKey=teamSelect?.value||"";
- const selectedLeagueTeams=[...(radarLeagueStats.get(selectedLeague)?.entries()||[])].filter(([,t])=>t.matches>=1).sort((a,b)=>a[1].name.localeCompare(b[1].name,"tr"));
+ // V559: Takım kataloğunu son 5 hafta filtresinden bağımsız, seçili ligin tüm doğrulanmış geçmişinden oluştur.
+ const radarAllLeagueTeams=new Map();
+ for(const item of (ligRadarCacheByLeague.get(selectedLeague)||[])){
+  const m=item.m;
+  const homeName=String(m.home||m.home_team||m.home_name||"").trim();
+  const awayName=String(m.away||m.away_team||m.away_name||"").trim();
+  if(homeName){const key=teamNameKey(homeName);if(key&&!radarAllLeagueTeams.has(key))radarAllLeagueTeams.set(key,{name:homeName});}
+  if(awayName){const key=teamNameKey(awayName);if(key&&!radarAllLeagueTeams.has(key))radarAllLeagueTeams.set(key,{name:awayName});}
+ }
+ const selectedLeagueTeams=[...radarAllLeagueTeams.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,"tr"));
  if(teamSelect){
   teamSelect.innerHTML='<option value="">Takım seçerek ayrıntılı istatistik gör</option>'+selectedLeagueTeams.map(([key,t])=>'<option value="'+liveEsc(key)+'">'+liveEsc(t.name)+'</option>').join("");
   teamSelect.disabled=!selectedLeague||!selectedLeagueTeams.length;
@@ -6880,7 +6889,7 @@ function ligRadarRender(){
  let teamRadarHtml='<div class="panel" style="border:1px solid #38634c;background:linear-gradient(145deg,#172a20,#202d2b)"><b style="color:#a7f1c3">🧭 TAKIM RADAR · LİG BAZLI</b><p class="small">Liglerdeki hücum ve savunma sıralamaları. Takımına özel ayrıntı yukarıda gösterilir.</p>';
  let radarLeagueCount=0;
  if(teamSelect?.value&&selectedLeague){
-  const chosen=radarLeagueStats.get(selectedLeague)?.get(teamSelect.value);
+  const chosen=radarAllLeagueTeams.get(teamSelect.value);
   if(chosen){
    const teamKey=teamSelect.value;
    // V528: Takım kartı, 5 haftalık lig filtresinden bağımsız olarak son 5 tamamlanmış maçını gösterir.
@@ -6916,7 +6925,7 @@ function ligRadarRender(){
    radarLeagueCount++;
    const attack=[...teams].sort((a,b)=>b.scored/b.matches-a.scored/a.matches||b.matches-a.matches).slice(0,5);
    const defense=[...teams].sort((a,b)=>a.conceded/a.matches-b.conceded/b.matches||b.matches-a.matches).slice(0,5);
-   const teamLine=(t,i,metric)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #34413a"><div style="min-width:0"><b>'+(i+1)+'. '+liveEsc(t.name)+'</b><div class="small">'+t.matches+' maç · '+t.wins+'G '+t.draws+'B '+t.losses+'M</div></div><b style="color:#9af0bd;white-space:nowrap">'+(metric(t)).toFixed(2)+' <span class="small">gol/maç</span></b></div>';
+   const teamLine=(t,i,metric)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #34413a"><div style="min-width:0"><b>'+(i+1)+'. '+liveEsc(t.name)+'</b><div class="small">'+t.wins+'G '+t.draws+'B '+t.losses+'M</div></div><b style="color:#9af0bd;white-space:nowrap">'+(metric(t)).toFixed(2)+' <span class="small">gol/maç</span></b></div>';
    teamRadarHtml+='<div style="padding:12px 0;border-top:1px solid #4a6556"><b style="color:#e6fff0">'+liveEsc(p.flag+" "+info.name)+'</b><div class="summary" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px"><div><b style="color:#a7f1c3;font-size:12px">⚽ En üretken hücum</b>'+attack.map((t,i)=>teamLine(t,i,x=>x.scored/x.matches)).join("")+'</div><div><b style="color:#a7f1c3;font-size:12px">🛡️ En sağlam savunma</b>'+defense.map((t,i)=>teamLine(t,i,x=>x.conceded/x.matches)).join("")+'</div></div></div>';
   }
  }

@@ -230,6 +230,9 @@ jobs:
           archive_history_seen = set()
           for row in archive.itertuples(index=False):
               hn, an = row.home_norm, row.away_norm
+              # Eksik takim adli tarihsel satirlar forma ve H2H verisine girmesin.
+              if not hn or not an:
+                  continue
               key = "|".join(sorted((hn, an)))
               try:
                   match_date = str(row.date)[:10]
@@ -324,6 +327,70 @@ jobs:
           print("Gecmis mac sayisi:", len(history))
           print("Karsilikli mac eslesme sayisi:", len(h2h_by_pair))
           print("Veri dosyasi hazirlandi.")
+          PY
+
+      - name: Uretilen mac verisini dogrula
+        run: |
+          python3 - <<'PY'
+          import json
+          from datetime import datetime
+          from pathlib import Path
+
+          path = Path("data.json")
+          if not path.is_file() or path.stat().st_size == 0:
+              raise SystemExit("HATA: data.json yok veya bos.")
+
+          with path.open(encoding="utf-8") as f:
+              data = json.load(f)
+
+          fixtures = data.get("fixtures")
+          history = data.get("history")
+          h2h = data.get("head_to_head")
+          if not isinstance(fixtures, list) or not fixtures:
+              raise SystemExit("HATA: Fikstur listesi bos veya gecersiz.")
+          if not isinstance(history, list) or not history:
+              raise SystemExit("HATA: Gecmis mac listesi bos veya gecersiz.")
+          if not isinstance(h2h, dict):
+              raise SystemExit("HATA: Karsilikli mac verisi gecersiz.")
+
+          def check_rows(rows, label, scores=False):
+              seen = set()
+              for i, row in enumerate(rows):
+                  if not isinstance(row, dict):
+                      raise SystemExit(f"HATA: {label}[{i}] nesne degil.")
+                  for field in ("league_id", "date", "home", "away"):
+                      if not str(row.get(field) or "").strip():
+                          raise SystemExit(f"HATA: {label}[{i}] {field} alani bos.")
+                  try:
+                      datetime.strptime(str(row["date"])[:10], "%Y-%m-%d")
+                  except ValueError:
+                      raise SystemExit(f"HATA: {label}[{i}] tarih bicimi gecersiz.")
+                  if scores:
+                      for field in ("ft_home", "ft_away"):
+                          value = row.get(field)
+                          if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                              raise SystemExit(f"HATA: {label}[{i}] {field} skoru gecersiz.")
+                  key = (row["league_id"], row["date"], row["home"].strip().casefold(), row["away"].strip().casefold())
+                  if key in seen:
+                      raise SystemExit(f"HATA: {label} icinde yinelenen mac: {key}")
+                  seen.add(key)
+
+          check_rows(fixtures, "fixtures")
+          check_rows(history, "history", scores=True)
+
+          for pair, rows in h2h.items():
+              if not isinstance(rows, list):
+                  raise SystemExit(f"HATA: H2H {pair} listesi gecersiz.")
+              for i, row in enumerate(rows):
+                  if not all(str(row.get(k) or "").strip() for k in ("date", "home", "away")):
+                      raise SystemExit(f"HATA: H2H {pair}[{i}] takim/tarih bilgisi eksik.")
+                  if not all(isinstance(row.get(k), int) and not isinstance(row.get(k), bool) and row[k] >= 0 for k in ("ft_home", "ft_away")):
+                      raise SystemExit(f"HATA: H2H {pair}[{i}] skor bilgisi gecersiz.")
+
+          print("VERI KALITE KONTROLU BASARILI")
+          print("Fikstur:", len(fixtures))
+          print("Gecmis mac:", len(history))
+          print("H2H eslesme:", len(h2h))
           PY
 
       - name: Verileri kaydet

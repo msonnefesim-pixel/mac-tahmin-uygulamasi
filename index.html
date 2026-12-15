@@ -729,6 +729,34 @@ body{padding:6px}
  .home-refresh-actions{grid-template-columns:1fr 1fr!important}
 }
 
+
+/* V574 · Premium spor görünümü + sade maç odaklı ana sayfa */
+:root{--home-gold:#f2c83d;--home-ink:#11151d;--home-panel:#1b202a}
+body{background:radial-gradient(ellipse at 50% -12%,#28303d 0%,#151922 43%,#101319 100%)!important}
+.brand-banner{min-height:49px!important;border:1px solid #66552b!important;border-radius:15px!important;background:linear-gradient(110deg,#29251a 0%,#171a22 52%,#24202a 100%)!important;box-shadow:0 5px 18px #0006!important}
+.brand-wordmark span{color:#f3d45b!important;text-shadow:0 1px 10px #f5c40033}
+.brand-analysis{color:#e7dcae!important}
+.analysis-menu-trigger{border:1px solid #66552b!important;border-radius:12px!important;background:linear-gradient(120deg,#28251d,#1b2029)!important;color:#f2d66b!important}
+.tabbar{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;padding:5px!important;border:1px solid #39323a!important;border-radius:16px!important;background:linear-gradient(145deg,#201f24,#15171d)!important;box-shadow:0 7px 18px #0004!important}
+.tab-button{min-height:52px!important;border:1px solid #3c3639!important;border-radius:11px!important;background:linear-gradient(145deg,#29272b,#1d1d22)!important;color:#d9d9df!important;box-shadow:inset 0 1px #ffffff08!important}
+.tab-button.active{border-color:#f5d34d!important;background:linear-gradient(145deg,#ffe05b,#d9a91c)!important;color:#211b0b!important;box-shadow:0 3px 12px #e9bd3040,inset 0 1px #fff8!important}
+.tab-button .tab-label{font-weight:800!important}
+#sectionGuide{border:1px solid #343b49!important;border-radius:12px!important;background:#1a202b!important}
+#dataHealthStatus{border-radius:11px!important;box-shadow:inset 0 1px #ffffff08!important}
+.home-refresh-actions .status-refresh{border:1px solid #f0cc4b!important;border-radius:11px!important;background:linear-gradient(120deg,#f5d24a,#d9a91c)!important;color:#211a08!important}
+.home-refresh-actions .home-odds-refresh{border:1px solid #51404a!important;border-radius:11px!important;background:linear-gradient(120deg,#30212a,#211c25)!important}
+.home-section-heading{margin-top:3px!important}
+.home-section-heading h2.home-section-title{font-size:18px!important;letter-spacing:-.35px!important}
+.quick-guide{border-color:#343943!important;background:#191e27!important}
+.match-filter-accordion{border-color:#5b4b2b!important;background:linear-gradient(145deg,#25231f,#191b21)!important}
+.football-view-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+.football-view-tab{min-height:42px!important;border-radius:11px!important;font-size:11px!important;font-weight:850!important}
+.football-view-tab.active{box-shadow:0 3px 12px #e5b92e22!important}
+.football-reliable-panel{border:1px solid #55482b!important;border-radius:14px!important;background:linear-gradient(150deg,#201f1b,#171a20)!important;box-shadow:0 6px 18px #0004!important}
+.football-reliable-head{padding:11px 12px 5px!important}
+.football-reliable-note{padding:0 12px 9px!important}
+@media(max-width:380px){.tabbar{gap:4px!important;padding:4px!important}.tab-button{min-height:49px!important;padding:4px 1px!important;font-size:9px!important}.tab-button .tab-icon{font-size:16px!important}}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1151,7 +1179,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V573';
+const APP_VERSION = 'V574';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

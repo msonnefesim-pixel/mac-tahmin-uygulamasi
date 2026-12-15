@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V555';
+const APP_VERSION = 'V556';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -1188,7 +1188,7 @@ function countryInfo(m){
  const prefixAliases={IRE:"IRL",SAU:"KSA"};
  const archiveAliases={
   JAPAN:"JPN",NORWAY:"NOR",COLOMBIA:"COL",BOLIVIA:"BOL",UNITED_STATES:"USA",CHILE:"CHI",POLAND:"POL",
-  TURKEY:"TUR",SPAIN:"ESP",EGYPT:"EGY",CZECH_REPUBLIC:"CZE",NETHERLANDS:"NED",ITALY:"ITA",SWITZERLAND:"SUI",
+  TURKEY:"TUR",TURKEY_SUPER_LIG:"TUR",SPAIN:"ESP",EGYPT:"EGY",CZECH_REPUBLIC:"CZE",NETHERLANDS:"NED",ITALY:"ITA",SWITZERLAND:"SUI",
   BELGIUM:"BEL",SAUDI_ARABIA:"KSA",DENMARK:"DEN",ENGLAND:"ENG",BULGARIA:"BUL",SLOVENIA:"SVN",MEXICO:"MEX",
   AUSTRIA:"AUT",INDONESIA:"IDN",RUSSIA:"RUS",SLOVAKIA:"SVK",KOREA_REPUBLIC:"KOR",SCOTLAND:"SCO",ROMANIA:"ROU",
   ARGENTINA:"ARG",GREECE:"GRE",CROATIA:"CRO",SOUTH_AFRICA:"RSA",GERMANY:"GER",FRANCE:"FRA",PORTUGAL:"POR",
@@ -6625,7 +6625,7 @@ function ligRadarBuildCache(){
  const catalog=new Map(),rows=[],byLeague=new Map(),countries=new Set();
  for(const m of HISTORY){
   if(!num(m.ft_home)||!num(m.ft_away)||isIsraeliLeagueMatch(m))continue;
-  const id=String(m.league_id||"").trim(),name=(id==="ARCHIVE_TURKEY"&&String(m.league||"").trim().toLowerCase()==="turkey"?"Süper Lig":leagueTR(m.league));
+  const id=String(m.league_id||"").trim(),rawLeague=String(m.league||"").trim().toLowerCase(),name=((id==="ARCHIVE_TURKEY"||id==="ARCHIVE_TURKEY_SUPER_LIG")&&rawLeague==="turkey"?"Süper Lig":leagueTR(m.league));
   if(!id||!name||name==="Lig adı doğrulanamadı")continue;
   const c=countryInfo(m),key=c.name+"|"+name;
   const item={m,country:c.name,leagueKey:key};

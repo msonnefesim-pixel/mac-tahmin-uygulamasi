@@ -1035,11 +1035,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
     <b>📚 GEÇMİŞ MAÇ FİLTRELERİ</b>
     <label for="detectiveHistoryLeague" style="display:block;margin:10px 0 5px;font-weight:700">🌍 Ülke / Lig</label>
     <select id="detectiveHistoryLeague" onchange="detectiveArchiveRender()" style="width:100%;min-height:44px"><option value="">🌍 Tüm ligler</option></select>
-    <label for="detectiveHistoryFrom" style="display:block;margin:10px 0 5px;font-weight:700">📅 Başlangıç tarihi</label>
-    <input id="detectiveHistoryFrom" type="date" onchange="detectiveArchiveRender()" style="width:100%">
-    <label for="detectiveHistoryTo" style="display:block;margin:10px 0 5px;font-weight:700">📅 Bitiş tarihi</label>
-    <input id="detectiveHistoryTo" type="date" onchange="detectiveArchiveRender()" style="width:100%">
-    <input id="detectiveHistorySearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveArchiveRender()" style="width:100%;margin-top:10px">
+date filters    <input id="detectiveHistorySearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveArchiveRender()" style="width:100%;margin-top:10px">
     <button type="button" class="secondary" onclick="detectiveArchiveClearFilters()">↻ Filtreleri temizle</button>
    </div>
    <button id="detectiveArchiveRefreshButton" type="button" class="secondary" onclick="detectiveArchiveRefresh()" style="width:100%;margin:8px 0" aria-live="polite">↻ Gerçek sonuçları şimdi güncelle</button>
@@ -1107,7 +1103,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V540';
+const APP_VERSION = 'V541';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5376,11 +5372,14 @@ function detectiveSetTab(tab){
 }
 let detectiveHistoryShown=40;
 let detectiveExternalResults=new Map();
-let detectiveArchiveIndexHistory=null,detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map(),detectiveArchiveDateIndex=new Map();
+let detectiveArchiveIndexHistory=null,detectiveArchiveIndexDateKey="",detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map(),detectiveArchiveDateIndex=new Map();
 function detectiveArchiveBuildResultIndexes(){
- if(detectiveArchiveIndexHistory===HISTORY)return;
+ const day=today(),cacheKey=day+"|"+(HISTORY?.length||0);
+ if(detectiveArchiveIndexHistory===HISTORY&&detectiveArchiveIndexDateKey===cacheKey)return;
  const exact=new Map(),teams=new Map(),byDate=new Map();
- for(const m of HISTORY||[]){
+ // Günlük geçmiş ekranı için yalnızca bugünün ve tarih eşleşmesine yardımcı komşu günlerin skorlarını indeksle.
+ const relevantDates=[day,dateAdd(day,-1),dateAdd(day,1)];
+ for(const dateKey of relevantDates)for(const m of historyDateIndex.get(dateKey)||[]){
   const date=String(m.date||"").slice(0,10);
   if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
   exact.set(fixtureHistoryKey(m,date),m);
@@ -5389,7 +5388,7 @@ function detectiveArchiveBuildResultIndexes(){
   if(!byDate.has(date))byDate.set(date,[]);
   byDate.get(date).push(m);
  }
- detectiveArchiveResultIndex=exact;detectiveArchiveTeamIndex=teams;detectiveArchiveDateIndex=byDate;detectiveArchiveIndexHistory=HISTORY;
+ detectiveArchiveResultIndex=exact;detectiveArchiveTeamIndex=teams;detectiveArchiveDateIndex=byDate;detectiveArchiveIndexHistory=HISTORY;detectiveArchiveIndexDateKey=cacheKey;
 }
 // Takım adları kaynaklar arasında farklıysa aynı günün doğrulanmış skorlarını
 // karşılaştır. En iyi eşleşme tekil değilse yanlış skor göstermemek için sonuç döndürme.
@@ -5466,7 +5465,7 @@ async function detectiveLoadExternalResults(){
   const date=String(m.date||"").slice(0,10);
   if(date&&detectiveMatchStarted(m)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
  }
- const recent=[...dates].sort().slice(-8);
+ const recent=[today()];
  const feeds=await Promise.all(recent.map(date=>dailyEspnResults(date).catch(()=>[])));
  const next=new Map();
  // V530: Önceki sonuç yenilemesinde cihazda saklanan doğrulanmış skorları da kullan.
@@ -5476,7 +5475,7 @@ async function detectiveLoadExternalResults(){
   for(const m of Array.isArray(stored.rows)?stored.rows:[]){
    if(!m||!m.home||!m.away||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
    const date=String(m.date||"").slice(0,10);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==today())continue;
    next.set(detectiveResultTeamKey(m,date),m);
    next.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
   }
@@ -5527,21 +5526,8 @@ async function detectiveArchiveRefresh(){
   detectiveArchiveLastRefresh=Date.now();
   detectiveArchiveRender();
   // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
-  const cutoffDate=new Date(Date.now()-120*86400000).toISOString().slice(0,10);
-  const archiveResults=new Set();
-  for(const m of HISTORY||[]){
-   const d=String(m.date||"").slice(0,10);
-   if(!d||d<cutoffDate||!m.home||!m.away)continue;
-   if(m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()==="")continue;
-   if(!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
-   archiveResults.add(d+"|"+detectiveResultTeamNorm(m.home)+"|"+detectiveResultTeamNorm(m.away));
-  }
-  if(status){
-   const archived=archiveResults.size;
-   status.textContent=archived||found
-    ?"Kontrol tamamlandı · Ana arşivde "+archived+" doğrulanmış skor, dış kaynakta "+Math.floor(found/2)+" yeni skor bulundu."
-    :"Ana maç arşivi ve dış skor kaynağı son 120 gün için tarandı; doğrulanmış skor kaydı bulunamadı. Kaynak verisi geldiğinde otomatik eşleştirilecek.";
-  }
+  const archived=(historyDateIndex.get(today())||[]).filter(m=>m&&num(m.ft_home)&&num(m.ft_away)&&m.home&&m.away).length;
+  if(status)status.textContent="Bugünün maçları kontrol edildi · Ana arşivde "+archived+" doğrulanmış skor, dış kaynakta "+Math.floor(found/2)+" sonuç kaydı bulundu.";
  }catch(error){
   console.warn("Dedektif sonuç güncelleme:",error);
   if(status)status.textContent=error.message||"Sonuçlar şu anda güncellenemedi. Daha sonra tekrar dene.";
@@ -5551,7 +5537,7 @@ async function detectiveArchiveRefresh(){
  }
 }
 function detectiveArchiveClearFilters(){
- ["detectiveHistoryLeague","detectiveHistoryFrom","detectiveHistoryTo","detectiveHistorySearch"].forEach(id=>{const el=$(id);if(el)el.value=""});
+ ["detectiveHistoryLeague","detectiveHistorySearch"].forEach(id=>{const el=$(id);if(el)el.value=""});
  detectiveHistoryShown=40;
  detectiveArchiveRender();
 }
@@ -5566,12 +5552,12 @@ function detectiveArchiveRender(resetCount=true){
  let saved=[];
  try{const parsed=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");if(Array.isArray(parsed))saved=parsed;}catch(error){}
  const todayKey=today(),byKey=new Map();
- for(const x of saved){if(x&&x.key&&detectiveMatchStarted(x))byKey.set(x.key,x);}
+ for(const x of saved){if(x&&x.key&&String(x.date||"").slice(0,10)===todayKey&&detectiveMatchStarted(x))byKey.set(x.key,x);}
  // V488: Uygulama maç başladıktan sonra açılmış olsa bile, güncel fikstürde
  // bulunan başlamış maçları cihaz arşivine al; tahmin kartı üretmeden sonuç uydurma.
  for(const m of FIXTURES){
   const date=String(m.date||"").slice(0,10);
-  if(!date||!m.home||!m.away||!detectiveMatchStarted(m))continue;
+  if(date!==todayKey||!m.home||!m.away||!detectiveMatchStarted(m))continue;
   const key=fixtureHistoryKey(m,date);
   if(!byKey.has(key))byKey.set(key,{key,date,time:String(m.time||""),home:String(m.home),away:String(m.away),league:String(m.league||""),league_id:String(m.league_id||""),cid:String(m.cid||""),country:String(m.country||m.country_name||""),html:""});
  }
@@ -5579,7 +5565,7 @@ function detectiveArchiveRender(resetCount=true){
  detectiveArchiveBuildResultIndexes();
  const results=detectiveArchiveResultIndex,resultsByTeams=new Map(detectiveArchiveTeamIndex);
  for(const [key,m] of detectiveExternalResults)resultsByTeams.set(key,m);
- const started=[...byKey.values()];
+ const started=[...byKey.values()].filter(x=>String(x.date||"").slice(0,10)===todayKey);
  if(leagueSelect){
   const leagueMap=new Map();
   for(const x of started){
@@ -5599,15 +5585,15 @@ function detectiveArchiveRender(resetCount=true){
   if(leagueSelect.dataset.options!==markup){leagueSelect.innerHTML=markup;leagueSelect.dataset.options=markup;}
   if([...leagueSelect.options].some(o=>o.value===old))leagueSelect.value=old;
  }
- const selectedLeague=leagueSelect?.value||"",from=$("detectiveHistoryFrom")?.value||"",to=$("detectiveHistoryTo")?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
+ const selectedLeague=leagueSelect?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
  const rows=started.filter(x=>{
   const date=String(x.date).slice(0,10),country=countryInfo(x),name=leagueTR(x.league)||"Lig bilgisi yok";
   const leagueKey=String(x.league_id||("NOID:"+country.name+":"+name));
   if(selectedLeague&&leagueKey!==selectedLeague)return false;
-  if(from&&date<from)return false;if(to&&date>to)return false;
+  if(date!==todayKey)return false;
   return !search||iddaaNorm([x.home,x.away,x.league,country.name].join(" ")).includes(search);
  }).sort((a,b)=>(String(b.date)+String(b.time||"")).localeCompare(String(a.date)+String(a.time||"")));
- status.textContent="Başlama saati gelen maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
+ status.textContent="Bugün başlayan maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
  if(!rows.length){area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
  area.innerHTML=visible.map(x=>{

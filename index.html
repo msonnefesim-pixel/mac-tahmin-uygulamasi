@@ -1107,7 +1107,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V537';
+const APP_VERSION = 'V538';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5288,12 +5288,30 @@ function iddaaDahaFazla(){
 /* V479 · İstatistik Dedektifi: yalnızca doğrulanmış maç geçmişinden takım istatistikleri */
 function istatistikDedektifiTeamStats(team,league,date){
  const rows=previousMatches(team,league,date,10).filter(m=>num(m.ft_home)&&num(m.ft_away)).slice(0,10);
- if(!rows.length)return {sample:0,form:"—",scored:null,conceded:null,over25:null,btts:null,clean:null};
+ const venueRows=previousMatches(team,league,date,40).filter(m=>num(m.ft_home)&&num(m.ft_away));
+ if(!rows.length)return {sample:0,form:"—",scored:null,conceded:null,over25:null,btts:null,clean:null,firstHalf:null,secondHalf:null,homeVenue:null,awayVenue:null};
  const values=rows.map(m=>{
   const isHome=sameTeamName(m.home,team);
   const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
-  return {own,opp};
+  const halfValid=num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+  const halfOwn=halfValid?Number(isHome?m.ht_home:m.ht_away):null;
+  const halfOpp=halfValid?Number(isHome?m.ht_away:m.ht_home):null;
+  return {own,opp,halfOwn,halfOpp,secondOwn:halfValid?own-halfOwn:null,secondOpp:halfValid?opp-halfOpp:null};
  });
+ const periodStats=(keyOwn,keyOpp)=>{
+  const valid=values.filter(x=>Number.isFinite(x[keyOwn])&&Number.isFinite(x[keyOpp]));
+  return valid.length?{sample:valid.length,scored:avg(valid.map(x=>x[keyOwn])),conceded:avg(valid.map(x=>x[keyOpp])),scoredTotal:valid.reduce((n,x)=>n+x[keyOwn],0),concededTotal:valid.reduce((n,x)=>n+x[keyOpp],0)}:null;
+ };
+ const venueStats=(matches,isHome)=>{
+  const selected=matches.filter(m=>sameTeamName(m.home,team)===isHome).slice(0,10);
+  if(!selected.length)return null;
+  const results=selected.map(m=>{
+   const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
+   return {own,opp};
+  });
+  const wins=results.filter(x=>x.own>x.opp).length,draws=results.filter(x=>x.own===x.opp).length,losses=results.length-wins-draws;
+  return {sample:results.length,wins,draws,losses,scored:avg(results.map(x=>x.own)),conceded:avg(results.map(x=>x.opp)),scoredTotal:results.reduce((n,x)=>n+x.own,0),concededTotal:results.reduce((n,x)=>n+x.opp,0),winRate:wins/results.length};
+ };
  const lastFive=values.slice(0,5);
  const form=lastFive.map(x=>x.own>x.opp?"G":x.own===x.opp?"B":"M").join(" ");
  return {
@@ -5302,7 +5320,11 @@ function istatistikDedektifiTeamStats(team,league,date){
   conceded:avg(values.map(x=>x.opp)),
   over25:values.filter(x=>x.own+x.opp>=3).length/values.length,
   btts:values.filter(x=>x.own>0&&x.opp>0).length/values.length,
-  clean:values.filter(x=>x.opp===0).length/values.length
+  clean:values.filter(x=>x.opp===0).length/values.length,
+  firstHalf:periodStats("halfOwn","halfOpp"),
+  secondHalf:periodStats("secondOwn","secondOpp"),
+  homeVenue:venueStats(venueRows,true),
+  awayVenue:venueStats(venueRows,false)
  };
 }
 function istatistikDedektifiPercent(value){
@@ -5680,7 +5702,11 @@ function istatistikDedektifiRender(){
    if(home.sample&&away.sample)signals.push("Son "+home.sample+" ev sahibi maçında "+m.home+" maç başına "+home.scored.toFixed(2)+" gol atıp "+home.conceded.toFixed(2)+" gol yemiş; "+away.sample+" deplasman geçmiş maçında "+m.away+" "+away.scored.toFixed(2)+" gol atıp "+away.conceded.toFixed(2)+" gol yemiş. Belirgin eşik aşan ortak eğilim yok.");
    else signals.push("Yeterli doğrulanmış geçmiş maç verisi bulunmadığından bu eşleşme için güvenilir ortak istatistik notu oluşturulamıyor.");
   }
-  const teamBlock=(name,label,stats)=>"<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div></div>";
+  const teamBlock=(name,label,stats)=>{
+   const periodLine=(title,data)=>"<div class='small'>"+title+": "+(data?"Attığı <b>"+data.scored.toFixed(2)+"</b>/maç ("+data.scoredTotal+" gol) · Yediği <b>"+data.conceded.toFixed(2)+"</b>/maç ("+data.concededTotal+" gol) · "+data.sample+" maç":"Devre skoru verisi bulunamadı")+"</div>";
+   const venueLine=(title,data)=>"<div class='small'>"+title+": "+(data?"<b>"+data.wins+"G - "+data.draws+"B - "+data.losses+"M</b> · Attığı "+data.scored.toFixed(2)+"/maç · Yediği "+data.conceded.toFixed(2)+"/maç · "+data.sample+" maç":"Bu sahada yeterli doğrulanmış maç yok")+"</div>";
+   return "<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Genel maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>⏱️ Devrelere göre gol performansı</b>"+periodLine("İlk yarı",stats.firstHalf)+periodLine("İkinci yarı",stats.secondHalf)+"</div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>🏟️ Saha durumuna göre performans</b>"+venueLine("Evinde",stats.homeVenue)+venueLine("Deplasmanda",stats.awayVenue)+"</div></div>";
+  };
   return "<article class='match'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";
  });
  const upcomingCards=cards.filter((card,index)=>!detectiveMatchStarted(fixtures[index]));

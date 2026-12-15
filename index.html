@@ -1257,7 +1257,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V578';
+const APP_VERSION = 'V579';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4726,9 +4726,15 @@ function testResult(m,t){
 async function testleriHesapla(force=false){
  if(analysisRunning)return;
  if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
- // V578: Kaynak veri ETag bilgisi değişmediyse kayıtlı dönem analizini denetim taramasından önce aç.
+ // V579: ETag/Last-Modified gelmeyen sunucularda da hızlı veri imzasıyla kayıtlı sonucu aç.
  const cacheKey="yapaycinPeriodAnalysisV3";
- if(!force&&HISTORY_SOURCE_VERSION){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved&&saved.sourceVersion===HISTORY_SOURCE_VERSION&&saved.html){$("donemAnalizleri").innerHTML=saved.html;$("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Kaynak veri aynı";return}}catch(e){}}
+ let quickHash=2166136261;
+ for(const m of HISTORY){
+  const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
+  for(let j=0;j<row.length;j++){quickHash^=row.charCodeAt(j);quickHash=Math.imul(quickHash,16777619)}
+ }
+ const quickSignature="history-"+HISTORY.length+"-"+(quickHash>>>0).toString(36);
+ if(!force){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved&&saved.html&&(saved.quickSignature===quickSignature||(!HISTORY_SOURCE_VERSION&&saved.sourceVersion===HISTORY_SOURCE_VERSION&&saved.fingerprint&&saved.fingerprint.endsWith("-"+HISTORY.length)))){$("donemAnalizleri").innerHTML=saved.html;$("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Geçmiş veri aynı";return}}catch(e){}}
  // V575: kör test öncesi tarih, takım, skor ve yinelenen fikstür denetimi.
  const historyAudit={invalid:0,duplicate:0,conflicting:0};
  const groupedHistory=new Map();
@@ -4882,7 +4888,7 @@ async function testleriHesapla(force=false){
    html+="</table></div>";
   });
   $("donemAnalizleri").innerHTML=html;
-  try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,sourceVersion:HISTORY_SOURCE_VERSION,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
+  try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,sourceVersion:HISTORY_SOURCE_VERSION,quickSignature,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
   HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();
   $("analizDurum").textContent="Analiz tamamlandı. Kör testte yalnızca denetlenmiş geçmiş kullanıldı; uygulamanın normal veri indeksleri geri yüklendi.";analysisRunning=false;
  }

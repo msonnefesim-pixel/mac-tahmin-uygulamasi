@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V544';
+const APP_VERSION = 'V545';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5438,11 +5438,13 @@ async function detectiveFetchSportScoreResults(date){
    const rows=Array.isArray(payload.matches)?payload.matches:Array.isArray(payload.fixtures)?payload.fixtures:Array.isArray(payload.data?.matches)?payload.data.matches:Array.isArray(payload.data?.fixtures)?payload.data.fixtures:Array.isArray(payload.data)?payload.data:Array.isArray(payload.results)?payload.results:[];
    const teamName=v=>typeof v==="string"?v:v&&typeof v==="object"?(v.name||v.team_name||v.display_name||v.displayName||v.short_name||v.shortName||""):"";
    const readScore=(m,home)=>{
-    const side=home?(m.home??m.home_team):(m.away??m.away_team);
+    const side=home?(m.home??m.home_team??m.teams?.home):(m.away??m.away_team??m.teams?.away);
     const keys=home?["home_score","homeScore","score_home","home_goals"]:["away_score","awayScore","score_away","away_goals"];
     for(const key of keys){const v=m[key];if(v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v)))return Number(v);}
+    const nested=home?(m.goals?.home??m.score?.fulltime?.home??m.score?.full_time?.home):(m.goals?.away??m.score?.fulltime?.away??m.score?.full_time?.away);
+    if(nested!==null&&nested!==undefined&&String(nested).trim()!==""&&Number.isFinite(Number(nested)))return Number(nested);
     if(side&&typeof side==="object"&&side.score!==null&&side.score!==undefined&&Number.isFinite(Number(side.score)))return Number(side.score);
-    for(const box of [m.score,m.scores,m.result,m.full_time,m.fullTime])if(box&&typeof box==="object"){
+    for(const box of [m.score?.fulltime,m.score?.full_time,m.score,m.scores,m.result,m.full_time,m.fullTime])if(box&&typeof box==="object"){
      const v=home?(box.home??box.home_score??box.homeScore):(box.away??box.away_score??box.awayScore);
      if(v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v)))return Number(v);
     }
@@ -5453,18 +5455,18 @@ async function detectiveFetchSportScoreResults(date){
    const output=[];
    for(const m of rows){
     if(!m||typeof m!=="object")continue;
-    const home=teamName(m.home??m.home_team??m.homeTeam??m.participants?.[0]);
-    const away=teamName(m.away??m.away_team??m.awayTeam??m.participants?.[1]);
+    const home=teamName(m.home??m.home_team??m.homeTeam??m.teams?.home??m.participants?.[0]);
+    const away=teamName(m.away??m.away_team??m.awayTeam??m.teams?.away??m.participants?.[1]);
     const hs=readScore(m,true),as=readScore(m,false);
     const rawDate=m.date??m.match_date??m.fixture_date??m.kickoff??m.start_time??m.time??m.fixture?.date??date;
     let matchDate=typeof rawDate==="number"?dailyEspnDate(rawDate):String(rawDate).slice(0,10);
     if(typeof rawDate==="string"&&rawDate.includes("T"))matchDate=dailyEspnDate(rawDate)||matchDate;
-    const rawStatus=m.status?.short||m.status?.name||m.status?.type||m.status||m.state||m.match_status||"";
+    const rawStatus=m.status?.short||m.status?.name||m.status?.type||m.status||m.fixture?.status?.short||m.fixture?.status?.long||m.state||m.match_status||"";
     const state=String(rawStatus).toLowerCase().replace(/[ _]+/g,"-");
-    const finished=m.finished===true||m.is_finished===true||m.completed===true||["finished","ft","full-time","fulltime","completed","complete","ended","aet","after-extra-time","pen","penalties"].includes(state);
+    const finished=m.finished===true||m.is_finished===true||m.completed===true||["finished","ft","full-time","fulltime","match-finished","completed","complete","ended","aet","after-extra-time","pen","penalties"].includes(state);
     if(!home||!away||matchDate!==date||hs===null||as===null||!finished)continue;
-    const competition=teamName(m.competition)||teamName(m.league)||"Futbol";
-    const competitionId=String(m.competition_slug||m.competition_id||competition).toUpperCase().replace(/[^A-Z0-9]+/g,"_");
+    const competition=teamName(m.competition)||teamName(m.league)||teamName(m.league?.name)||"Futbol";
+    const competitionId=String(m.competition_slug||m.competition_id||m.league?.id||competition).toUpperCase().replace(/[^A-Z0-9]+/g,"_");
     output.push({league_id:"SPORTSCORE_"+competitionId,league:competition,date,home,away,ft_home:hs,ft_away:as,ht_home:null,ht_away:null,source:"SportScore"});
    }
    return output;

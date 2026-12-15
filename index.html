@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V550';
+const APP_VERSION = 'V551';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5431,7 +5431,13 @@ function detectiveResultTeamNorm(value){
   [/\bbolton wanderers\b/g,"bolton"],
   [/\bcharlton athletic\b/g,"charlton"],
   [/\bcolchester united\b/g,"colchester"],
-  [/\bcoventry city\b/g,"coventry"]
+  [/\bcoventry city\b/g,"coventry"],
+  // Mısır kulüpleri: sonuç sağlayıcılarının farklı yazımlarını ortak ada indir.
+  [/\bel gounah\b/g,"el gouna"],
+  [/\bel gouna fc\b/g,"el gouna"],
+  [/\babu qair semad(?: sc)?\b/g,"abu qir semad"],
+  [/\babo qir semad(?: sc)?\b/g,"abu qir semad"],
+  [/\babu qir semad sc\b/g,"abu qir semad"]
  ];
  for(const [pattern,replacement] of aliases)key=key.replace(pattern,replacement);
  // ESPN bazı karşılaşmalarda Paris Saint-Germain takımını kısaca "Paris" adıyla döndürüyor.

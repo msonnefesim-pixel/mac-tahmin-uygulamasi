@@ -4753,7 +4753,7 @@ async function testleriHesapla(force=false){
   const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
   for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
  }
- const cacheFingerprint="v575-integrity-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV1";
+ const cacheFingerprint="v575-integrity-2-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV2";
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -4771,7 +4771,7 @@ async function testleriHesapla(force=false){
  names.forEach(n=>stats.set(n,[]));
  const modelScores={base:{brier:0,correct:0,n:0},recent:{brier:0,correct:0,n:0},ensemble:{brier:0,correct:0,n:0},adaptive:{brier:0,correct:0,n:0}};
  let i=0,eligible=0,excluded=0,calibrationIndex=0,calibrationData=[],adaptiveWeights=null,calibrationSampleCount=0,calibrationCached=false;
-  const calibrationCacheKey="yapaycinPeriodCalibrationV1";
+  const calibrationCacheKey="yapaycinPeriodCalibrationV2";
   try{const savedCalibration=JSON.parse(localStorage.getItem(calibrationCacheKey)||"null");if(savedCalibration&&savedCalibration.fingerprint===cacheFingerprint&&savedCalibration.completed===true){calibrationIndex=calibrationRows.length;calibrationSampleCount=Number(savedCalibration.count)||0;adaptiveWeights=savedCalibration.weights||null;calibrationCached=true}}catch(e){}
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
@@ -4837,7 +4837,13 @@ async function testleriHesapla(force=false){
    unknownLeagues.forEach(x=>{html+="<tr><td>"+x.n+"</td><td>"+liveEsc(x.leagueId||"—")+"</td><td>"+liveEsc(x.league||"—")+"</td><td>"+liveEsc(x.country||x.countryName||"—")+"</td><td>"+liveEsc(x.countryCode||"—")+"</td><td>"+liveEsc([x.area,x.region].filter(Boolean).join(" / ")||"—")+"</td><td>"+liveEsc(x.nation||"—")+"</td></tr>"});
    html+="</table>";
   }
-  html+="</div><h3>Geçmiş başarı eşikleri</h3>";
+  html+="</div><h3>🎯 Gol marketlerinin gerçek güvenilirliği</h3><div class='analysis-box'><small>Yalnızca kronolojik kör test dönemindeki maçlar kullanılır. Ortalama model olasılığı, gerçekleşen sonuç oranı ve Brier skoru birlikte gösterilir.</small><table><tr><th>Market</th><th>Test</th><th>Ort. olasılık</th><th>Gerçekleşme</th><th>Brier</th><th>Fark</th></tr>";
+  stats.forEach((arr,name)=>{
+   if(!arr.length){html+=`<tr><td>${name}</td><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;return;}
+   const meanP=arr.reduce((sum,x)=>sum+x.p,0)/arr.length,hitRate=arr.filter(x=>x.ok).length/arr.length,brier=arr.reduce((sum,x)=>sum+(x.p-(x.ok?1:0))**2,0)/arr.length;
+   html+=`<tr><td>${name}</td><td>${arr.length}</td><td>${(meanP*100).toFixed(1)}%</td><td>${(hitRate*100).toFixed(1)}%</td><td>${brier.toFixed(3)}</td><td>${(Math.abs(meanP-hitRate)*100).toFixed(1)} puan</td></tr>`;
+  });
+  html+="</table><small>Brier skoru 0'a yaklaştıkça olasılık tahmini iyileşir. Fark, tahmin edilen ortalama olasılıkla gerçek gerçekleşme oranı arasındadır. Bu ölçüm bahis getirisi veya kâr garantisi değildir.</small></div><h3>Geçmiş başarı eşikleri</h3>";
   stats.forEach((arr,name)=>{
    const thresholds=name==="6+ Gol"?[10,15,20,25,30,40,50]:[30,40,50,60,70];
    html+=`<div class="analysis-box"><b>${name}</b><table><tr><th>Eşik</th><th>Aday</th><th>Tutan</th><th>Başarı</th></tr>`;

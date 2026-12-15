@@ -40,12 +40,41 @@ jobs:
         with:
           node-version: 22
 
+      - name: Merkezi raporun veri sürümünü kontrol et
+        id: report_check
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          let reusable = false;
+          try {
+            const html = fs.readFileSync("index.html", "utf8");
+            const appVersion = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+            const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
+            const report = JSON.parse(fs.readFileSync("period-analysis.json", "utf8"));
+            reusable = !!appVersion && report.dataUpdated === data.updated &&
+              typeof report.html === "string" && report.html.length > 100;
+            if (reusable && report.appVersion !== appVersion) {
+              report.appVersion = appVersion;
+              fs.writeFileSync("period-analysis.json", JSON.stringify(report), "utf8");
+              console.log("Aynı veri ve aynı rapor içeriği korunuyor; yalnızca uygulama sürüm etiketi güncellendi.");
+            } else if (reusable) {
+              console.log("Merkezi rapor zaten güncel; ağır hesaplama gerekmiyor.");
+            }
+          } catch (error) {
+            console.log("Mevcut rapor yeniden kullanılamıyor; yeniden hesaplanacak:", error.message);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "needs_rebuild=" + (reusable ? "false" : "true") + "\n");
+          console.log("needs_rebuild=" + (reusable ? "false" : "true"));
+          NODE
+
       - name: Playwright ve Chromium kur
+        if: steps.report_check.outputs.needs_rebuild == 'true'
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
 
       - name: Yerel uygulama sunucusunu başlat
+        if: steps.report_check.outputs.needs_rebuild == 'true'
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/yapaycin-http.log 2>&1 &
           for attempt in $(seq 1 30); do
@@ -60,10 +89,10 @@ jobs:
 
       - name: Geçmiş Model Testi merkezi raporunu üret
         id: period_report
+        if: steps.report_check.outputs.needs_rebuild == 'true'
         run: node scripts/build-period-analysis.mjs
 
       - name: Merkezi raporu depoya kaydet
-        if: steps.period_report.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

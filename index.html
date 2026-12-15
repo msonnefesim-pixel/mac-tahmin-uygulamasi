@@ -5596,6 +5596,7 @@ function detectiveArchiveRender(resetCount=true){
  status.textContent="Bugün başlayan maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
  if(!rows.length){area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
+ const todayHistoryCandidates=[...(historyDateIndex.get(todayKey)||[]),...(historyDateIndex.get(dateAdd(todayKey,-1))||[]),...(historyDateIndex.get(dateAdd(todayKey,1))||[])];
  area.innerHTML=visible.map(x=>{
   // Önce lig+tarih+takım tam eşleşmesini kullan. Kaynaklar takım adını farklı
   // yazdıysa, tekil ve yakın tarihli doğrulanmış eşleşmeyi kontrollü biçimde ara.
@@ -5607,7 +5608,7 @@ function detectiveArchiveRender(resetCount=true){
   }
   // Geniş tarih indeksinde tekil eşleşme bulunamazsa eski sıkı eşleşme kontrolü korunur.
   if(!validArchiveScore(m)){
-   const near=cFindNear(HISTORY,x,"home","away");
+   const near=cFindNear(todayHistoryCandidates,x,"home","away");
    if(validArchiveScore(near))m=near;
   }
   // ESPN takım adları fikstür adından farklıysa tarih ve takım benzerliğiyle eşleştir.
@@ -5621,7 +5622,7 @@ function detectiveArchiveRender(resetCount=true){
    if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
   }
   if(!validArchiveScore(m)){
-   const reversed=cFindNear(HISTORY,{...x,home:x.away,away:x.home},"home","away");
+   const reversed=cFindNear(todayHistoryCandidates,{...x,home:x.away,away:x.home},"home","away");
    if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
   }
   if(!validArchiveScore(m)){

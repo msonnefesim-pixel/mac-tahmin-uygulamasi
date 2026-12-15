@@ -835,6 +835,37 @@ option{background:#141015!important;color:#f5f5f5!important}
  color:#fff!important;
 }
 
+
+/* V582 · Oran Radarı */
+.odds-radar-hero{position:relative;overflow:hidden;padding:16px 14px;margin:8px 0 12px;border:1px solid #67202d;border-radius:14px;background:radial-gradient(circle at 95% 0%,#65132455,transparent 42%),linear-gradient(135deg,#241016,#111113 72%);box-shadow:0 8px 22px #0007}
+.odds-radar-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#ff6478}
+.odds-radar-hero h2{margin:5px 0 4px;color:#fff;font-size:22px;letter-spacing:.5px}
+.odds-radar-hero p{margin:0;color:#c6b9bc;font-size:11px;line-height:1.5}
+.odds-radar-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.odds-radar-stat{padding:10px 5px;text-align:center;border:1px solid #38272c;border-radius:9px;background:linear-gradient(160deg,#21191c,#151515)}
+.odds-radar-stat b{display:block;font-size:20px;color:#ff5269}
+.odds-radar-stat span{display:block;margin-top:3px;color:#aaa;font-size:9px;line-height:1.3}
+.odds-radar-card{margin:10px 0;padding:12px;border:1px solid #493038;border-left:4px solid #b51d38;border-radius:12px;background:linear-gradient(145deg,#21191c,#151515);box-shadow:0 5px 15px #0005}
+.odds-radar-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.odds-radar-match{font-size:14px;line-height:1.4;font-weight:900;color:#fff}
+.odds-radar-league{display:block;margin-bottom:4px;color:#c4a6ad;font-size:10px;font-weight:700}
+.odds-radar-market{margin-top:5px;color:#d7cbd0;font-size:11px;line-height:1.4}
+.odds-radar-direction{flex:0 0 auto;padding:5px 7px;border-radius:7px;font-size:9px;font-weight:900;white-space:nowrap}
+.odds-radar-direction.down{color:#ffb7c0;background:#451722;border:1px solid #8d3044}
+.odds-radar-direction.up{color:#9ee2b5;background:#163323;border:1px solid #316947}
+.odds-radar-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0 8px}
+.odds-radar-value{padding:8px 5px;text-align:center;background:#111;border:1px solid #343034;border-radius:8px;min-width:0}
+.odds-radar-value span{display:block;color:#999;font-size:9px;font-weight:800}
+.odds-radar-value b{display:block;margin-top:4px;color:#fff;font-size:17px;overflow-wrap:anywhere}
+.odds-radar-value.change b{color:#ff6478}
+.odds-radar-value.change.positive b{color:#9ee2b5}
+.odds-radar-timeline{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.odds-radar-point{padding:5px 7px;background:#111;border:1px solid #373034;border-radius:6px;color:#ddd;font-size:10px}
+.odds-radar-point small{display:block;color:#888;font-size:8px;margin-bottom:2px}
+.odds-radar-empty{padding:18px 12px;text-align:center;border:1px dashed #62313b;border-radius:10px;background:#1a1416;color:#cdbfc2;font-size:12px;line-height:1.6}
+.odds-radar-refresh{background:linear-gradient(120deg,#a90f27,#5b0b18)!important;border:1px solid #8f1428!important;color:#fff!important}
+@media(max-width:360px){.odds-radar-hero h2{font-size:19px}.odds-radar-match{font-size:12px}.odds-radar-value b{font-size:15px}.odds-radar-direction{font-size:8px;padding:5px}}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -865,6 +896,7 @@ option{background:#141015!important;color:#f5f5f5!important}
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
@@ -1152,13 +1184,33 @@ option{background:#141015!important;color:#f5f5f5!important}
   <input id="iddaaArama" placeholder="Takım veya lig ara..." oninput="iddaaListele()">
   <div id="iddaaOzet" class="summary"></div>
   <div id="iddaaMaclar"></div>
-  <p>Oranlar kaynak bültenden anlık okunur; bu sürüm oran geçmişi arşivlemez. İma edilen olasılıklar piyasa marjı çıkarılarak hesaplanır, tahmin veya kazanç garantisi değildir.</p>
+  <p>Oran geçmişi ve değişimler için <b>Oran Radarı</b> bölümünü kullan. İma edilen olasılıklar piyasa marjı çıkarılarak hesaplanır; kesin sonuç veya kazanç garantisi değildir.</p>
  </div>
 </section>
 
 
 
 
+
+
+<section id="oddsRadarBolumu" class="hidden">
+ <div class="odds-radar-hero">
+  <span class="odds-radar-kicker">YAPAYCİN · PİYASA HAREKETLERİ</span>
+  <h2>📡 ORAN RADARI</h2>
+  <p>Resmî bültende kaydedilen ilk oran ile son oranı karşılaştır. Değişimleri zaman damgasıyla takip et.</p>
+ </div>
+ <div class="panel">
+  <div class="odds-radar-stats">
+   <div class="odds-radar-stat"><b id="oddsRadarTracked">—</b><span>TAKİP EDİLEN SEÇENEK</span></div>
+   <div class="odds-radar-stat"><b id="oddsRadarMoved">—</b><span>HAREKET EDEN ORAN</span></div>
+   <div class="odds-radar-stat"><b id="oddsRadarUpdated">—</b><span>ARŞİV GÜNCELLEMESİ</span></div>
+  </div>
+  <div id="oddsRadarStatus" class="small" aria-live="polite">Oran geçmişi yükleniyor...</div>
+  <button type="button" class="odds-radar-refresh" onclick="oddsRadarLoad(true)">↻ Oran geçmişini yenile</button>
+  <div id="oddsRadarList"><div class="odds-radar-empty">Merkezî oran arşivi yükleniyor...</div></div>
+  <p class="small">İlk kayıt, sistemin ilgili oranı ilk gördüğü değerdir; kaynağın maç için gerçek açılış oranı olduğu anlamına gelmez. Arşiv yalnızca ilk kurulumdan sonraki resmî bülten kayıtlarını kapsar. Oranlar yaklaşık beş dakikada bir kontrol edilir; hareket görülmeyen seçenekler değişim listesinde gösterilmez.</p>
+ </div>
+</section>
 
 <section id="betTrendsBolumu" class="hidden">
  <h2>🕵️ İSTATİSTİK DEDEKTİFİ</h2>
@@ -1257,7 +1309,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V581';
+const APP_VERSION = 'V582';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3720,6 +3772,7 @@ const SECTION_GUIDES={
  halfBoth:{title:"ⓘ Evet/Evet · Terimler",html:"<p><b>İlk yarı Evet:</b> İlk yarıda ilgili koşulun gerçekleşmesi beklenir.</p><p><b>İkinci yarı Evet:</b> İkinci yarıda aynı koşulun gerçekleşmesi beklenir.</p><p><b>Evet/Evet:</b> Koşulun hem ilk hem ikinci yarıda gerçekleşmesi gerekir. Marketin yanında yazan açıklama hangi koşulun arandığını belirtir.</p>"},
  sporToto:{title:"ⓘ Maç Tahmin Merkezi · Terimler",html:"<p><b>1:</b> Ev sahibi kazanır. <b>0:</b> Beraberlik. <b>2:</b> Deplasman kazanır.</p><p><b>Olasılık:</b> Takımların verilerinden hesaplanan tahmini sonuç yüzdesidir.</p><p><b>Sürpriz:</b> Daha düşük ihtimalli görünen sonucun gerçekleşme riskidir; kesinlik anlamına gelmez.</p>"},
  success:{title:"ⓘ Başarı · Terimler",html:"<p><b>Gerçekleşen:</b> Tahmin edilen koşulun maç sonucunda olup olmadığıdır.</p><p><b>Başarı oranı:</b> Değerlendirilebilen tahminlerde doğru çıkanların yüzdesidir.</p><p><b>Değerlendirilen maç:</b> Sonucu belli olan ve tahmini kontrol edilebilen maçtır. Az maçta oran yanıltıcı olabilir.</p>"},
+ oddsRadar:{title:"ⓘ Oran Radarı · Terimler",html:"<p><b>İlk kayıt:</b> Sistem ilgili oranı ilk kez gördüğünde kaydettiği değerdir; gerçek açılış oranı olduğu iddia edilmez.</p><p><b>Son oran:</b> Resmî bültende en son görülen orandır.</p><p><b>Oran düştü / yükseldi:</b> İlk kayıt ile son kayıt arasındaki katsayı değişimini gösterir. Bu hareket tek başına maç sonucu veya kazanç göstergesi değildir.</p><p><b>Arşiv:</b> Merkezî sunucuda tutulan kayıtlar; ilk kurulumdan önceki oran geçmişini içermez.</p>"},
  iddaa:{title:"ⓘ Piyasa Verileri · Terimler",html:"<p><b>Bahis oranı:</b> İlgili seçeneğe sunulan katsayıdır.</p><p><b>Ham piyasa olasılığı:</b> 1 ÷ oran × 100 formülüyle bulunan, marjı içeren yüzdedir.</p><p><b>Marj:</b> Aynı marketteki ham olasılıkların toplamının %100'ü aşan kısmıdır. <b>Marjsız piyasa olasılığı</b>, bu pay çıkarılarak normalize edilir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takım verilerinden bağımsız hesaplanan model tahminidir. Her markette mevcut olmayabilir.</p><p><b>Fark:</b> Model olasılığı ile marjsız piyasa olasılığı arasındaki yüzde puan farkıdır.</p>"},
  scoreCenter:{title:"ⓘ Özel Skor Merkezi · Terimler",html:"<p><b>Maç sonu skoru:</b> 90 dakika ve uzatma dakikaları sonunda oluşabilecek skor tahminidir.</p><p><b>İlk yarı skoru:</b> Devre arasındaki skor için ayrı hesaplamadır.</p><p><b>İY/MS skor eşleşmesi:</b> İlk yarı skoru ile maç sonu skorunun birlikte tahminidir.</p><p><b>Örneklem:</b> Modelin kullandığı geçmiş maç kayıtlarının sayısıdır. Az örneklem daha fazla belirsizlik doğurur.</p>"},
  sixPlus:{title:"ⓘ +6 Gol Analizi · Terimler",html:"<p><b>+6 gol:</b> Maçta toplam en az 6 gol olmasıdır.</p><p><b>Model olasılığı:</b> Takımların geçmiş gol üretimi ve lig ortalamalarından hesaplanan tahmindir; garanti veya doğrulanmış başarı oranı değildir.</p><p><b>Geçmiş sıklık:</b> Takımların son 10 lig maçında toplam 6 veya daha fazla gol çıkan karşılaşmalarının oranıdır.</p>"},
@@ -3765,7 +3818,7 @@ window.addEventListener("popstate",()=>{
 });
 
 function sekmeAc(name,fromBack=false){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
+ const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -3800,6 +3853,7 @@ function sekmeAc(name,fromBack=false){
   if(name==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(name==="nba"&&!nbaYuklendi&&!nbaLoading)nbaBaslat();
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
+  if(name==="oddsRadar")oddsRadarLoad();
   if(name==="periodAnalysis")testleriHesapla();
    if(name==="sixPlus")sixPlusRender();
   if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
@@ -5082,6 +5136,59 @@ async function recordIddaaOddsMovement(events){
  try{localStorage.setItem("yapaycinOddsSnapshotV1",JSON.stringify({at:now,values:current}))}catch(e){}
  return compared;
 }
+let oddsRadarData=null,oddsRadarLoading=false;
+function oddsRadarTime(value){
+ const date=new Date(value);
+ return Number.isFinite(date.getTime())?date.toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+}
+function oddsRadarRender(){
+ const list=$("oddsRadarList");if(!list)return;
+ const data=oddsRadarData||{},items=Object.values(data.items||{});
+ const now=Date.now();
+ const active=items.filter(item=>{
+  const kickoff=Date.parse(item.kickoff||"");
+  return Array.isArray(item.points)&&item.points.length>1&&(!Number.isFinite(kickoff)||kickoff>=now-60*60*1000);
+ }).sort((a,b)=>String((b.points||[]).slice(-1)[0]?.at||"").localeCompare(String((a.points||[]).slice(-1)[0]?.at||"")));
+ const tracked=$("oddsRadarTracked"),moved=$("oddsRadarMoved"),updated=$("oddsRadarUpdated"),status=$("oddsRadarStatus");
+ if(tracked)tracked.textContent=items.length.toLocaleString("tr-TR");
+ if(moved)moved.textContent=active.length.toLocaleString("tr-TR");
+ if(updated)updated.textContent=data.updated_at?oddsRadarTime(data.updated_at):"—";
+ if(status)status.textContent="Merkezî arşiv · "+(data.source||"Resmî bülten")+(data.updated_at?" · Son kayıt: "+oddsRadarTime(data.updated_at):"");
+ if(!active.length){
+  list.innerHTML="<div class='odds-radar-empty'>Henüz değiştiği doğrulanan bir oran yok.<br>İlk oran kayıtları alındı; resmî bültende değişim olduğunda burada maç, ilk kayıt, son oran ve hareket geçmişi görünecek.</div>";
+  return;
+ }
+ list.innerHTML=active.slice(0,60).map(item=>{
+  const points=item.points||[],first=Number(points[0]?.odd),last=Number(points[points.length-1]?.odd);
+  if(!(first>1&&last>1))return "";
+  const delta=(last-first)/first*100,down=last<first,change=(delta>0?"+":"")+delta.toFixed(1)+"%";
+  const market={t:item.market_type,st:item.market_subtype,sov:item.line,o:[{n:item.outcome}]};
+  const title=iddaaMarketTitle(market);
+  const code=String(item.market_type||"?")+"/"+String(item.market_subtype||"?");
+  const kickoff=oddsRadarTime(item.kickoff);
+  const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
+  const league=(item.country?item.country+" · ":"")+String(item.league||"Lig bilgisi yok");
+  return "<article class='odds-radar-card'><div class='odds-radar-card-top'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+kickoff+"</span><div class='odds-radar-match'>"+iddaaEsc(item.home||"Ev sahibi")+" – "+iddaaEsc(item.away||"Deplasman")+"</div><div class='odds-radar-market'>"+iddaaEsc(title)+" · "+iddaaEsc(item.outcome||"Seçenek")+"<br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi "+iddaaEsc(item.line):"")+"</span></div></div><span class='odds-radar-direction "+(down?"down":"up")+"'>"+(down?"↘ ORAN DÜŞTÜ":"↗ ORAN YÜKSELDİ")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></article>";
+ }).join("");
+}
+async function oddsRadarLoad(force=false){
+ if(oddsRadarLoading)return;
+ oddsRadarLoading=true;
+ const status=$("oddsRadarStatus"),list=$("oddsRadarList");
+ if(status)status.textContent="Merkezî oran geçmişi okunuyor...";
+ try{
+  const response=await fetch("./odds-history.json?v="+(force?Date.now():"latest"),{cache:"no-store"});
+  if(!response.ok)throw new Error("Merkezî arşiv henüz hazırlanmadı ("+response.status+").");
+  const data=await response.json();
+  if(!data||data.schemaVersion!==1||!data.items||typeof data.items!=="object")throw new Error("Oran arşivinin biçimi doğrulanamadı.");
+  oddsRadarData=data;
+  oddsRadarRender();
+ }catch(error){
+  if(status)status.textContent=String(error.message||error);
+  if(list)list.innerHTML="<div class='odds-radar-empty'>Oran geçmişi şu anda okunamadı. Birkaç dakika sonra tekrar dene.</div>";
+ }finally{oddsRadarLoading=false}
+}
+
 function iddaaOddsMovement(e,m,o){
  if(!e||!o)return "";
  const x=IDDAA_MOVEMENTS.get(iddaaOddsSnapshotKey(e,m,o));if(!x)return "";

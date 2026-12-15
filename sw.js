@@ -52,6 +52,21 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  if (url.pathname.endsWith("/period-analysis.json")) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const baseRequest=new Request(url.origin+url.pathname);
+      try{
+        const fresh=await fetch(event.request,{cache:"no-store"});
+        if(fresh.ok)await cache.put(baseRequest,fresh.clone());
+        return fresh;
+      }catch(error){
+        return (await cache.match(baseRequest))||Response.error();
+      }
+    })());
+    return;
+  }
+
   if (url.pathname.endsWith("/spor-toto.json")) {
     event.respondWith(fetch(event.request, { cache: "no-store" }).then(async response => {
       if (response.ok) {

@@ -1283,7 +1283,7 @@ if(versionNode)versionNode.textContent="SÜRÜM "+APP_VERSION;
 "use strict";
 
 /* GENEL VERİLER */
-let FIXTURES=[], HISTORY=[], H2H_HISTORY={};
+let FIXTURES=[], HISTORY=[], H2H_HISTORY={}, HISTORY_SOURCE_VERSION="";
 let h2hHistoryIndex=new Map();
 let fixtureResultIndex=new Set();
 let footballRefreshBusy=false, predictionCache=new Map();
@@ -3388,7 +3388,7 @@ async function baslat(force=false){
  $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
  try{
   // İlk açılışta da güncel veriyi iste; geçici ağ hatalarında otomatik tekrar dene.
-  let data=null,lastError=null;
+  let data=null,lastError=null,sourceVersion="";
   for(let attempt=0;attempt<2;attempt++){
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
    try{
@@ -3398,6 +3398,7 @@ async function baslat(force=false){
     try{
      const packed=await fetch(dataUrl,{cache:force?"no-store":"default",signal:controller.signal});
      if(!packed.ok)throw new Error("Sıkıştırılmış futbol verisi yüklenemedi ("+packed.status+")");
+     sourceVersion=packed.headers.get("etag")||packed.headers.get("last-modified")||"";
      if(typeof DecompressionStream==="undefined")throw new Error("Tarayıcı sıkıştırılmış veri desteği sunmuyor");
      const stream=packed.body.pipeThrough(new DecompressionStream("gzip"));
      parsed=await new Response(stream).json();
@@ -3406,6 +3407,7 @@ async function baslat(force=false){
      const fallbackUrl=force?"./data.json?v="+Date.now():"./data.json";
      const fallback=await fetch(fallbackUrl,{cache:force?"no-store":"default",signal:controller.signal});
      if(!fallback.ok)throw new Error("Futbol veri dosyası yüklenemedi ("+fallback.status+"); "+String(gzipError.message||gzipError));
+     sourceVersion=fallback.headers.get("etag")||fallback.headers.get("last-modified")||"";
      parsed=await fallback.json();
     }
     if(!parsed||!Array.isArray(parsed.fixtures)||!Array.isArray(parsed.history))throw new Error("Futbol veri dosyasının biçimi geçersiz");
@@ -3414,6 +3416,7 @@ async function baslat(force=false){
    finally{clearTimeout(timeout)}
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
+  HISTORY_SOURCE_VERSION=sourceVersion;
   FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
   $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
   predictionCache.clear();
@@ -4723,6 +4726,9 @@ function testResult(m,t){
 async function testleriHesapla(force=false){
  if(analysisRunning)return;
  if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
+ // V578: Kaynak veri ETag bilgisi değişmediyse kayıtlı dönem analizini denetim taramasından önce aç.
+ const cacheKey="yapaycinPeriodAnalysisV3";
+ if(!force&&HISTORY_SOURCE_VERSION){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved&&saved.sourceVersion===HISTORY_SOURCE_VERSION&&saved.html){$("donemAnalizleri").innerHTML=saved.html;$("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Kaynak veri aynı";return}}catch(e){}}
  // V575: kör test öncesi tarih, takım, skor ve yinelenen fikstür denetimi.
  const historyAudit={invalid:0,duplicate:0,conflicting:0};
  const groupedHistory=new Map();
@@ -4756,7 +4762,7 @@ async function testleriHesapla(force=false){
   const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
   for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
  }
- const cacheFingerprint="v577-fallback-coverage-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV3";
+ const cacheFingerprint="v578-source-"+(HISTORY_SOURCE_VERSION||("fallback-"+allRows.length+"-"+(hash>>>0).toString(36)))+"-"+allRows.length;
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -4876,7 +4882,7 @@ async function testleriHesapla(force=false){
    html+="</table></div>";
   });
   $("donemAnalizleri").innerHTML=html;
-  try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
+  try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,sourceVersion:HISTORY_SOURCE_VERSION,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
   HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();
   $("analizDurum").textContent="Analiz tamamlandı. Kör testte yalnızca denetlenmiş geçmiş kullanıldı; uygulamanın normal veri indeksleri geri yüklendi.";analysisRunning=false;
  }

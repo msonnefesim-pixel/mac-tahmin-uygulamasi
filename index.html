@@ -1091,6 +1091,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
   <label for="ligRadarPeriod" style="display:block;font-weight:700;margin:8px 0 3px">📅 İnceleme dönemi</label>
   <select id="ligRadarPeriod" onchange="ligRadarRender()"><option value="35">Son 5 hafta</option><option value="all">Tüm kayıtlı geçmiş</option></select>
  </div>
+ <div id="ligRadarStandings" class="panel" aria-live="polite"><b style="color:#ffe18a">🏆 PUAN DURUMU</b><div class="small" style="margin-top:6px">Puan tablosunu görmek için bir lig seç.</div></div>
  <div id="ligRadarTeamDetails"></div>
  <div id="ligRadarStatus" class="small" aria-live="polite">Geçmiş maç verileri hazırlanıyor...</div>
  <div id="ligRadarStats" class="summary"></div>
@@ -1103,7 +1104,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V564';;
+const APP_VERSION = 'V565';;
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6700,6 +6701,92 @@ function ligRadarRankingHtml(selectedCountry,period){
  html+='<div class="small" style="margin-top:10px">Sıralamalar yalnızca geçmişte tamamlanmış ve doğrulanmış maçlardan hesaplanır; tahmin veya bahis önerisi değildir.</div></div>';
  return html;
 }
+/* V565 · Lig Radar'a seçili organizasyona ait güncel ESPN puan durumu */
+const ligRadarStandingsCache=new Map(),ligRadarStandingsPending=new Map();
+function ligRadarStandingsSlug(info){
+ if(!info||!info.id)return "";
+ const raw=String(info.id).toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");
+ const keys=Object.keys(DAILY_ESPN_LEAGUES||{}).sort((a,b)=>b.length-a.length);
+ const key=keys.find(k=>raw===k||raw.startsWith(k+"_"));
+ return key?DAILY_ESPN_LEAGUES[key]:"";
+}
+function ligRadarStandingsNumber(stats,names){
+ for(const name of names){
+  const item=stats[name];
+  if(item&&Number.isFinite(Number(item.value)))return Number(item.value);
+  if(item&&Number.isFinite(Number(item.displayValue)))return Number(item.displayValue);
+  if(item!==undefined&&item!==null&&item!==""&&Number.isFinite(Number(item)))return Number(item);
+ }
+ return null;
+}
+function ligRadarStandingsExtract(payload){
+ const entries=[],seenNodes=new Set();
+ const walk=node=>{
+  if(!node||typeof node!=="object"||seenNodes.has(node))return;
+  seenNodes.add(node);
+  if(Array.isArray(node)){for(const item of node)walk(item);return}
+  if(Array.isArray(node.entries))for(const entry of node.entries)if(entry&&entry.team)entries.push(entry);
+  for(const value of Object.values(node))if(value&&typeof value==="object")walk(value);
+ };
+ walk(payload);
+ const unique=new Map();
+ for(const entry of entries){
+  const team=entry.team||{},id=String(team.id||team.uid||team.displayName||team.name||"");
+  if(!id||unique.has(id))continue;
+  const stats={};
+  for(const stat of Array.isArray(entry.stats)?entry.stats:[]){
+   const key=String(stat.name||stat.abbreviation||stat.displayName||"");
+   if(key)stats[key]=stat;
+  }
+  const row={id,name:String(team.displayName||team.name||team.shortDisplayName||"Takım"),
+   rank:ligRadarStandingsNumber(stats,["rank","playoffSeed"]),
+   played:ligRadarStandingsNumber(stats,["gamesPlayed","games_played","matchesPlayed"]),
+   wins:ligRadarStandingsNumber(stats,["wins","win"]),draws:ligRadarStandingsNumber(stats,["ties","draws","draw"]),
+   losses:ligRadarStandingsNumber(stats,["losses","loss"]),gf:ligRadarStandingsNumber(stats,["pointsFor","goalsFor","goals_for"]),
+   ga:ligRadarStandingsNumber(stats,["pointsAgainst","goalsAgainst","goals_against"]),
+   gd:ligRadarStandingsNumber(stats,["pointDifferential","goalDifference","goal_difference"]),
+   points:ligRadarStandingsNumber(stats,["points","leaguePoints"]),note:String(entry.note||"")};
+  if(row.gd===null&&row.gf!==null&&row.ga!==null)row.gd=row.gf-row.ga;
+  unique.set(id,row);
+ }
+ return [...unique.values()].sort((a,b)=>(a.rank??999)-(b.rank??999)||(b.points??-1)-(a.points??-1)||(b.gd??-999)-(a.gd??-999)||(b.gf??-1)-(a.gf??-1));
+}
+function ligRadarStandingsHtml(info,data){
+ const fmt=v=>v===null||v===undefined?"—":String(v);
+ const updated=data.updatedAt?new Date(data.updatedAt).toLocaleString("tr-TR"):"";
+ const rows=data.rows.map((x,i)=>'<tr style="border-top:1px solid #34413a"><td style="padding:9px 6px;color:#ffe18a;font-weight:800">'+fmt(x.rank??(i+1))+'</td><td style="padding:9px 6px;min-width:130px"><b>'+liveEsc(x.name)+'</b>'+(x.note?'<div class="small">'+liveEsc(x.note)+'</div>':'')+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.played)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.wins)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.draws)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.losses)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.gf)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.ga)+'</td><td style="padding:9px 5px;text-align:center">'+fmt(x.gd)+'</td><td style="padding:9px 7px;text-align:center;color:#9af0bd;font-weight:900">'+fmt(x.points)+'</td></tr>').join("");
+ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b style="color:#ffe18a">🏆 '+liveEsc(info.flag+" "+info.name)+' · PUAN DURUMU</b><div class="small">Güncel lig tablosu · ESPN veri akışı</div></div><button type="button" onclick="ligRadarStandingsRefresh()" style="padding:7px 10px;border:1px solid #64756b;border-radius:8px;background:#26372f;color:#eafff0">↻ Yenile</button></div><div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px"><thead><tr style="color:#a9d8ff;text-align:center;border-bottom:1px solid #596b60"><th style="padding:8px 6px">#</th><th style="text-align:left;padding:8px 6px">Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AG</th><th>YG</th><th>AV</th><th>P</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="small" style="margin-top:8px">O: Oynanan · G: Galibiyet · B: Beraberlik · M: Mağlubiyet · AG: Atılan gol · YG: Yenilen gol · AV: Averaj · P: Puan'+(updated?' · Güncelleme: '+liveEsc(updated):'')+'</div>';
+}
+async function ligRadarStandingsRender(info,force=false){
+ const root=$("ligRadarStandings");if(!root)return;
+ if(!info){root.innerHTML='<b style="color:#ffe18a">🏆 PUAN DURUMU</b><div class="small" style="margin-top:6px">Puan tablosunu görmek için tek bir lig seç. Tüm ligler görünümünde farklı organizasyonlar birleştirilmez.</div>';return}
+ const slug=ligRadarStandingsSlug(info);
+ if(!slug){root.innerHTML='<b style="color:#ffe18a">🏆 '+liveEsc(info.flag+" "+info.name)+' · PUAN DURUMU</b><div class="small" style="margin-top:6px">Bu organizasyon için güncel puan durumu veri bağlantısı bulunmuyor. Yanlış tablo gösterilmemesi için geçmiş maçlardan tahmini puan üretilmedi.</div>';return}
+ const key=String(info.id),cached=ligRadarStandingsCache.get(key),now=Date.now();
+ if(cached&&!force){root.innerHTML=ligRadarStandingsHtml(info,cached);if(now-cached.fetchedAt<15*60*1000)return}
+ if(ligRadarStandingsPending.has(key))return ligRadarStandingsPending.get(key);
+ root.innerHTML=(cached?ligRadarStandingsHtml(info,cached):'<b style="color:#ffe18a">🏆 '+liveEsc(info.flag+" "+info.name)+' · PUAN DURUMU</b><div class="small" style="margin-top:8px">Güncel puan tablosu yükleniyor…</div>');
+ const task=(async()=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+   const response=await fetch("https://site.api.espn.com/apis/v2/sports/soccer/"+encodeURIComponent(slug)+"/standings",{cache:"no-store",signal:controller.signal});
+   if(!response.ok)throw new Error("Veri kaynağı yanıt vermedi ("+response.status+")");
+   const rows=ligRadarStandingsExtract(await response.json());
+   if(!rows.length)throw new Error("Bu lig için güncel puan tablosu bulunamadı");
+   const data={rows,updatedAt:new Date().toISOString(),fetchedAt:Date.now()};ligRadarStandingsCache.set(key,data);
+   if(($("ligRadarLeague")?.value||"")===info.key)root.innerHTML=ligRadarStandingsHtml(info,data);
+   return data;
+  }catch(error){
+   if(($("ligRadarLeague")?.value||"")===info.key)root.innerHTML='<b style="color:#ffe18a">🏆 '+liveEsc(info.flag+" "+info.name)+' · PUAN DURUMU</b><div class="small" style="margin-top:8px">'+(cached?'Son alınan tablo gösteriliyor. ':'')+'Güncel puan tablosu alınamadı: '+liveEsc(error&&error.message||"Bağlantı hatası")+'. Yenile düğmesiyle tekrar deneyebilirsin.</div>'+(cached?ligRadarStandingsHtml(info,cached):"");
+   return null;
+  }finally{clearTimeout(timer);ligRadarStandingsPending.delete(key)}
+ })();
+ ligRadarStandingsPending.set(key,task);return task;
+}
+function ligRadarStandingsRefresh(){
+ const selected=$("ligRadarLeague")?.value||"",info=ligRadarCacheCatalog.find(x=>x.key===selected);
+ if(info)ligRadarStandingsRender(info,true);
+}
 function ligRadarRender(){
  const status=$("ligRadarStatus"),stats=$("ligRadarStats"),details=$("ligRadarDetails"),teamDetails=$("ligRadarTeamDetails");
  if(!status||!stats||!details||!teamDetails)return;
@@ -6727,6 +6814,8 @@ function ligRadarRender(){
   selectedLeague=league.value;
  }
  const selectedCountry=country?.value||"",period=$("ligRadarPeriod")?.value||"35";
+ const selectedLeagueInfo=selectedLeague?ligRadarCacheCatalog.find(x=>x.key===selectedLeague):null;
+ ligRadarStandingsRender(selectedLeagueInfo);
  const source=selectedLeague?(ligRadarCacheByLeague.get(selectedLeague)||[]):ligRadarCacheRows;
  const baseRows=selectedCountry?source.filter(x=>x.country===selectedCountry):source;
  let latest="";

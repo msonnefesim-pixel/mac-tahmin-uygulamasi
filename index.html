@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V547';
+const APP_VERSION = 'V548';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5420,19 +5420,19 @@ function detectiveResultTeamNorm(value){
  let key=fixtureTeamNorm(value);
  // Kaynaklar aynı kulübü farklı kısaltma ve tam adlarla yazabiliyor.
  const aliases=[
-  [/\\bsheffield utd\\b/g,"sheffield united"],
-  [/\\bhuddersfield town\\b/g,"huddersfield"],
-  [/\\bpeterborough united\\b/g,"peterborough"],
-  [/\\bfleetwood town\\b/g,"fleetwood"],
-  [/\\bbolton wanderers\\b/g,"bolton"],
-  [/\\bcharlton athletic\\b/g,"charlton"],
-  [/\\bcolchester united\\b/g,"colchester"],
-  [/\\bcoventry city\\b/g,"coventry"]
+  [/\bsheffield utd\b/g,"sheffield united"],
+  [/\bhuddersfield town\b/g,"huddersfield"],
+  [/\bpeterborough united\b/g,"peterborough"],
+  [/\bfleetwood town\b/g,"fleetwood"],
+  [/\bbolton wanderers\b/g,"bolton"],
+  [/\bcharlton athletic\b/g,"charlton"],
+  [/\bcolchester united\b/g,"colchester"],
+  [/\bcoventry city\b/g,"coventry"]
  ];
  for(const [pattern,replacement] of aliases)key=key.replace(pattern,replacement);
  // ESPN bazı karşılaşmalarda Paris Saint-Germain takımını kısaca "Paris" adıyla döndürüyor.
  if(["paris","paris sg","psg","paris saint germain","paris saint-germain"].includes(key))return "paris saint germain";
- return key.replace(/\\s+/g," ").trim();
+ return key.replace(/\s+/g," ").trim();
 }
 function detectiveResultTeamKey(m,date){
  return [String(date||m.date||"").slice(0,10),detectiveResultTeamNorm(m.home),detectiveResultTeamNorm(m.away)].join("|");
@@ -5440,7 +5440,7 @@ function detectiveResultTeamKey(m,date){
  // Dış kaynak takım adlarını özel kulüp eş anlamlarıyla karşılaştır; belirsiz sonucu asla seçme.
 function detectiveExternalFindNearResult(fixture){
  const date=String(fixture.date||"").slice(0,10);
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const similarity=(a,b)=>{
   a=detectiveResultTeamNorm(a);b=detectiveResultTeamNorm(b);
   if(!a||!b)return 0;
@@ -5612,7 +5612,23 @@ async function detectiveLoadExternalResults(){
  }
  // Geçici boş servis yanıtı, daha önce bulunan gerçek skorları silmesin.
  if(next.size||!detectiveExternalResults.size)detectiveExternalResults=next;
- return next.size;
+ // Tek maçın iki yönlü anahtarlarını tek kayda indir; son 8 gün ve bugünü ayrı raporla.
+ const unique=new Map();
+ for(const row of detectiveExternalResults.values()){
+  if(!row||!row.home||!row.away)continue;
+  const date=String(row.date||"").slice(0,10);
+  const pair=[detectiveResultTeamNorm(row.home),detectiveResultTeamNorm(row.away)].sort().join("|");
+  const identity=date+"|"+pair;
+  if(!unique.has(identity))unique.set(identity,row);
+ }
+ const stats={total:unique.size,today:0,bySource:{ESPN:0,SportScore:0,SofaScore:0,"Cihaz kaydı":0,"Diğer":0}};
+ for(const row of unique.values()){
+  if(String(row.date||"").slice(0,10)===today())stats.today++;
+  const source=String(row.source||"Cihaz kaydı");
+  const bucket=Object.prototype.hasOwnProperty.call(stats.bySource,source)?source:"Diğer";
+  stats.bySource[bucket]++;
+ }
+ return stats;
 }
 let detectiveArchiveRefreshBusy=false;
 let detectiveArchiveLastRefresh=0;
@@ -5641,7 +5657,8 @@ async function detectiveArchiveRefresh(){
   detectiveArchiveRender();
   // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
   const archived=(detectiveArchiveDateIndex.get(today())||[]).filter(m=>m&&m.home&&m.away&&m.ft_home!==null&&m.ft_home!==undefined&&String(m.ft_home).trim()!==""&&m.ft_away!==null&&m.ft_away!==undefined&&String(m.ft_away).trim()!==""&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))).length;
-  if(status)status.textContent="Bugünün maçları kontrol edildi · Ana arşivde "+archived+" doğrulanmış skor, dış kaynakta "+Math.floor(found/2)+" sonuç kaydı bulundu.";
+  const sourceSummary=Object.entries(found.bySource).filter(([,count])=>count>0).map(([source,count])=>source+" "+count).join(" · ")||"kaynak kaydı yok";
+  if(status)status.textContent="Bugün kontrol edildi · Ana arşiv: "+archived+" doğrulanmış skor · Dış kaynak son 8 gün: "+found.total+" eşsiz maç (bugün "+found.today+") · Öncelikli kaynak dağılımı: "+sourceSummary+".";
  }catch(error){
   console.warn("Dedektif sonuç güncelleme:",error);
   if(status)status.textContent=error.message||"Sonuçlar şu anda güncellenemedi. Daha sonra tekrar dene.";

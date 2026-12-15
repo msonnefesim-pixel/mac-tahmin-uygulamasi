@@ -1040,7 +1040,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
    </div>
    <button id="detectiveArchiveRefreshButton" type="button" class="secondary" onclick="detectiveArchiveRefresh()" style="width:100%;margin:8px 0" aria-live="polite">↻ Gerçek sonuçları şimdi güncelle</button>
    <div id="detectiveHistoryStatus" class="small">Gerçek maç geçmişi yükleniyor...</div>
-   <div class="small" style="margin:3px 0 8px">Ek sonuç kaynağı: SportScore</div>
+   <div class="small" style="margin:3px 0 8px">Ek sonuç kaynağı: <a href="https://sportscore.com/" rel="dofollow" target="_blank" style="color:#9ecbff">Powered by SportScore</a></div>
    <div id="detectiveHistoryMatches"><div class="panel">Geçmiş analizler hazırlanıyor...</div></div>
   </div>
  </div>
@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V541';
+const APP_VERSION = 'V542';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5425,30 +5425,76 @@ function detectiveResultTeamKey(m,date){
 // V531: ESPN'e ek olarak SportScore'un tarih bazlı bitmiş maç akışını yedek kaynak olarak kullan.
 async function detectiveFetchSportScoreResults(date){
  try{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
-  try{
-   const url="https://sportscore.com/api/v1/fixtures/?sport=football&date="+encodeURIComponent(date)+"&status=finished&limit=100";
-   const response=await fetch(url,{cache:"no-store",signal:controller.signal});
-   if(!response.ok)return [];
-   const payload=await response.json();
-   const rows=Array.isArray(payload.matches)?payload.matches:Array.isArray(payload.fixtures)?payload.fixtures:Array.isArray(payload.data)?payload.data:[];
-   return rows.map(m=>{
-    if(!m)return null;
-    const home=typeof m.home==="string"?m.home:(m.home?.name||m.home_team?.name||"");
-    const away=typeof m.away==="string"?m.away:(m.away?.name||m.away_team?.name||"");
-    const hs=m.home_score??m.homeScore??m.score?.home;
-    const as=m.away_score??m.awayScore??m.score?.away;
-    const state=String(m.status||m.state||m.match_status||"").toLowerCase().replace(/[ _]+/g,"-");
-    if(!home||!away||hs===null||hs===undefined||as===null||as===undefined||String(hs).trim()===""||String(as).trim()===""||!Number.isFinite(Number(hs))||!Number.isFinite(Number(as)))return null;
-    if(state&&!["finished","ft","full-time","completed","complete","ended"].includes(state))return null;
-    const rawDate=m.date||m.kickoff||m.start_time||m.time||date;
-    const matchDate=String(rawDate).slice(0,10);
-    if(matchDate!==date)return null;
-    const competition=typeof m.competition==="string"?m.competition:(m.competition?.name||m.league||"");
-    const competitionId=String(m.competition_slug||m.competition_id||competition||"unknown").toUpperCase().replace(/[^A-Z0-9]+/g,"_");
-    return {league_id:"SPORTSCORE_"+competitionId,league:competition||"Futbol",date:matchDate,home,away,ft_home:Number(hs),ft_away:Number(as),ht_home:null,ht_away:null,source:"SportScore"};
-   }).filter(Boolean);
-  }finally{clearTimeout(timer)}
+  // V542: Güncel SportScore REST uçlarını kullan; eski /api/v1/fixtures yolu geçersiz.
+  const fetchJson=async(url)=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+   try{const response=await fetch(url,{cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});if(!response.ok)return null;return await response.json()}
+   finally{clearTimeout(timer)}
+  };
+  const base="https://sportscore.com/api/widget/";
+  const payload=await fetchJson(base+"matches/?sport=football&limit=50&src=yapaycin-mac-analiz");
+  if(!payload)return [];
+  const rows=Array.isArray(payload.matches)?payload.matches:Array.isArray(payload.data?.matches)?payload.data.matches:Array.isArray(payload.data)?payload.data:Array.isArray(payload.results)?payload.results:[];
+  const teamName=v=>typeof v==="string"?v:v&&typeof v==="object"?(v.name||v.team_name||v.displayName||v.display_name||v.short_name||v.shortName||v.title||""):"";
+  const read=m=>{
+   if(!m||typeof m!=="object")return null;
+   const home=teamName(m.home||m.home_team||m.homeTeam||m.home_participant||m.participants?.[0]);
+   const away=teamName(m.away||m.away_team||m.awayTeam||m.away_participant||m.participants?.[1]);
+   const boxes=[m.score,m.scores,m.result,m.full_time,m.fullTime,m.ft_score,m.fullTimeScore];
+   const getScore=isHome=>{
+    const keys=isHome?["home_score","homeScore","score_home","home_goals","homeGoals","goals_home"]:["away_score","awayScore","score_away","away_goals","awayGoals","goals_away"];
+    for(const k of keys){const v=m[k];if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))return Number(v)}
+    const side=isHome?m.home:m.away;
+    if(side&&typeof side==="object"&&side.score!==undefined&&Number.isFinite(Number(side.score)))return Number(side.score);
+    for(const b of boxes)if(b&&typeof b==="object"){const v=isHome?(b.home??b.home_score??b.homeScore??b.home_goals):(b.away??b.away_score??b.awayScore??b.away_goals);if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))return Number(v)}
+    const textScore=typeof m.score==="string"?m.score:typeof m.result==="string"?m.result:"";
+    const pair=textScore.match(/(\d+)\s*[-:]\s*(\d+)/);
+    return pair?Number(pair[isHome?1:2]):null;
+   };
+   const rawStatus=m.status?.short||m.status?.name||m.status?.type?.name||m.status?.type||m.status?.description||m.status_text||m.statusText||m.status_label||m.state||m.match_status||m.status||"";
+   const state=String(rawStatus).toLowerCase().replace(/[ _]+/g,"-");
+   const finished=m.finished===true||m.is_finished===true||m.completed===true||m.isCompleted===true||["ft","finished","full-time","fulltime","completed","complete","ended","aet","after-extra-time","pen","penalties"].includes(state);
+   const rawDate=m.start_time||m.kickoff||m.date||m.match_date||m.fixture_date||m.fixture?.date||m.fixture?.timestamp||m.startDate||m.utc_start||"";
+   let matchDate=typeof rawDate==="number"?dailyEspnDate(rawDate):String(rawDate).slice(0,10);
+   if(rawDate&&String(rawDate).includes("T"))matchDate=dailyEspnDate(rawDate)||matchDate;
+   const competition=teamName(m.competition)||teamName(m.league)||String(m.competition||m.league||"");
+   return {home,away,date:matchDate,finished,h:getScore(true),a:getScore(false),id:String(m.id||m.match_id||m.fixture?.id||m.event_id||""),slug:String(m.slug||m.match_slug||""),competition};
+  };
+  const parsed=rows.map(read).filter(m=>m&&m.home&&m.away&&m.date===date);
+  const targets=(FIXTURES||[]).filter(m=>String(m.date||"").slice(0,10)===date&&m.home&&m.away);
+  const details=[];
+  for(const target of targets){
+   const hits=parsed.map(m=>({m,score:Math.max((cTeamSimilarity(m.home,target.home)+cTeamSimilarity(m.away,target.away))/2,(cTeamSimilarity(m.away,target.home)+cTeamSimilarity(m.home,target.away))/2)})).filter(x=>x.score>=.82);
+   if(hits.length!==1)continue;
+   const m=hits[0].m;
+   if(m.finished&&m.h!==null&&m.a!==null||!m.id&&!m.slug)continue;
+   details.push((async()=>{
+    try{
+     const key=m.id?"id="+encodeURIComponent(m.id):"slug="+encodeURIComponent(m.slug);
+     const detail=await fetchJson(base+"match/?sport=football&"+key+"&src=yapaycin-mac-analiz");
+     const raw=detail?.match||detail?.data?.match||detail?.data||detail?.event||detail;
+     const item=read(raw);
+     if(item&&item.home&&item.away){
+      const merged={...m,...item,date:item.date||m.date,home:item.home||m.home,away:item.away||m.away,id:item.id||m.id,slug:item.slug||m.slug,competition:item.competition||m.competition};
+      const index=parsed.findIndex(x=>m.id&&x.id===m.id||cTeamSimilarity(x.home,m.home)>=.95&&cTeamSimilarity(x.away,m.away)>=.95);
+      if(index>=0)parsed[index]=merged;else parsed.push(merged);
+     }
+    }catch(error){}
+   })());
+  }
+  if(details.length)await Promise.all(details);
+  const output=[];
+  for(const target of targets){
+   const hits=parsed.map(m=>{
+    const direct=(cTeamSimilarity(m.home,target.home)+cTeamSimilarity(m.away,target.away))/2;
+    const reverse=(cTeamSimilarity(m.away,target.home)+cTeamSimilarity(m.home,target.away))/2;
+    return {m,score:Math.max(direct,reverse),reversed:reverse>direct};
+   }).filter(x=>x.score>=.82&&x.m.date===date&&x.m.finished&&x.m.h!==null&&x.m.a!==null);
+   if(hits.length!==1)continue;
+   const hit=hits[0],m=hit.m;
+   output.push({league_id:"SPORTSCORE_"+String(m.competition||"FOOTBALL").toUpperCase().replace(/[^A-Z0-9]+/g,"_"),league:m.competition||target.league||"Futbol",date,home:target.home,away:target.away,ft_home:hit.reversed?m.a:m.h,ft_away:hit.reversed?m.h:m.a,ht_home:null,ht_away:null,source:"SportScore"});
+  }
+  return output;
  }catch(error){console.warn("SportScore sonuç kaynağına ulaşılamadı:",error);return []}
 }
 async function detectiveLoadExternalResults(){

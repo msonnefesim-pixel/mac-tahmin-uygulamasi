@@ -7184,3 +7184,44 @@ function ligRadarRender(){
 
 </body>
 </html>
+
+
+/* V574 renk düzeni: kırmızı-siyah ana tema, yeşil yalnızca olumlu durum vurgusu */
+:root{
+ --red:#e3263f!important;
+ --yellow:#e3263f!important;
+ --home-gold:#e3263f!important;
+ --green:#28b875;
+ --success:#28b875;
+}
+body{background:#090b10!important;color:#f4f5f7!important}
+header,.brand-banner,.app-header,.topbar{
+ background:linear-gradient(120deg,#210d12 0%,#101116 58%,#190d12 100%)!important;
+ border-color:#63202d!important;
+}
+h1,h2,h3,.home-section-heading,.home-eyebrow{color:#f06475!important}
+button,.button,.btn,.tab-button,.football-view-tab,
+.analysis-menu-trigger,.match-filter-accordion>summary{
+ border-color:#722333!important;
+}
+button.primary,.primary,button.recommended,.tab-button.active,
+.football-view-tab.active,.analysis-menu-trigger.active{
+ background:linear-gradient(135deg,#e8324b,#851a2a)!important;
+ color:#fff!important;border-color:#f05b6d!important;
+}
+.panel,.card,.match,.summary-item,.team-specific-card,
+.match-filter-accordion,#sectionGuide,.quick-guide,
+.football-reliable-panel{
+ background-color:#12141b!important;
+ border-color:#44212a!important;
+}
+.tab-button{background:linear-gradient(145deg,#251219,#171116)!important;color:#f0e7e9!important}
+.brand-clock{background:#171116!important;border-color:#702432!important;color:#ff8b99!important}
+#appVersion{color:#f08a98!important}
+input,select,textarea{background:#101218!important;color:#f5f5f5!important;border-color:#56303a!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline-color:#f05b6d!important}
+/* Yeşil yalnızca başarı / olumlu veri / doğrulanmış durumlarda korunur */
+.status-good,.status-success,.success,.positive,.hit,.correct,
+.data-health-good,.data-status-good,.badge-success{
+ color:#43d18d!important;
+}

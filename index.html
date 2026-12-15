@@ -4734,7 +4734,7 @@ async function testleriHesapla(force=false){
   for(let j=0;j<row.length;j++){quickHash^=row.charCodeAt(j);quickHash=Math.imul(quickHash,16777619)}
  }
  const quickSignature="history-"+HISTORY.length+"-"+(quickHash>>>0).toString(36);
- if(!force){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved&&saved.html&&(saved.quickSignature===quickSignature||(!HISTORY_SOURCE_VERSION&&saved.sourceVersion===HISTORY_SOURCE_VERSION&&saved.fingerprint&&saved.fingerprint.endsWith("-"+HISTORY.length)))){$("donemAnalizleri").innerHTML=saved.html;$("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Geçmiş veri aynı";return}}catch(e){}}
+ if(!force){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved&&saved.html&&saved.quickSignature===quickSignature){$("donemAnalizleri").innerHTML=saved.html;$("analizDurum").textContent="Kayıtlı analiz anında açıldı · "+new Date(saved.savedAt).toLocaleString("tr-TR")+" · Geçmiş veri aynı";return}}catch(e){}}
  // V575: kör test öncesi tarih, takım, skor ve yinelenen fikstür denetimi.
  const historyAudit={invalid:0,duplicate:0,conflicting:0};
  const groupedHistory=new Map();

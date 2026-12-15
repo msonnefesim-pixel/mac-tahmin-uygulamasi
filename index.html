@@ -755,6 +755,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
    <div id="sayilar" class="small"></div>
   </div>
  </div>
+ <div id="dataHealthStatus" role="status" aria-live="polite" style="margin:8px 12px 14px;padding:10px 12px;border:1px solid #34523d;border-radius:10px;background:#102018;color:#b9f2c8;font-size:.85rem;line-height:1.5">Veri kaynağı kontrol ediliyor...</div>
  <div class="home-refresh-actions" aria-label="Veri yenileme işlemleri">
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
@@ -1104,7 +1105,22 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V569';
+const APP_VERSION = 'V570';
+function renderDataHealth(data){
+ const node=document.getElementById("dataHealthStatus");if(!node)return;
+ const updated=Date.parse(data&&data.updated||"");
+ if(!Number.isFinite(updated)){node.textContent="⚠️ Veri güncelleme zamanı doğrulanamadı. Kaynak durumu belirsiz.";node.style.color="#ffd18a";node.style.borderColor="#80602d";node.style.background="#241d10";return;}
+ const age=Date.now()-updated;
+ if(age < -5*60*1000){node.textContent="⚠️ Veri zaman damgası gelecekte görünüyor. Güncelleme bilgisi doğrulanamadı.";node.style.color="#ffaaaa";node.style.borderColor="#803737";node.style.background="#251313";return;}
+ const minutes=Math.max(0,Math.floor(age/60000));
+ const updatedText=new Intl.DateTimeFormat("tr-TR",{dateStyle:"short",timeStyle:"short"}).format(new Date(updated));
+ const ageText=minutes<1?"şimdi":minutes<60?minutes+" dakika önce":Math.floor(minutes/60)+" saat "+(minutes%60)+" dakika önce";
+ const source=String(data.source||"Kaynak bilgisi yok");
+ if(age>4*60*60*1000){node.textContent="🔴 VERİ ESKİ · Son güncelleme: "+updatedText+" ("+ageText+") · Kaynak: "+source;node.style.color="#ffaaaa";node.style.borderColor="#803737";node.style.background="#251313";}
+ else if(age>2*60*60*1000){node.textContent="🟠 Veri güncellemesi gecikiyor · Son güncelleme: "+updatedText+" ("+ageText+") · Kaynak: "+source;node.style.color="#ffd18a";node.style.borderColor="#80602d";node.style.background="#241d10";}
+ else{node.textContent="🟢 Veri kaynağı güncel · Son güncelleme: "+updatedText+" ("+ageText+") · Kaynak: "+source;node.style.color="#b9f2c8";node.style.borderColor="#34523d";node.style.background="#102018";}
+}
+function dataHealthError(error){const node=document.getElementById("dataHealthStatus");if(!node)return;node.textContent="🔴 Veri kaynağına ulaşılamadı: "+String(error&&error.message||"Bilinmeyen hata");node.style.color="#ffaaaa";node.style.borderColor="#803737";node.style.background="#251313";}
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -3269,6 +3285,7 @@ async function baslat(force=false){
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set()}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
   fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();$("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
+  renderDataHealth(data);
   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor");
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
@@ -3279,6 +3296,7 @@ async function baslat(force=false){
   // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);
  }catch(e){
+  dataHealthError(e);
   $("durum").textContent="Futbol veri hatası: "+e.message;
   if(activeTabName==="scoreCenter"){
    const status=$("scoreCenterStatus"),area=$("scoreCenterMatches");

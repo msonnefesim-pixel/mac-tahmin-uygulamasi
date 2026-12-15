@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V548';
+const APP_VERSION = 'V549';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5421,6 +5421,8 @@ function detectiveResultTeamNorm(value){
  // Kaynaklar aynı kulübü farklı kısaltma ve tam adlarla yazabiliyor.
  const aliases=[
   [/\bsheffield utd\b/g,"sheffield united"],
+  [/\bsheffield wednesday\b/g,"sheffield wed"],
+  [/\bwigan athletic\b/g,"wigan"],
   [/\bhuddersfield town\b/g,"huddersfield"],
   [/\bpeterborough united\b/g,"peterborough"],
   [/\bfleetwood town\b/g,"fleetwood"],

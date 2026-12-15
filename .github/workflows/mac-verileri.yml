@@ -343,6 +343,25 @@ jobs:
           with path.open(encoding="utf-8") as f:
               data = json.load(f)
 
+          import gzip
+          from datetime import timezone, timedelta
+          updated = data.get("updated")
+          if not isinstance(updated, str) or not updated.strip():
+              raise SystemExit("HATA: Veri güncelleme zaman damgasi eksik.")
+          try:
+              updated_at = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+          except ValueError:
+              raise SystemExit("HATA: Veri guncelleme zaman damgasi gecersiz.")
+          if updated_at.tzinfo is None:
+              raise SystemExit("HATA: Veri zaman damgasi saat dilimi icermiyor.")
+          if updated_at > datetime.now(timezone.utc) + timedelta(minutes=5):
+              raise SystemExit("HATA: Veri zaman damgasi gelecekte.")
+          if not data.get("source"):
+              raise SystemExit("HATA: Veri kaynagi bilgisi eksik.")
+          with gzip.open("data.json.gz", "rb") as packed:
+              if packed.read() != path.read_bytes():
+                  raise SystemExit("HATA: Sikistirilmis veri dosyasi data.json ile ayni degil.")
+
           fixtures = data.get("fixtures")
           history = data.get("history")
           h2h = data.get("head_to_head")

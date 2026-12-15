@@ -1049,9 +1049,9 @@ option{background:#141015!important;color:#f5f5f5!important}
 <section id="periodAnalysisBolumu" class="hidden">
  <h2>📊 GEÇMİŞ MODEL TESTİ</h2>
  <div class="panel">
-  <p>Modelleri ayrı dönem doğrulamasıyla karşılaştır. Aynı geçmiş veri için kayıtlı sonuç açılır; yalnızca veri değişirse veya elle istersen yeniden hesaplanır.</p>
-  <button class="secondary" onclick="testleriHesapla()">Dönem analizlerini aç / hesapla</button>
-  <button class="secondary" onclick="testleriHesapla(true)">♻ Veriler aynı olsa da yeniden hesapla</button>
+  <p>Modellerin geçmiş performansı merkezi olarak hesaplanır. Hazır rapor açılır; telefonunda binlerce maçlık hesaplama yapılmaz.</p>
+  <button class="secondary" onclick="testleriHesapla()">📊 Hazır geçmiş model raporunu aç</button>
+  <button class="secondary" onclick="testleriHesapla(true)">↻ Merkezi raporu yenile</button>
   <div id="analizDurum" class="small"></div>
   <div id="donemAnalizleri"></div>
  </div>
@@ -1257,7 +1257,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V580';
+const APP_VERSION = 'V581';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1283,7 +1283,7 @@ if(versionNode)versionNode.textContent="SÜRÜM "+APP_VERSION;
 "use strict";
 
 /* GENEL VERİLER */
-let FIXTURES=[], HISTORY=[], H2H_HISTORY={}, HISTORY_SOURCE_VERSION="";
+let FIXTURES=[], HISTORY=[], H2H_HISTORY={}, HISTORY_SOURCE_VERSION="", HISTORY_DATA_UPDATED="";
 let h2hHistoryIndex=new Map();
 let fixtureResultIndex=new Set();
 let footballRefreshBusy=false, predictionCache=new Map();
@@ -3429,6 +3429,7 @@ async function baslat(force=false){
   }
   if(!data)throw lastError||new Error("Futbol verileri alınamadı");
   HISTORY_SOURCE_VERSION=sourceVersion;
+  HISTORY_DATA_UPDATED=String(data.updated||"");
   FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
   $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
   predictionCache.clear();
@@ -4735,7 +4736,7 @@ function testResult(m,t){
   ["2. Yarı KG Var",hasHalf?t.second:null,hasHalf?home-htHome>0&&away-htAway>0:null]
  ];
 }
-async function testleriHesapla(force=false){
+async function testleriHesaplaLegacy(force=false){
  if(analysisRunning)return;
  if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
  // V579: ETag/Last-Modified gelmeyen sunucularda da hızlı veri imzasıyla kayıtlı sonucu aç.
@@ -4905,6 +4906,29 @@ async function testleriHesapla(force=false){
   $("analizDurum").textContent="Analiz tamamlandı. Kör testte yalnızca denetlenmiş geçmiş kullanıldı; uygulamanın normal veri indeksleri geri yüklendi.";analysisRunning=false;
  }
  setTimeout(calibrationCached?batch:calibrateBatch,10);
+}
+
+/* V581 · Geçmiş Model Testi merkezi olarak hazırlanır; kullanıcı cihazında ağır hesaplama çalıştırılmaz. */
+async function testleriHesapla(force=false){
+ if(analysisRunning)return;
+ analysisRunning=true;
+ const status=$("analizDurum"),area=$("donemAnalizleri");
+ status.textContent="Merkezi geçmiş model raporu yükleniyor...";
+ try{
+  const response=await fetch("./period-analysis.json"+(force?"?v="+Date.now():""),{cache:force?"no-store":"default"});
+  if(!response.ok)throw new Error("Merkezi rapor henüz yayımlanmadı ("+response.status+")");
+  const report=await response.json();
+  if(!report||!report.html||report.appVersion!==APP_VERSION||String(report.dataUpdated||"")!==String(HISTORY_DATA_UPDATED||"")){
+   area.innerHTML="<div class='analysis-box'>Geçmiş model raporu yeni veri için merkezi olarak hazırlanıyor. Hazır olduğunda bu bölüm otomatik açılabilecek.</div>";
+   status.textContent="Merkezi rapor güncelleniyor. Telefonunda uzun hesaplama yapılmayacak.";
+   return;
+  }
+  area.innerHTML=report.html;
+  status.textContent="Merkezi analiz hazır · "+new Date(report.generatedAt).toLocaleString("tr-TR")+" · "+Number(report.historyCount||0).toLocaleString("tr-TR")+" geçmiş maç";
+ }catch(error){
+  area.innerHTML="<div class='analysis-box'>Merkezi rapora şu anda ulaşılamıyor. Lütfen biraz sonra yeniden dene.</div>";
+  status.textContent="Rapor yüklenemedi: "+String(error&&error.message||error);
+ }finally{analysisRunning=false}
 }
 
 /* V388: Ağırlıklar orta dönem kalibrasyonunda öğrenilir, son dönem kör testte değerlendirilir; canlı tahmin motoru değiştirilmez. */

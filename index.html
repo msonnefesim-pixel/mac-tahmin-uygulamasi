@@ -1257,7 +1257,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V579';
+const APP_VERSION = 'V580';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1703,6 +1703,18 @@ function predictFootballFallback(m,home,away,league){
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  const r=poissonResult(lh,la),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first");
  return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
+}
+// V580: Geçmiş kalibrasyonunda yalnızca gereken 1X2 olasılıklarını üret; gol/İY detaylarını tekrar hesaplama.
+function predictFootballCalibration(m){
+ const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
+ const league=leagueAverage(m.league_id,m.date);
+ if(home.length<5||away.length<5||!league)return null;
+ const rawH=teamGoals(home,m.home,true)*teamGoals(away,m.away,false)/league,rawA=teamGoals(away,m.away,true)*teamGoals(home,m.home,false)/league;
+ const recentH=weightedTeamGoals(home,m.home,true)*weightedTeamGoals(away,m.away,false)/league,recentA=weightedTeamGoals(away,m.away,true)*weightedTeamGoals(home,m.home,false)/league;
+ const reliability=Math.min(1,Math.min(home.length,away.length)/10);
+ let lh=Math.max(.12,(rawH*.65+recentH*.35)*reliability+league*(1-reliability)),la=Math.max(.12,(rawA*.65+recentA*.35)*reliability+league*(1-reliability));
+ const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
+ return {blendedProbabilities:poissonResult(lh,la),baseProbabilities:poissonResult(rawH,rawA),recentProbabilities:poissonResult(recentH,recentA)};
 }
 function predictFootball(m){
  const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
@@ -4797,10 +4809,10 @@ async function testleriHesapla(force=false){
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
  function calibrateBatch(){
-  const end=Math.min(calibrationIndex+10,calibrationRows.length);
+  const end=Math.min(calibrationIndex+25,calibrationRows.length);
   for(;calibrationIndex<end;calibrationIndex++){
    const m=calibrationRows[calibrationIndex];let t;
-   try{t=predictFootball(m)}catch(_){continue}
+   try{t=predictFootballCalibration(m)}catch(_){continue}
    if(!t?.blendedProbabilities||!t?.baseProbabilities||!t?.recentProbabilities)continue;
    calibrationData.push({p:[t.blendedProbabilities,t.baseProbabilities,t.recentProbabilities],actual:Number(m.ft_home)>Number(m.ft_away)?0:Number(m.ft_home)<Number(m.ft_away)?2:1});
   }

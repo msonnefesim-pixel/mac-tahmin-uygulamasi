@@ -5395,7 +5395,7 @@ function detectiveArchiveBuildResultIndexes(){
 // karşılaştır. En iyi eşleşme tekil değilse yanlış skor göstermemek için sonuç döndürme.
 function detectiveArchiveFindNearResult(fixture){
  const date=String(fixture.date||"").slice(0,10);
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  const dates=[date,dateAdd(date,-1),dateAdd(date,1)],candidates=[];
  for(const d of dates)for(const row of detectiveArchiveDateIndex.get(d)||[])candidates.push(row);
  let best=null,bestScore=0,bestDistance=2,ties=0,bestReverse=false;

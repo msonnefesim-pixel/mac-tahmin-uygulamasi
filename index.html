@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V551';
+const APP_VERSION = 'V552';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5999,7 +5999,7 @@ let couponIYMSRows=null,couponIYMSIndex=null,couponResultIndex=null,couponHistor
 const couponNearResultCache=new Map();
 function cNorm(v){return String(v||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
 function cKey(m){return [String(m.date||"").slice(0,10),cNorm(m.home),cNorm(m.away)].join("|")}
-function cArchive(){try{return JSON.parse(localStorage.getItem("yapaycinCouponArchiveV2")||"{}")}catch(e){return {}}}
+function cArchive(){try{const x=JSON.parse(localStorage.getItem("yapaycinCouponArchiveV2")||"{}");let changed=false;Object.values(x||{}).forEach(day=>{if(!day||typeof day!=="object")return;COUPON_TYPES.forEach(type=>{const id=type[0],limit=type[3];if(Array.isArray(day[id])&&day[id].length>limit){day[id]=day[id].slice(0,limit);changed=true}})});if(changed)localStorage.setItem("yapaycinCouponArchiveV2",JSON.stringify(x));return x}catch(e){return {}}}
 function cSave(x){try{localStorage.setItem("yapaycinCouponArchiveV2",JSON.stringify(x))}catch(e){}}
 function cBuildResultIndex(){if(couponResultIndex)return couponResultIndex;const map=new Map();for(const m of HISTORY){const h=Number(m.ft_home),a=Number(m.ft_away);if(m.ft_home===null||m.ft_home===undefined||m.ft_home===""||m.ft_away===null||m.ft_away===undefined||m.ft_away===""||!Number.isFinite(h)||!Number.isFinite(a))continue;map.set(cKey(m),{h,a})}couponResultIndex=map;return map}
 function cTeamNorm(v){if(v&&typeof v==="object")v=v.name||v.team_name||v.displayName||v.short_name||v.shortName||v.abbreviation||v.code||"";return cNorm(v).replace(/\b(sc|ec|fc|af|cf|club)\b/g," ").replace(/\s+/g," ").trim()}
@@ -6162,7 +6162,7 @@ async function kuponlariYenile(){
   const pack=arr=>arr.map(({score,matchKey,...x})=>x);
   // Aynı gün yeniden tarandığında önceki kupon kayıtlarını silme; eski seçimleri koru ve yenileri ekle.
   const previous=archive[date]&&typeof archive[date]==="object"?archive[date]:{};
-  const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set();return combined.filter(x=>{const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away),cNorm(x.pick)].join("|");if(seen.has(key))return false;seen.add(key);return true})};
+  const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set(),limit=COUPON_TYPES.find(type=>type[0]===id)?.[3]||0;return combined.filter(x=>{const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away),cNorm(x.pick)].join("|");if(seen.has(key))return false;seen.add(key);return true}).slice(0,limit)};
   archive[date]={version:8,iddaaUpdatedAt:iddaaSourceUpdatedAt,banko:keepAndAdd("banko",banko),surprise:keepAndAdd("surprise",surprise),mixed:keepAndAdd("mixed",mixed),btts3:keepAndAdd("btts3",btts3),firstOver153:keepAndAdd("firstOver153",firstOver153),six3:keepAndAdd("six3",six3),over253:keepAndAdd("over253",over253),over353:keepAndAdd("over353",over353)};cSave(archive);if(activeTabName==="coupons")kuponlariGoster();const groups=[banko,surprise,mixed,btts3,firstOver153,six3,over253,over353],pickCount=groups.reduce((n,a)=>n+a.length,0);$("couponDate").textContent=date+" · "+pickCount+" seçim hazırlandı · Tarama: "+fixtures.length+" maç, "+marketMatchedFixtures+" oran eşleşmesi, "+modelEligible+" model uygun, "+verifiedSelectionCount+" doğrulanmış oran. Kuponlar eksik maçla tamamlanmaz.";
  }catch(e){$("couponDate").textContent="Kupon hazırlanamadı: "+e.message}finally{couponBuildBusy=false}
 }

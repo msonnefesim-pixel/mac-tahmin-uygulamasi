@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V563';;
+const APP_VERSION = 'V564';;
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6624,6 +6624,9 @@ function ligRadarBuildCache(){
  if(ligRadarCacheHistory===HISTORY&&ligRadarCacheRows.length)return;
  const catalog=new Map(),rows=[],byLeague=new Map(),countries=new Set();
  for(const m of HISTORY){
+  const sourceLeagueId=String(m.league_id||"").trim();
+  // V564: eski genel Türkiye arşiv kaydını Lig Radar kataloğundan çıkar; güncel TUR_1_super-lig kaydı kalsın.
+  if(sourceLeagueId==="ARCHIVE_TURKEY"||sourceLeagueId==="ARCHIVE_TURKEY_SUPER_LIG")continue;
   if(!num(m.ft_home)||!num(m.ft_away)||isIsraeliLeagueMatch(m))continue;
   const id=String(m.league_id||"").trim(),rawLeague=String(m.league||"").trim().toLowerCase(),name=((id==="ARCHIVE_TURKEY"||id==="ARCHIVE_TURKEY_SUPER_LIG")&&rawLeague==="turkey"?"Süper Lig":leagueTR(m.league));
   if(!id||!name||name==="Lig adı doğrulanamadı")continue;

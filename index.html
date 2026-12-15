@@ -687,7 +687,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #halfBothBolumu .coupon-card-body>p,#couponCards .coupon-card-body>p{padding:10px;background:#1b241e;border:1px dashed #53675a;border-radius:8px;color:#c5d1c9;font-size:12px;line-height:1.5}
 .team-specific-card{background:linear-gradient(145deg,#10283d,#17364b)!important;border:1px solid #3284b5!important;border-left:5px solid #45c5ff!important;box-shadow:0 5px 18px rgba(0,110,170,.18)!important}.team-specific-card>b:first-child{color:#8edfff!important}.team-specific-card .summary-item{background:#102638!important;border:1px solid #286184!important}.team-specific-card .summary-number{color:#75d8ff!important}.team-specific-card .summary-label{color:#c5dce8!important}.team-specific-card>div[style*="border-top"]{border-top-color:#315b75!important}.team-specific-card>p.small{color:#b8d5e5!important}
 
-/* V572 · Menüleri kaydırmasız, sabit ızgarada göster */
+/* V573 · Menüleri 4 sütun x 2 satır sabitle */
 body{padding:6px}
 .brand-banner{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:46px;margin:0 0 4px;padding:5px 9px}
 .brand-topline,.brand-tagline{display:none!important}
@@ -698,9 +698,9 @@ body{padding:6px}
 #appVersion{position:absolute;right:7px;bottom:3px;margin:0!important;font-size:8px!important;letter-spacing:.4px!important;opacity:.8}
 .analysis-menu-row{margin:0 0 3px}
 .analysis-menu-trigger{min-height:32px!important;margin:0!important;padding:6px 10px!important;font-size:11px!important}
-.tabbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;flex-wrap:initial!important;gap:5px!important;margin:3px 0 6px!important;padding:5px!important;overflow:visible!important}
-.tab-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;min-height:42px!important;margin:0!important;padding:7px 4px!important;font-size:11px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere}
-.tab-button .tab-icon{margin:0!important;flex:0 0 auto}
+.tabbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row!important;flex-wrap:initial!important;gap:5px!important;margin:3px 0 6px!important;padding:5px!important;overflow:visible!important}
+.tab-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;min-height:54px!important;margin:0!important;padding:5px 2px!important;font-size:10px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere}
+.tab-button .tab-icon{margin:0!important;flex:0 0 auto;font-size:18px!important}
 #sectionGuide{margin:3px 0 5px!important}
 #sectionGuide>summary{padding:6px 9px!important;font-size:10px!important}
 .home-welcome{display:none!important}
@@ -1151,7 +1151,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V572';
+const APP_VERSION = 'V573';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

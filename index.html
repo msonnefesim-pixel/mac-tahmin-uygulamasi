@@ -1104,7 +1104,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V566';;
+const APP_VERSION = 'V567';;
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -6642,7 +6642,7 @@ function ligRadarBuildCache(){
  ligRadarCacheRows=rows;
  ligRadarCacheCatalog=[...catalog.values()].sort((a,b)=>a.country.localeCompare(b.country,"tr")||a.name.localeCompare(b.name,"tr"));
  ligRadarCacheByLeague=byLeague;
- ligRadarCacheCountries=[...countries].sort((a,b)=>a.localeCompare(b,"tr"));
+ ligRadarCacheCountries=[...countries].sort((a,b)=>a==="Türkiye"?-1:b==="Türkiye"?1:a.localeCompare(b,"tr"));
 }
 function ligRadarCatalog(){ligRadarBuildCache();return ligRadarCacheCatalog}
 function ligRadarCountryChange(){
@@ -6769,9 +6769,20 @@ async function ligRadarStandingsRender(info,force=false){
  const task=(async()=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-   const response=await fetch("https://site.api.espn.com/apis/v2/sports/soccer/"+encodeURIComponent(slug)+"/standings",{cache:"no-store",signal:controller.signal});
-   if(!response.ok)throw new Error("Veri kaynağı yanıt vermedi ("+response.status+")");
-   const rows=ligRadarStandingsExtract(await response.json());
+   const path="/apis/v2/sports/soccer/"+encodeURIComponent(slug)+"/standings";
+   const urls=["https://site.api.espn.com"+path,"https://site.web.api.espn.com"+path];
+   let payload=null,lastError=null;
+   for(const url of urls){
+    try{
+     const response=await fetch(url,{cache:"no-store",signal:controller.signal,mode:"cors"});
+     if(!response.ok)throw new Error("Veri kaynağı yanıt vermedi ("+response.status+")");
+     payload=await response.json();
+     if(payload&&typeof payload==="object")break;
+     throw new Error("Puan tablosu yanıtı geçersiz");
+    }catch(fetchError){lastError=fetchError}
+   }
+   if(!payload)throw lastError||new Error("Puan tablosu bağlantısı kurulamadı");
+   const rows=ligRadarStandingsExtract(payload);
    if(!rows.length)throw new Error("Bu lig için güncel puan tablosu bulunamadı");
    const data={rows,updatedAt:new Date().toISOString(),fetchedAt:Date.now()};ligRadarStandingsCache.set(key,data);
    if(($("ligRadarLeague")?.value||"")===info.key)root.innerHTML=ligRadarStandingsHtml(info,data);

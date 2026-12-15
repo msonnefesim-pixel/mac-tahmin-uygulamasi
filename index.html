@@ -5167,7 +5167,8 @@ function oddsRadarRender(){
   const code=String(item.market_type||"?")+"/"+String(item.market_subtype||"?");
   const kickoff=oddsRadarTime(item.kickoff);
   const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
-  const league=(item.country?item.country+" · ":"")+String(item.league||"Lig bilgisi yok");
+  const country=item.country?countryInfo({cid:item.country}):null;
+  const league=(country?country.flag+" "+country.name+" · ":"")+String(item.league||"Lig bilgisi yok");
   return "<article class='odds-radar-card'><div class='odds-radar-card-top'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+kickoff+"</span><div class='odds-radar-match'>"+iddaaEsc(item.home||"Ev sahibi")+" – "+iddaaEsc(item.away||"Deplasman")+"</div><div class='odds-radar-market'>"+iddaaEsc(title)+" · "+iddaaEsc(item.outcome||"Seçenek")+"<br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi "+iddaaEsc(item.line):"")+"</span></div></div><span class='odds-radar-direction "+(down?"down":"up")+"'>"+(down?"↘ ORAN DÜŞTÜ":"↗ ORAN YÜKSELDİ")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></article>";
  }).join("");
 }

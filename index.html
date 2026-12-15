@@ -1107,7 +1107,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V538';
+const APP_VERSION = 'V539';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5376,18 +5376,43 @@ function detectiveSetTab(tab){
 }
 let detectiveHistoryShown=40;
 let detectiveExternalResults=new Map();
-let detectiveArchiveIndexHistory=null,detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map();
+let detectiveArchiveIndexHistory=null,detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map(),detectiveArchiveDateIndex=new Map();
 function detectiveArchiveBuildResultIndexes(){
  if(detectiveArchiveIndexHistory===HISTORY)return;
- const exact=new Map(),teams=new Map();
+ const exact=new Map(),teams=new Map(),byDate=new Map();
  for(const m of HISTORY||[]){
   const date=String(m.date||"").slice(0,10);
   if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
   exact.set(fixtureHistoryKey(m,date),m);
   const key=detectiveResultTeamKey(m,date);teams.set(key,m);
   teams.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
+  if(!byDate.has(date))byDate.set(date,[]);
+  byDate.get(date).push(m);
  }
- detectiveArchiveResultIndex=exact;detectiveArchiveTeamIndex=teams;detectiveArchiveIndexHistory=HISTORY;
+ detectiveArchiveResultIndex=exact;detectiveArchiveTeamIndex=teams;detectiveArchiveDateIndex=byDate;detectiveArchiveIndexHistory=HISTORY;
+}
+// Takım adları kaynaklar arasında farklıysa aynı günün doğrulanmış skorlarını
+// karşılaştır. En iyi eşleşme tekil değilse yanlış skor göstermemek için sonuç döndürme.
+function detectiveArchiveFindNearResult(fixture){
+ const date=String(fixture.date||"").slice(0,10);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ const dates=[date,dateAdd(date,-1),dateAdd(date,1)],candidates=[];
+ for(const d of dates)for(const row of detectiveArchiveDateIndex.get(d)||[])candidates.push(row);
+ let best=null,bestScore=0,bestDistance=2,ties=0,bestReverse=false;
+ for(const row of candidates){
+  const directHome=cTeamSimilarity(row.home,fixture.home),directAway=cTeamSimilarity(row.away,fixture.away);
+  const reverseHome=cTeamSimilarity(row.away,fixture.home),reverseAway=cTeamSimilarity(row.home,fixture.away);
+  const direct=directHome>=.5&&directAway>=.5?(directHome+directAway)/2:0;
+  const reverse=reverseHome>=.5&&reverseAway>=.5?(reverseHome+reverseAway)/2:0;
+  const reversed=reverse>direct,score=Math.max(direct,reverse);
+  const distance=cDateDistance(row.date,date);
+  if(score<.72||distance>1)continue;
+  if(score>bestScore||score===bestScore&&distance<bestDistance){
+   best=row;bestScore=score;bestDistance=distance;ties=1;bestReverse=reversed;
+  }else if(score===bestScore&&distance===bestDistance)ties++;
+ }
+ if(!best||ties!==1)return null;
+ return bestReverse?{...best,home:best.away,away:best.home,ft_home:best.ft_away,ft_away:best.ft_home}:best;
 }
 function detectiveResultTeamNorm(value){
  const key=fixtureTeamNorm(value);
@@ -5591,6 +5616,11 @@ function detectiveArchiveRender(resetCount=true){
   let m=results.get(x.key)||resultsByTeams.get(detectiveResultTeamKey(x,x.date));
   const validArchiveScore=r=>r&&r.ft_home!==null&&r.ft_home!==undefined&&String(r.ft_home).trim()!==""&&r.ft_away!==null&&r.ft_away!==undefined&&String(r.ft_away).trim()!==""&&Number.isFinite(Number(r.ft_home))&&Number.isFinite(Number(r.ft_away));
   if(!validArchiveScore(m)){
+   const near=detectiveArchiveFindNearResult(x);
+   if(validArchiveScore(near))m=near;
+  }
+  // Geniş tarih indeksinde tekil eşleşme bulunamazsa eski sıkı eşleşme kontrolü korunur.
+  if(!validArchiveScore(m)){
    const near=cFindNear(HISTORY,x,"home","away");
    if(validArchiveScore(near))m=near;
   }
@@ -5599,6 +5629,10 @@ function detectiveArchiveRender(resetCount=true){
    const external=[...detectiveExternalResults.values()];
    const near=cFindNear(external,x,"home","away");
    if(validArchiveScore(near))m=near;
+  }
+  if(!validArchiveScore(m)){
+   const reversed=detectiveArchiveFindNearResult({...x,home:x.away,away:x.home});
+   if(validArchiveScore(reversed))m={...reversed,home:reversed.away,away:reversed.home,ft_home:reversed.ft_away,ft_away:reversed.ft_home};
   }
   if(!validArchiveScore(m)){
    const reversed=cFindNear(HISTORY,{...x,home:x.away,away:x.home},"home","away");

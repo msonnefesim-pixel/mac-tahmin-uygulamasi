@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V545';
+const APP_VERSION = 'V546';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5473,6 +5473,43 @@ async function detectiveFetchSportScoreResults(date){
   }finally{clearTimeout(timer);}
  }catch(error){console.warn("SportScore günlük sonuç kaynağına ulaşılamadı:",error);return [];}
 }
+// V546: ESPN'in kapsamadığı İngiltere U21/alt lig sonuçları için ek, bağımsız SofaScore kaynağı.
+async function detectiveFetchSofaScoreResults(date){
+ try{
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||"")))return [];
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+  try{
+   const url="https://www.sofascore.com/api/v1/sport/football/scheduled-events/"+encodeURIComponent(date);
+   const response=await fetch(url,{cache:"no-store",signal:controller.signal,credentials:"omit",headers:{Accept:"application/json"}});
+   if(!response.ok)return [];
+   const payload=await response.json();
+   const rows=Array.isArray(payload.events)?payload.events:Array.isArray(payload.data?.events)?payload.data.events:[];
+   const output=[];
+   const validScore=v=>v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v));
+   for(const event of rows){
+    if(!event||typeof event!=="object")continue;
+    const status=String(event.status?.type||event.status?.description||event.status?.name||"").toLowerCase();
+    const finished=status==="finished"||status==="ended"||Number(event.status?.code)===100;
+    if(!finished)continue;
+    const home=String(event.homeTeam?.name||event.homeTeam?.shortName||"").trim();
+    const away=String(event.awayTeam?.name||event.awayTeam?.shortName||"").trim();
+    const homeScore=event.homeScore?.normaltime??event.homeScore?.current??event.homeScore?.display;
+    const awayScore=event.awayScore?.normaltime??event.awayScore?.current??event.awayScore?.display;
+    if(!home||!away||!validScore(homeScore)||!validScore(awayScore))continue;
+    const timestamp=Number(event.startTimestamp);
+    const matchDate=Number.isFinite(timestamp)?dailyEspnDate(timestamp*1000):String(event.startTime||"").slice(0,10);
+    if(matchDate!==date)continue;
+    const league=String(event.tournament?.name||event.tournament?.uniqueTournament?.name||"Futbol");
+    output.push({league_id:"SOFASCORE_"+String(event.tournament?.uniqueTournament?.id||event.tournament?.id||league).toUpperCase().replace(/[^A-Z0-9]+/g,"_"),league,date,home,away,ft_home:Number(homeScore),ft_away:Number(awayScore),ht_home:null,ht_away:null,source:"SofaScore"});
+   }
+   return output;
+  }finally{clearTimeout(timer);}
+ }catch(error){
+  // Kaynak engelli, zaman aşımında veya erişilemez olsa bile geçmiş ekranı ve uygulama çalışmaya devam eder.
+  console.warn("SofaScore sonuç kaynağı kullanılamadı:",error);
+  return [];
+ }
+}
 async function detectiveLoadExternalResults(){
  const dates=new Set([today()]);
  const cutoff=Date.now()-8*86400000;
@@ -5515,6 +5552,14 @@ async function detectiveLoadExternalResults(){
  for(let i=0;i<sportScoreFeeds.length;i++)for(const m of sportScoreFeeds[i]||[]){
   const date=String(m.date||recent[i]).slice(0,10),key=detectiveResultTeamKey(m,date),reverseKey=detectiveResultTeamKey({home:m.away,away:m.home},date);
   // Önceden doğrulanmış ESPN/cihaz kayıtlarını ezme; yalnızca eksik eşleşmeleri tamamla.
+  if(!next.has(key))next.set(key,m);
+  if(!next.has(reverseKey))next.set(reverseKey,{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
+ }
+ // V546: ESPN ve SportScore'da bulunmayan alt lig/U21 maçlarını üçüncü kaynaktan tamamla.
+ const sofaFeeds=await Promise.all(recent.map(date=>detectiveFetchSofaScoreResults(date)));
+ for(let i=0;i<sofaFeeds.length;i++)for(const m of sofaFeeds[i]||[]){
+  const date=String(m.date||recent[i]).slice(0,10),key=detectiveResultTeamKey(m,date),reverseKey=detectiveResultTeamKey({home:m.away,away:m.home},date);
+  // Kaynak önceliğini koru; yalnızca henüz eşleşmeyen gerçek skorları ekle.
   if(!next.has(key))next.set(key,m);
   if(!next.has(reverseKey))next.set(reverseKey,{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
  }

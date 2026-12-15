@@ -1257,7 +1257,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V574';
+const APP_VERSION = 'V575';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4703,6 +4703,7 @@ async function sporTotoYukle(force=false){
 
 /* FUTBOL GEÇMİŞ TESTİ - İSTEĞE BAĞLI */
 /* V442 · Yedi gol pazarının tamamını aynı kronolojik kör testte ölç */
+/* V575 · Kör test verisi hatalı skor, tarih, takım ve yinelenen fikstür kayıtlarına karşı denetlenir. */
 function testResult(m,t){
  if(!num(m.ft_home)||!num(m.ft_away)||!t)return;
  const home=Number(m.ft_home),away=Number(m.ft_away),total=home+away;
@@ -4722,14 +4723,37 @@ function testResult(m,t){
 async function testleriHesapla(force=false){
  if(analysisRunning)return;
  if(!HISTORY.length){$("analizDurum").textContent="Geçmiş veri bulunamadı.";return}
- const allRows=HISTORY.filter(m=>m.date&&num(m.ft_home)&&num(m.ft_away)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
- // Aynı geçmiş veri ve aynı analiz sürümünde sonucu cihazdan aç; 16 bin maçı tekrar hesaplama.
+ // V575: kör test öncesi tarih, takım, skor ve yinelenen fikstür denetimi.
+ const historyAudit={invalid:0,duplicate:0,conflicting:0};
+ const groupedHistory=new Map();
+ for(const m of HISTORY){
+  const date=String(m.date||"").slice(0,10),home=fixtureTeamNorm(m.home),away=fixtureTeamNorm(m.away);
+  const fh=Number(m.ft_home),fa=Number(m.ft_away);
+  const validDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date;
+  if(!validDate||!home||!away||home===away||m.ft_home===null||m.ft_home===undefined||m.ft_home===""||m.ft_away===null||m.ft_away===undefined||m.ft_away===""||!Number.isInteger(fh)||!Number.isInteger(fa)||fh<0||fa<0){historyAudit.invalid++;continue}
+  const competition=String(m.league_id||m.league||"unknown").trim();
+  const key=[competition,date,home,away].join("|");
+  if(!groupedHistory.has(key))groupedHistory.set(key,[]);
+  groupedHistory.get(key).push(m);
+ }
+ const allRows=[];
+ for(const rows of groupedHistory.values()){
+  if(rows.length>1){
+   historyAudit.duplicate+=rows.length;
+   if(new Set(rows.map(m=>Number(m.ft_home)+"-"+Number(m.ft_away))).size>1)historyAudit.conflicting++;
+   continue;
+  }
+  allRows.push(rows[0]);
+ }
+ allRows.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.league_id||"").localeCompare(String(b.league_id||""))||fixtureTeamNorm(a.home).localeCompare(fixtureTeamNorm(b.home))||fixtureTeamNorm(a.away).localeCompare(fixtureTeamNorm(b.away)));
+ if(!allRows.length){$("analizDurum").textContent="Veri denetiminden geçebilen geçerli geçmiş maç bulunamadı.";return}
+ // Aynı geçmiş veri ve aynı analiz sürümünde sonucu cihazdan aç; eski motor test önbelleği kullanılmaz.
  let hash=2166136261;
  for(const m of allRows){
   const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
   for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
  }
- const cacheFingerprint="v389-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV1";
+ const cacheFingerprint="v575-integrity-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV1";
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -4801,7 +4825,7 @@ async function testleriHesapla(force=false){
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Mevcut birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   if(adaptiveWeights){const x=modelScores.adaptive;html+="<tr><td>Bağımsız ayarlı model</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
-  html+="</table><small>Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
+  html+="</table><small>Veri denetimi: "+allRows.length+" tekil ve geçerli maç kullanıldı; "+historyAudit.invalid+" hatalı kayıt, "+historyAudit.duplicate+" yinelenen kayıt ("+historyAudit.conflicting+" çelişkili tekrar grubu) dışarıda bırakıldı. Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
   const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
   html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
   reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});

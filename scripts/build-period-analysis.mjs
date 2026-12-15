@@ -26,10 +26,17 @@ try {
 
   try {
     const old = JSON.parse(await readFile(reportPath, "utf8"));
-    if (old.appVersion === meta.appVersion &&
-        old.dataUpdated === meta.dataUpdated &&
-        old.html && old.html.length > 100) {
-      console.log("Merkezi rapor zaten güncel; yeniden hesaplama atlandı.", meta);
+    const reusable = old.dataUpdated === meta.dataUpdated &&
+      old.historyCount === meta.historyCount &&
+      old.html && old.html.length > 100;
+    if (reusable) {
+      if (old.appVersion !== meta.appVersion) {
+        old.appVersion = meta.appVersion;
+        await writeFile(reportPath, JSON.stringify(old), "utf8");
+        console.log("Veri ve analiz örneklemi değişmedi; mevcut merkezi rapor yeni uygulama sürümüne bağlandı, ağır hesaplama atlandı.", meta);
+      } else {
+        console.log("Merkezi rapor zaten güncel; yeniden hesaplama atlandı.", meta);
+      }
       process.exitCode = 0;
     } else {
       throw new Error("Rapor güncel değil.");

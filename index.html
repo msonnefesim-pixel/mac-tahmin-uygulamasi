@@ -1103,7 +1103,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V546';
+const APP_VERSION = 'V547';
 const clockNode=document.getElementById("globalClock");
 function updateGlobalClock(){if(!clockNode)return;clockNode.textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date());}
 updateGlobalClock();
@@ -5417,13 +5417,60 @@ function detectiveArchiveFindNearResult(fixture){
  return bestReverse?{...best,home:best.away,away:best.home,ft_home:best.ft_away,ft_away:best.ft_home}:best;
 }
 function detectiveResultTeamNorm(value){
- const key=fixtureTeamNorm(value);
+ let key=fixtureTeamNorm(value);
+ // Kaynaklar aynı kulübü farklı kısaltma ve tam adlarla yazabiliyor.
+ const aliases=[
+  [/\\bsheffield utd\\b/g,"sheffield united"],
+  [/\\bhuddersfield town\\b/g,"huddersfield"],
+  [/\\bpeterborough united\\b/g,"peterborough"],
+  [/\\bfleetwood town\\b/g,"fleetwood"],
+  [/\\bbolton wanderers\\b/g,"bolton"],
+  [/\\bcharlton athletic\\b/g,"charlton"],
+  [/\\bcolchester united\\b/g,"colchester"],
+  [/\\bcoventry city\\b/g,"coventry"]
+ ];
+ for(const [pattern,replacement] of aliases)key=key.replace(pattern,replacement);
  // ESPN bazı karşılaşmalarda Paris Saint-Germain takımını kısaca "Paris" adıyla döndürüyor.
  if(["paris","paris sg","psg","paris saint germain","paris saint-germain"].includes(key))return "paris saint germain";
- return key;
+ return key.replace(/\\s+/g," ").trim();
 }
 function detectiveResultTeamKey(m,date){
  return [String(date||m.date||"").slice(0,10),detectiveResultTeamNorm(m.home),detectiveResultTeamNorm(m.away)].join("|");
+}
+ // Dış kaynak takım adlarını özel kulüp eş anlamlarıyla karşılaştır; belirsiz sonucu asla seçme.
+function detectiveExternalFindNearResult(fixture){
+ const date=String(fixture.date||"").slice(0,10);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return null;
+ const similarity=(a,b)=>{
+  a=detectiveResultTeamNorm(a);b=detectiveResultTeamNorm(b);
+  if(!a||!b)return 0;
+  if(a===b)return 1;
+  if(a.length>=5&&b.length>=5&&(a.includes(b)||b.includes(a)))return .92;
+  const aa=new Set(a.split(" ").filter(t=>t.length>1)),bb=new Set(b.split(" ").filter(t=>t.length>1));
+  if(!aa.size||!bb.size)return 0;
+  return [...aa].filter(t=>bb.has(t)).length/Math.max(aa.size,bb.size);
+ };
+ const seen=new Set();let best=null,bestScore=0,bestDistance=2,ties=0,bestReverse=false;
+ for(const row of detectiveExternalResults.values()){
+  if(!row||!row.home||!row.away)continue;
+  const rowDate=String(row.date||"").slice(0,10),distance=cDateDistance(rowDate,date);
+  if(distance>1)continue;
+  const pair=[detectiveResultTeamNorm(row.home),detectiveResultTeamNorm(row.away)].sort().join("|");
+  const identity=rowDate+"|"+pair;
+  if(seen.has(identity))continue;
+  seen.add(identity);
+  const dh=similarity(row.home,fixture.home),da=similarity(row.away,fixture.away);
+  const rh=similarity(row.away,fixture.home),ra=similarity(row.home,fixture.away);
+  const direct=dh>=.8&&da>=.8?(dh+da)/2:0;
+  const reverse=rh>=.8&&ra>=.8?(rh+ra)/2:0;
+  const score=Math.max(direct,reverse),reversed=reverse>direct;
+  if(score<.9)continue;
+  if(score>bestScore||score===bestScore&&distance<bestDistance){
+   best=row;bestScore=score;bestDistance=distance;ties=1;bestReverse=reversed;
+  }else if(score===bestScore&&distance===bestDistance)ties++;
+ }
+ if(!best||ties!==1)return null;
+ return bestReverse?{...best,home:best.away,away:best.home,ft_home:best.ft_away,ft_away:best.ft_home}:best;
 }
 // V531: ESPN'e ek olarak SportScore'un tarih bazlı bitmiş maç akışını yedek kaynak olarak kullan.
 async function detectiveFetchSportScoreResults(date){
@@ -5679,6 +5726,10 @@ function detectiveArchiveRender(resetCount=true){
    if(validArchiveScore(near))m=near;
   }
   // ESPN takım adları fikstür adından farklıysa tarih ve takım benzerliğiyle eşleştir.
+  if(!validArchiveScore(m)){
+   const near=detectiveExternalFindNearResult(x);
+   if(validArchiveScore(near))m=near;
+  }
   if(!validArchiveScore(m)){
    const external=[...detectiveExternalResults.values()];
    const near=cFindNear(external,x,"home","away");

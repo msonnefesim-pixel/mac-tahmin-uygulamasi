@@ -1257,7 +1257,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V575';
+const APP_VERSION = 'V576';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4703,7 +4703,7 @@ async function sporTotoYukle(force=false){
 
 /* FUTBOL GEÇMİŞ TESTİ - İSTEĞE BAĞLI */
 /* V442 · Yedi gol pazarının tamamını aynı kronolojik kör testte ölç */
-/* V575 · Kör test verisi hatalı skor, tarih, takım ve yinelenen fikstür kayıtlarına karşı denetlenir. */
+/* V575 · Kör test verisi denetimi. V576 · Test tahminleri yalnızca denetimden geçmiş eğitim geçmişini kullanır. */
 function testResult(m,t){
  if(!num(m.ft_home)||!num(m.ft_away)||!t)return;
  const home=Number(m.ft_home),away=Number(m.ft_away),total=home+away;
@@ -4730,7 +4730,10 @@ async function testleriHesapla(force=false){
   const date=String(m.date||"").slice(0,10),home=fixtureTeamNorm(m.home),away=fixtureTeamNorm(m.away);
   const fh=Number(m.ft_home),fa=Number(m.ft_away);
   const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+"T00:00:00Z"))&&new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date;
-  if(!validDate||!home||!away||home===away||m.ft_home===null||m.ft_home===undefined||m.ft_home===""||m.ft_away===null||m.ft_away===undefined||m.ft_away===""||!Number.isInteger(fh)||!Number.isInteger(fa)||fh<0||fa<0){historyAudit.invalid++;continue}
+  const hasHalfHome=m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!=="";
+  const hasHalfAway=m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!=="";
+  const halfValid=(!hasHalfHome&&!hasHalfAway)||(hasHalfHome&&hasHalfAway&&Number.isInteger(Number(m.ht_home))&&Number.isInteger(Number(m.ht_away))&&Number(m.ht_home)>=0&&Number(m.ht_away)>=0&&Number(m.ht_home)<=fh&&Number(m.ht_away)<=fa);
+  if(!validDate||!home||!away||home===away||m.ft_home===null||m.ft_home===undefined||m.ft_home===""||m.ft_away===null||m.ft_away===undefined||m.ft_away===""||!Number.isInteger(fh)||!Number.isInteger(fa)||fh<0||fa<0||!halfValid){historyAudit.invalid++;continue}
   const competition=String(m.league_id||m.league||"unknown").trim();
   const key=[competition,date,home,away].join("|");
   if(!groupedHistory.has(key))groupedHistory.set(key,[]);
@@ -4753,7 +4756,7 @@ async function testleriHesapla(force=false){
   const row=[m.date,m.league_id,m.league,m.country,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");
   for(let j=0;j<row.length;j++){hash^=row.charCodeAt(j);hash=Math.imul(hash,16777619)}
  }
- const cacheFingerprint="v575-integrity-2-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV2";
+ const cacheFingerprint="v576-clean-training-1-"+allRows.length+"-"+(hash>>>0).toString(36),cacheKey="yapaycinPeriodAnalysisV2";
  if(!force){
   try{
    const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");
@@ -4764,7 +4767,13 @@ async function testleriHesapla(force=false){
    }
   }catch(e){}
  }
- analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Geçmiş maçlar hazırlanıyor...";
+ // V576: Kör testte tahmin motorunun eğitim indeksleri de aynı temizlenmiş geçmişten kurulur.
+ const originalHistory=HISTORY;
+ HISTORY=allRows;
+ previousLeagueMatchCache.clear();
+ buildIndexes();
+ previousLeagueMatchCache.clear();
+ analysisRunning=true;$("donemAnalizleri").innerHTML="";$("analizDurum").textContent="Denetlenmiş geçmişle kör test hazırlanıyor...";
 
  const holdoutStart=Math.floor(allRows.length*.75),holdoutRows=allRows.slice(holdoutStart),calibrationRows=allRows.slice(Math.floor(allRows.length*.50),holdoutStart);
  const stats=new Map(),names=["2,5 Üst","3,5 Üst","4,5 Üst","6+ Gol","İY 1,5 Üst","İY KG Var","2. Yarı KG Var"];
@@ -4821,7 +4830,7 @@ async function testleriHesapla(force=false){
   }
   $("analizDurum").textContent="Kör test: "+i+" / "+holdoutRows.length+" maç · Kalibrasyon: "+calibrationSampleCount+" uygun maç"+(calibrationCached?" (önceden hesaplandı)":"");
   if(i<holdoutRows.length){setTimeout(batch,0);return}
-  if(!eligible){$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
+  if(!eligible){HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();$("analizDurum").textContent="Üç modeli aynı koşullarda karşılaştırmak için yeterli veri bulunamadı. Dışarıda kalan maç: "+excluded;analysisRunning=false;return}
   let html="<h3>📊 Ayrı dönem doğrulaması (son %25 maç)</h3><div class='analysis-box'><small>Modellerin son dönem performansı, daha önceki maçların verileriyle tahmin edilerek karşılaştırılır. Brier skoru düşük olan model daha iyidir.</small><table><tr><th>Model</th><th>Test</th><th>1X2 isabet</th><th>Brier</th></tr>";
   [["base","Temel Poisson"],["recent","Son form"],["ensemble","Mevcut birleşik model"]].forEach(([k,n])=>{const x=modelScores[k];html+="<tr><td>"+n+"</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>"});
   if(adaptiveWeights){const x=modelScores.adaptive;html+="<tr><td>Bağımsız ayarlı model</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
@@ -4852,7 +4861,8 @@ async function testleriHesapla(force=false){
   });
   $("donemAnalizleri").innerHTML=html;
   try{localStorage.setItem(cacheKey,JSON.stringify({fingerprint:cacheFingerprint,html,savedAt:Date.now()}))}catch(e){console.warn("Dönem analizi cihazda saklanamadı:",e)}
-  $("analizDurum").textContent="Analiz tamamlandı ve bu cihazda saklandı. Sonraki açılışta aynı veri için yeniden hesaplanmaz.";analysisRunning=false;
+  HISTORY=originalHistory;previousLeagueMatchCache.clear();buildIndexes();previousLeagueMatchCache.clear();
+  $("analizDurum").textContent="Analiz tamamlandı. Kör testte yalnızca denetlenmiş geçmiş kullanıldı; uygulamanın normal veri indeksleri geri yüklendi.";analysisRunning=false;
  }
  setTimeout(calibrationCached?batch:calibrateBatch,10);
 }

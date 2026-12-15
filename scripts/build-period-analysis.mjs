@@ -47,7 +47,7 @@ try {
     document.getElementById("analizDurum")?.textContent.includes("Analiz tamamlandı.") &&
     document.getElementById("donemAnalizleri")?.innerHTML.length > 100,
     null,
-    { timeout: 30 * 60 * 1000 }
+    { timeout: 60 * 60 * 1000 }
   );
 
   const report = await page.evaluate(() => ({

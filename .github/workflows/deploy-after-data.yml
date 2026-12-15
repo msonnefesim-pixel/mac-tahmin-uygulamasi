@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "sw.js"
       - "scripts/build-period-analysis.mjs"
       - ".github/workflows/deploy-after-data.yml"
 

@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - "scripts/fetch_iddaa.py"
+      - "scripts/update_odds_history.py"
       - ".github/workflows/fetch-iddaa.yml"
 permissions:
   contents: write
@@ -22,10 +23,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Fetch Iddaa bulletin
         run: python scripts/fetch_iddaa.py
-      - name: Commit updated bulletin
+      - name: Build shared odds history
+        run: python scripts/update_odds_history.py
+      - name: Commit updated bulletin and odds history
         run: |
-          if [ ! -s iddaa.json ]; then
-            echo "Iddaa bulletin file is missing or empty."
+          if [ ! -s iddaa.json ] || [ ! -s odds-history.json ]; then
+            echo "Iddaa bulletin or odds history file is missing or empty."
             exit 1
           fi
           git config user.name "github-actions[bot]"
@@ -35,12 +38,12 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --soft origin/main
-            git add iddaa.json
-            if git diff --cached --quiet -- iddaa.json; then
+            git add iddaa.json odds-history.json
+            if git diff --cached --quiet -- iddaa.json odds-history.json; then
               echo "Iddaa bulletin unchanged."
               exit 0
             fi
-            git commit -m "Update Iddaa odds bulletin"
+            git commit -m "Update official odds bulletin and movement history"
             if git push; then
               exit 0
             fi

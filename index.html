@@ -4810,7 +4810,7 @@ async function testleriHesaplaLegacy(force=false){
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
  function calibrateBatch(){
-  const end=Math.min(calibrationIndex+25,calibrationRows.length);
+  const end=Math.min(calibrationIndex+250,calibrationRows.length);
   for(;calibrationIndex<end;calibrationIndex++){
    const m=calibrationRows[calibrationIndex];let t;
    try{t=predictFootballCalibration(m)}catch(_){continue}
@@ -4837,7 +4837,7 @@ async function testleriHesaplaLegacy(force=false){
   setTimeout(batch,0);
  }
  function batch(){
-  const end=Math.min(i+10,holdoutRows.length);
+  const end=Math.min(i+250,holdoutRows.length);
   for(;i<end;i++){
    const m=holdoutRows[i];let t;
    try{t=predictFootball(m)}catch(_){excluded++;continue}

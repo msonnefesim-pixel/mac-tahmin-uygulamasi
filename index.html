@@ -1016,14 +1016,13 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 :root{--yp-bg:#090b10;--yp-panel:#131720;--yp-panel2:#191e29;--yp-line:#2b3341;--yp-red:#e33b50;--yp-red2:#8f1e32;--yp-text:#f4f5f8;--yp-muted:#9ba4b4}
 html{background:var(--yp-bg)!important}
 body{max-width:760px!important;margin:0 auto!important;padding:12px 12px 104px!important;background:radial-gradient(ellipse at 50% -15%,#32121d 0,#11131a 36%,#090b10 75%)!important;color:var(--yp-text)!important}
-.brand-banner{min-height:0!important;display:grid!important;grid-template-columns:42px 1fr auto!important;grid-template-areas:"logo brand clock" "logo sub version"!important;align-items:center!important;justify-items:start!important;text-align:left!important;padding:12px 14px!important;margin:0 0 12px!important;border:1px solid #34303a!important;border-radius:18px!important;background:linear-gradient(115deg,#1b1118,#11151e 72%)!important;box-shadow:0 12px 32px #0007!important}
-.brand-logo{grid-area:logo!important;width:38px!important;height:38px!important;flex-basis:38px!important}
+.brand-banner{min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand clock" "sub version"!important;align-items:center!important;justify-items:start!important;text-align:left!important;padding:10px 13px!important;margin:0 0 10px!important;border:1px solid #34303a!important;border-radius:16px!important;background:linear-gradient(115deg,#1b1118,#11151e 72%)!important;box-shadow:0 12px 32px #0007!important}
 .brand-wordmark{grid-area:brand!important;justify-content:flex-start!important;color:#fff!important;font-size:21px!important;letter-spacing:1.4px!important;text-shadow:none!important}
 .brand-wordmark .brand-logo{display:none!important}
-.brand-analysis{grid-area:sub!important;margin:3px 0 0!important;color:#d5a2aa!important;font-size:9px!important;letter-spacing:2px!important;text-indent:0!important}
+.brand-analysis{grid-area:sub!important;align-self:start!important;margin:3px 0 0!important;color:#d5a2aa!important;font-size:9px!important;letter-spacing:2px!important;text-indent:0!important}
 .brand-tagline,.brand-topline{display:none!important}
-#globalClock{grid-area:clock!important;justify-self:end!important;font-size:17px!important;font-weight:800!important;color:#fff!important}
-#appVersion{grid-area:version!important;justify-self:end!important;margin:2px 0 0!important;font-size:9px!important;color:#9ba4b4!important}
+#globalClock{grid-area:clock!important;align-self:end!important;justify-self:end!important;font-size:17px!important;font-weight:800!important;color:#fff!important}
+#appVersion{display:block!important;grid-area:version!important;align-self:start!important;justify-self:end!important;margin:3px 0 0!important;padding:0!important;font-size:10px!important;font-weight:800!important;letter-spacing:.7px!important;color:#c5a5ad!important;line-height:1.2!important}
 .analysis-menu-row{display:none!important}
 .app-bottom-nav{position:fixed!important;z-index:1000!important;left:50%!important;bottom:max(7px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(680px,calc(100% - 12px))!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;margin:0!important;padding:5px!important;border:1px solid #3a303a!important;border-radius:15px!important;background:#11141ded!important;box-shadow:0 12px 40px #000b!important;backdrop-filter:blur(18px)!important}
 .app-bottom-nav .tab-button{min-width:0!important;margin:0!important;padding:5px 0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#9ba4b4!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:8px!important;line-height:1.05!important}
@@ -1037,12 +1036,13 @@ body{max-width:760px!important;margin:0 auto!important;padding:12px 12px 104px!i
 .yp-command-top h2{margin:7px 0 5px!important;color:#fff!important;font-size:23px!important;line-height:1.12!important;letter-spacing:-.5px}
 .yp-command-top p{max-width:270px;margin:0!important;color:#b9bfca!important;font-size:11px!important;line-height:1.5}
 .yp-orb{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:1px solid #914052;border-radius:19px;background:linear-gradient(145deg,#5b1c2d,#21141e);font-size:29px;box-shadow:0 8px 24px #0006}
-.yp-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:17px}
-.yp-shortcut{display:flex;align-items:center;gap:9px;min-width:0;min-height:68px;margin:0!important;padding:10px!important;text-align:left!important;border:1px solid #343b49!important;border-radius:15px!important;background:linear-gradient(145deg,#202633,#151a24)!important;color:#f5f6f8!important}
+.yp-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:11px}
+.yp-shortcut{display:flex;align-items:center;gap:7px;min-width:0;min-height:58px;margin:0!important;padding:8px!important;text-align:left!important;border:1px solid #343b49!important;border-radius:12px!important;background:linear-gradient(145deg,#202633,#151a24)!important;color:#f5f6f8!important}
 .yp-shortcut-live{border-color:#813447!important;background:linear-gradient(145deg,#421b29,#211923)!important}
-.yp-shortcut-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#34202a;color:#ff7183;font-size:21px}
-.yp-shortcut b{display:block;font-size:11px;line-height:1.3}
-.yp-shortcut small{display:block;margin-top:3px;color:#aeb6c4;font-size:9px;font-weight:500;line-height:1.3}
+.yp-shortcut-icon{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#34202a;color:#ff7183;font-size:18px}
+.yp-shortcut b{display:block;font-size:10px;line-height:1.2}
+.yp-shortcut small{display:block;margin-top:3px;color:#aeb6c4;font-size:8px;font-weight:500;line-height:1.2}
+.yp-shortcut i{margin-left:auto;color:#e86a7c;font-size:17px;font-style:normal}
 .yp-shortcut i{margin-left:auto;color:#e86a7c;font-size:20px;font-style:normal}
 .yp-feature-strip{display:flex;align-items:center;gap:7px;margin-top:13px;color:#aeb5c1;font-size:9px}
 .yp-feature-dot{width:7px;height:7px;border-radius:50%;background:#55c98b;box-shadow:0 0 10px #55c98b88}
@@ -1529,7 +1529,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V586';
+const APP_VERSION = 'V587';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

@@ -2100,8 +2100,34 @@ function predictFootball(m){
  const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
  const league=leagueAverage(m.league_id,m.date);
  if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league);
- const rawH=teamGoals(home,m.home,true)*teamGoals(away,m.away,false)/league,rawA=teamGoals(away,m.away,true)*teamGoals(home,m.home,false)/league;
- const recentH=weightedTeamGoals(home,m.home,true)*weightedTeamGoals(away,m.away,false)/league,recentA=weightedTeamGoals(away,m.away,true)*weightedTeamGoals(home,m.home,false)/league;
+ const venueRate=(matches,team,wantHome,scored,weighted)=>{
+  let total=0,weights=0,count=0;
+  for(let i=0;i<matches.length;i++){
+   const m=matches[i],isHome=sameTeamName(m.home,team);
+   if(isHome!==wantHome)continue;
+   const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home),w=weighted?Math.pow(.88,i):1;
+   total+=(scored?own:opp)*w;weights+=w;count++;
+  }
+  return {value:weights?total/weights:0,count};
+ };
+ const homeAttack=teamGoals(home,m.home,true),homeDefence=teamGoals(home,m.home,false);
+ const awayAttack=teamGoals(away,m.away,true),awayDefence=teamGoals(away,m.away,false);
+ const hVenueAttack=venueRate(home,m.home,true,true,false),hVenueDefence=venueRate(home,m.home,true,false,false);
+ const aVenueAttack=venueRate(away,m.away,false,true,false),aVenueDefence=venueRate(away,m.away,false,false,false);
+ const hVenueRecentAttack=venueRate(home,m.home,true,true,true),hVenueRecentDefence=venueRate(home,m.home,true,false,true);
+ const aVenueRecentAttack=venueRate(away,m.away,false,true,true),aVenueRecentDefence=venueRate(away,m.away,false,false,true);
+ const hAttack=hVenueAttack.count>=2?homeAttack*.70+hVenueAttack.value*.30:homeAttack;
+ const hDefence=hVenueDefence.count>=2?homeDefence*.70+hVenueDefence.value*.30:homeDefence;
+ const aAttack=aVenueAttack.count>=2?awayAttack*.70+aVenueAttack.value*.30:awayAttack;
+ const aDefence=aVenueDefence.count>=2?awayDefence*.70+aVenueDefence.value*.30:awayDefence;
+ const hRecentAttack=weightedTeamGoals(home,m.home,true),hRecentDefence=weightedTeamGoals(home,m.home,false);
+ const aRecentAttack=weightedTeamGoals(away,m.away,true),aRecentDefence=weightedTeamGoals(away,m.away,false);
+ const hRecentA=hVenueRecentAttack.count>=2?hRecentAttack*.70+hVenueRecentAttack.value*.30:hRecentAttack;
+ const hRecentD=hVenueRecentDefence.count>=2?hRecentDefence*.70+hVenueRecentDefence.value*.30:hRecentDefence;
+ const aRecentA=aVenueRecentAttack.count>=2?aRecentAttack*.70+aVenueRecentAttack.value*.30:aRecentAttack;
+ const aRecentD=aVenueRecentDefence.count>=2?aRecentDefence*.70+aVenueRecentDefence.value*.30:aRecentDefence;
+ const rawH=hAttack*aDefence/league,rawA=aAttack*hDefence/league;
+ const recentH=hRecentA*aRecentD/league,recentA=aRecentA*hRecentD/league;
  const reliability=Math.min(1,Math.min(home.length,away.length)/10);let lh=Math.max(.12,(rawH*.65+recentH*.35)*reliability+league*(1-reliability)),la=Math.max(.12,(rawA*.65+recentA*.35)*reliability+league*(1-reliability));
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  const blended=poissonResult(lh,la),base=poissonResult(rawH,rawA),recent=poissonResult(recentH,recentA),r=blendProbabilities(blended,base,recent);
@@ -2114,7 +2140,7 @@ function predictFootball(m){
  const marketAgreement=Math.max(0,Math.min(1,1-avg([Math.abs(totalOver35(rawH,rawA)-totalOver35(recentH,recentA)),Math.abs(sixPlus(rawH,rawA)-sixPlus(recentH,recentA)),Math.abs(btts(rawH,rawA)-btts(recentH,recentA))])*1.7));
  const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+(first!==null&&second!==null?.15:0)+Math.min(1,agreement)*.10;
- return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","Birleşik model"]};
+ return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,homeVenueSamples:hVenueAttack.count,awayVenueSamples:aVenueAttack.count,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","İç saha/deplasman modeli","Birleşik model"]};
 }
 function highest(t){return t?Math.max(t.one,t.draw,t.two,t.over25??0,t.over35,t.six,t.btts,t.first??0,t.second??0,t.firstOver15??0):-1}
 function probabilityBar(name,value,kind=""){

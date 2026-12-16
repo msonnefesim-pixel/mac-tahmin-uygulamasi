@@ -171,15 +171,16 @@ def main():
 
     # Refresh the successful-check timestamp on every completed bulletin scan,
     # even when no odds moved; otherwise the UI falsely reports a stale archive.
-    archive["schemaVersion"] = 1
-    archive["source"] = "sportsbookv2.iddaa.com"
-    archive["updated_at"] = now_text
-    archive["tracked_options"] = len(items)
-    archive["changed_options"] = sum(1 for row in items.values() if len(row.get("points") or []) > 1)
-    temp = TARGET + ".tmp"
-    with open(temp, "w", encoding="utf-8") as f:
-        json.dump(archive, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(temp, TARGET)
+    if True:
+        archive["schemaVersion"] = 1
+        archive["source"] = "sportsbookv2.iddaa.com"
+        archive["updated_at"] = now_text
+        archive["tracked_options"] = len(items)
+        archive["changed_options"] = sum(1 for row in items.values() if len(row.get("points") or []) > 1)
+        temp = TARGET + ".tmp"
+        with open(temp, "w", encoding="utf-8") as f:
+            json.dump(archive, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(temp, TARGET)
 
     print(f"Oran geçmişi: {len(items)} seçenek, {added} ilk kayıt, {changed} yeni hareket, {expired.__len__()} süresi dolan kayıt temizlendi; {inspected} oran kontrol edildi.")
 

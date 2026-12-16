@@ -642,6 +642,32 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  #sporTotoBolumu .toto-status{align-items:stretch}
  #sporTotoBolumu .toto-status button{width:100%}
 }
+ 
+/* V592 · Maç Tahmin Merkezi mobil kart tasarımı; tahmin ve seçim mantığına dokunulmaz */
+#sporTotoBolumu{padding-bottom:18px}
+#sporTotoBolumu>h2{margin:8px 0 14px;padding:13px 14px;color:#fff;font-size:18px;font-weight:900;letter-spacing:.35px;background:linear-gradient(110deg,#54151d,#171923 72%);border:1px solid #87313b;border-left:4px solid #e34b59;border-radius:12px;box-shadow:0 7px 18px #0005}
+#sporTotoBolumu>.panel{padding:12px;background:linear-gradient(160deg,#151923,#0b0e14);border:1px solid #303744;border-radius:16px;box-shadow:0 10px 24px #0006}
+#sporTotoBolumu .toto-status{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#14251f;border:1px solid #285b45;border-left:4px solid #42bd7b;border-radius:11px;color:#d4f4e2;font-size:12px;line-height:1.5}
+#sporTotoBolumu .toto-status button{flex:0 0 auto;min-height:39px;padding:8px 12px;color:#fff;background:linear-gradient(135deg,#a92d3b,#681923);border:1px solid #d64a59;border-radius:9px;font-weight:800}
+#sporTotoBolumu .toto-summary{margin:10px 0;padding:11px 12px;background:#191e28;border:1px solid #384252;border-radius:10px;color:#e2e7ef;font-size:12px;font-weight:700;line-height:1.5}
+#sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]{margin:12px 0!important;padding:13px!important;background:linear-gradient(145deg,#25171c,#12151d)!important;border:1px solid #75313b!important;border-left:4px solid #d94b59!important;border-radius:13px!important;box-shadow:0 6px 16px #0005}
+#sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]>b{color:#fff;font-size:13px;letter-spacing:.3px}
+#sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]>button{width:100%;min-height:44px;margin-top:7px;color:#fff;background:linear-gradient(110deg,#b83243,#711b27);border:1px solid #df5967;border-radius:10px;font-weight:900}
+#sporTotoBolumu .toto-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(38px,44px));align-items:center;gap:7px;padding:10px 8px;margin:8px 0;background:linear-gradient(115deg,#191f2a,#11151d);border:1px solid #303b4b;border-bottom:1px solid #303b4b;border-radius:12px;box-shadow:0 3px 9px #0003}
+#sporTotoBolumu .toto-row[style]{background:#171b24!important;border:1px solid #3b4657!important}
+#sporTotoBolumu .toto-head{color:#aeb9ca;font-size:10px;font-weight:900;letter-spacing:.7px}
+#sporTotoBolumu .toto-match{color:#f5f7fb;font-size:13px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+#sporTotoBolumu .toto-match small,#sporTotoBolumu .toto-analysis-note{display:block;margin-top:4px;color:#aab5c5;font-size:10px;font-weight:600;line-height:1.4}
+#sporTotoBolumu .toto-probs{margin-top:5px;color:#b9c5d5;font-size:10px;line-height:1.4}
+#sporTotoBolumu .toto-probs b{color:#65d69a}
+#sporTotoBolumu .toto-pick{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:7px 0!important;background:#202735!important;border:1px solid #48566b!important;border-radius:10px!important;color:#e9eef7!important;font-size:14px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff0c;transition:background .15s,border-color .15s}
+#sporTotoBolumu .toto-pick.recommended{background:#183328!important;border-color:#3d9d6c!important;color:#9cf0bd!important;box-shadow:0 0 0 1px #3d9d6c55!important}
+#sporTotoBolumu .toto-row.selected-match{background:linear-gradient(110deg,#2a171e,#171b25 78%);border:1px solid #a83d4b;border-left:4px solid #e34b59;border-radius:12px;padding:10px 8px;box-shadow:0 0 0 1px #a83d4b22,0 5px 14px #0005}
+#sporTotoBolumu .toto-row.selected-match .toto-match{color:#fff}
+#sporTotoBolumu .toto-pick.selected{background:linear-gradient(135deg,#c83b4c,#8d2331)!important;color:#fff!important;border:1px solid #f07884!important;box-shadow:0 0 0 2px #d94b5944,0 3px 9px #0005!important}
+#sporTotoBolumu>.panel>button.secondary{min-height:42px;padding:9px 13px;background:#202735;border:1px solid #46546a;color:#e5edf8;border-radius:10px;font-weight:800}
+#sporTotoBolumu>.panel>p.small{margin-top:12px;color:#aab5c5;font-size:10px;line-height:1.6}
+@media(max-width:380px){#sporTotoBolumu>.panel{padding:9px}#sporTotoBolumu .toto-row{grid-template-columns:minmax(0,1fr) repeat(3,36px);gap:5px;padding:9px 6px}#sporTotoBolumu .toto-pick{min-height:39px;font-size:13px}#sporTotoBolumu .toto-match{font-size:12px}}
 
 /* V502: Samsung mobil tarayıcılarda geçmiş kartlarının boş yer tutucu olarak kalmasını önle. */
 #detectiveHistoryMatches .match{content-visibility:visible;contain:none}
@@ -1637,7 +1663,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V591';
+const APP_VERSION = 'V592';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

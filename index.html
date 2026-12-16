@@ -1082,6 +1082,79 @@ input,select{background:#111620!important;border-color:#384252!important}
 .yp-shortcut small,.yp-shortcut i{display:none!important}
 .yp-feature-strip{margin-top:7px!important;font-size:8px!important}
 @media(max-width:360px){.yp-shortcuts{gap:3px!important}.yp-shortcut{min-height:58px!important;height:58px!important;padding:4px 1px!important}.yp-shortcut b{font-size:7px!important}.yp-command-top h2{font-size:17px!important}}
+
+/* V589 · Oran Radarı premium kart düzeni */
+.odds-radar-hero{
+ border:1px solid #762235!important;
+ border-radius:17px!important;
+ padding:18px 15px!important;
+ background:radial-gradient(ellipse at 100% 0%,#8f183344 0%,transparent 48%),linear-gradient(145deg,#210b12 0%,#121214 62%,#09090b 100%)!important;
+ box-shadow:0 12px 28px #0009,inset 0 1px #ffffff12!important;
+}
+.odds-radar-kicker{color:#ff4058!important;letter-spacing:2.2px!important}
+.odds-radar-hero h2{font-size:23px!important;letter-spacing:.3px!important}
+.odds-radar-hero p{color:#d0c5c8!important;font-size:11px!important}
+.odds-radar-stats{gap:8px!important;margin:13px 0!important}
+.odds-radar-stat{
+ min-width:0!important;padding:12px 5px!important;border:1px solid #51202c!important;
+ border-radius:12px!important;background:linear-gradient(155deg,#28151b,#151416)!important;
+ box-shadow:inset 0 1px #ffffff0b!important;
+}
+.odds-radar-stat b{color:#ff4058!important;font-size:22px!important}
+.odds-radar-stat span{color:#c5b9bd!important;font-size:9px!important}
+.odds-radar-group,.odds-radar-card{
+ border:1px solid #49202b!important;border-left:4px solid #d52240!important;
+ border-radius:14px!important;padding:13px!important;
+ background:linear-gradient(145deg,#21151a 0%,#141315 78%)!important;
+ box-shadow:0 8px 20px #0007,inset 0 1px #ffffff08!important;
+}
+.odds-radar-group-head{align-items:center!important}
+.odds-radar-match{font-size:15px!important;letter-spacing:.1px!important}
+.odds-radar-league{color:#c8b8bd!important;font-size:10px!important}
+.odds-radar-direction{padding:6px 8px!important;border-radius:8px!important;font-size:9px!important}
+.odds-radar-direction.down,.odds-radar-summary-chip.down{
+ color:#ffd9df!important;background:#40101b!important;border:1px solid #a52a42!important;
+}
+.odds-radar-direction.up,.odds-radar-summary-chip.up{
+ color:#b8f1ca!important;background:#123321!important;border:1px solid #287449!important;
+}
+.odds-radar-summary{gap:7px!important;margin:11px 0 8px!important}
+.odds-radar-summary-chip{padding:7px 9px!important;border-radius:8px!important;font-size:10px!important}
+.odds-radar-more{border-top:1px solid #512632!important;padding-top:10px!important}
+.odds-radar-more summary{color:#ff5269!important;font-size:12px!important;padding:7px 2px!important}
+.odds-radar-more[open] summary{margin-bottom:7px!important}
+.odds-radar-detail{padding:12px 0!important;border-top:1px solid #3b252c!important}
+.odds-radar-market{color:#f0e7e9!important;font-weight:800!important}
+.odds-radar-values{gap:7px!important}
+.odds-radar-value{
+ min-width:0!important;padding:9px 7px!important;border:1px solid #38252b!important;
+ border-radius:9px!important;background:#0f0e10!important;
+}
+.odds-radar-value span{font-size:8px!important;color:#a99da1!important;letter-spacing:.5px!important}
+.odds-radar-value b{font-size:16px!important;color:#fff!important}
+.odds-radar-value.change b{color:#ff5269!important}
+.odds-radar-value.change.positive b{color:#75d99a!important}
+.odds-radar-timeline{gap:6px!important}
+.odds-radar-point{
+ border:1px solid #39262c!important;border-radius:8px!important;
+ background:#171316!important;padding:7px 8px!important;
+}
+.odds-radar-point small{color:#a99da1!important}
+.odds-radar-empty{
+ border:1px dashed #713044!important;border-radius:13px!important;
+ padding:17px 13px!important;background:#171115!important;color:#d3c5c9!important;
+ line-height:1.6!important;
+}
+@media(max-width:380px){
+ .odds-radar-hero{padding:15px 12px!important}
+ .odds-radar-hero h2{font-size:20px!important}
+ .odds-radar-stat b{font-size:19px!important}
+ .odds-radar-group{padding:10px!important}
+ .odds-radar-match{font-size:13px!important}
+ .odds-radar-value{padding:8px 5px!important}
+ .odds-radar-value b{font-size:14px!important}
+}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1547,7 +1620,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V588';
+const APP_VERSION = 'V589';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

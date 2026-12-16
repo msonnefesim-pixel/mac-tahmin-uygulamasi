@@ -1637,7 +1637,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V590';
+const APP_VERSION = 'V591';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4851,12 +4851,25 @@ function sporTotoTeamHistory(team,date){
  sporTotoTeamHistoryCache.set(key,result);return result;
 }
 function sporTotoTeamRates(matches,team){
- let scored=0,conceded=0,weight=0,plainScored=0,plainConceded=0;const aliases=sporTotoTeamAliases(team);
+ let scored=0,conceded=0,weight=0,plainScored=0,plainConceded=0;
+ let homeScored=0,homeConceded=0,homeWeight=0,homeMatches=0,plainHomeScored=0,plainHomeConceded=0;
+ let awayScored=0,awayConceded=0,awayWeight=0,awayMatches=0,plainAwayScored=0,plainAwayConceded=0;
+ const aliases=sporTotoTeamAliases(team);
  for(let i=0;i<matches.length;i++){
-  const m=matches[i],home=aliases.includes(fixtureTeamNorm(m.home)),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home),w=Math.pow(.88,matches.length-1-i);
+  const m=matches[i],isHome=aliases.includes(fixtureTeamNorm(m.home)),own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home),w=Math.pow(.88,matches.length-1-i);
   scored+=own*w;conceded+=opp*w;weight+=w;plainScored+=own;plainConceded+=opp;
+  if(isHome){homeScored+=own*w;homeConceded+=opp*w;homeWeight+=w;homeMatches++;plainHomeScored+=own;plainHomeConceded+=opp;}
+  else{awayScored+=own*w;awayConceded+=opp*w;awayWeight+=w;awayMatches++;plainAwayScored+=own;plainAwayConceded+=opp;}
  }
- return {scored:weight?scored/weight:0,conceded:weight?conceded/weight:0,plainScored:matches.length?plainScored/matches.length:0,plainConceded:matches.length?plainConceded/matches.length:0};
+ return {
+  scored:weight?scored/weight:0,conceded:weight?conceded/weight:0,
+  plainScored:matches.length?plainScored/matches.length:0,plainConceded:matches.length?plainConceded/matches.length:0,
+  homeMatches,awayMatches,
+  homeScored:homeWeight?homeScored/homeWeight:0,homeConceded:homeWeight?homeConceded/homeWeight:0,
+  awayScored:awayWeight?awayScored/awayWeight:0,awayConceded:awayWeight?awayConceded/awayWeight:0,
+  plainHomeScored:homeMatches?plainHomeScored/homeMatches:0,plainHomeConceded:homeMatches?plainHomeConceded/homeMatches:0,
+  plainAwayScored:awayMatches?plainAwayScored/awayMatches:0,plainAwayConceded:awayMatches?plainAwayConceded/awayMatches:0
+ };
 }
 function sporTotoLigTabloTakimi(leagueId,team,date){
  sporTotoBuildHistoryIndex();
@@ -4871,7 +4884,7 @@ function sporTotoLigTabloTakimi(leagueId,team,date){
   stats.played++;stats.goalsFor+=scored;stats.goalsAgainst+=conceded;
   stats.points+=scored>conceded?3:scored===conceded?1:0;
  }
- if(stats.played){stats.goalsForPerGame=stats.goalsFor/stats.played;stats.goalsAgainstPerGame=stats.goalsAgainst/stats.played;}
+ if(stats.played){stats.goalsForPerGame=stats.goalsFor/stats.played;stats.goalsAgainstPerGame=stats.goalsAgainst/stats.played;stats.pointsPerGame=stats.points/stats.played;}
  sporTotoLeagueTableCache.set(key,stats);return stats;
 }
 function sporTotoPuanDurumuDestegi(fixture,p){
@@ -4884,12 +4897,13 @@ function sporTotoPuanDurumuDestegi(fixture,p){
  if(home.played<3||away.played<3)return p;
  const attackEdge=home.goalsForPerGame-away.goalsForPerGame;
  const defenceEdge=away.goalsAgainstPerGame-home.goalsAgainstPerGame;
- const edge=attackEdge*.55+defenceEdge*.45;
+ const pointsEdge=(home.pointsPerGame||0)-(away.pointsPerGame||0);
+ const edge=attackEdge*.45+defenceEdge*.35+pointsEdge*.20;
  if(!Number.isFinite(edge)||Math.abs(edge)<.12)return p;
  const shift=Math.max(-.12,Math.min(.12,edge*.16));
  const adjusted=poissonResult(Math.max(.12,(p.expectedHome||1.2)+shift),Math.max(.12,(p.expectedAway||1.0)-shift));
  const total=p.one*.72+p.draw*.72+p.two*.72+adjusted.one*.28+adjusted.draw*.28+adjusted.two*.28;
- const note="AG/YG desteği · "+fixture.league+" · "+fixture.home+" "+home.goalsFor+"/"+home.goalsAgainst+" ("+home.played+" maç) · "+fixture.away+" "+away.goalsFor+"/"+away.goalsAgainst+" ("+away.played+" maç)";
+ const note="Lig puanı/maç: "+(home.pointsPerGame||0).toFixed(2)+" – "+(away.pointsPerGame||0).toFixed(2)+" · AG/YG: "+fixture.home+" "+home.goalsFor+"/"+home.goalsAgainst+" · "+fixture.away+" "+away.goalsFor+"/"+away.goalsAgainst;
  return {...p,one:(p.one*.72+adjusted.one*.28)/total,draw:(p.draw*.72+adjusted.draw*.28)/total,two:(p.two*.72+adjusted.two*.28)/total,standingsNote:note,standingsUsed:true};
 }
 /* V464 · beraberlik kalibrasyonu: lig + takım formu + karşılıklı geçmiş */
@@ -4944,8 +4958,17 @@ function sporTotoTahmin(m){
  if(!globalAvg)return null;
  const h=home.length?sporTotoTeamRates(home,m.home):{scored:globalAvg,conceded:globalAvg,plainScored:globalAvg,plainConceded:globalAvg};
  const a=away.length?sporTotoTeamRates(away,m.away):{scored:globalAvg,conceded:globalAvg,plainScored:globalAvg,plainConceded:globalAvg};
- const rawH=h.plainScored*a.plainConceded/globalAvg,rawA=a.plainScored*h.plainConceded/globalAvg;
- const recentH=h.scored*a.conceded/globalAvg,recentA=a.scored*h.conceded/globalAvg;
+ // Ev sahibinde yalnızca iç saha, deplasman takımında yalnızca dış saha verisini sınırlı ağırlıkla kullan.
+ const hHomeScored=h.homeMatches>=2?h.plainScored*.70+h.plainHomeScored*.30:h.plainScored;
+ const hHomeConceded=h.homeMatches>=2?h.plainConceded*.70+h.plainHomeConceded*.30:h.plainConceded;
+ const aAwayScored=a.awayMatches>=2?a.plainScored*.70+a.plainAwayScored*.30:a.plainScored;
+ const aAwayConceded=a.awayMatches>=2?a.plainConceded*.70+a.plainAwayConceded*.30:a.plainConceded;
+ const hRecentScored=h.homeMatches>=2?h.scored*.70+h.homeScored*.30:h.scored;
+ const hRecentConceded=h.homeMatches>=2?h.conceded*.70+h.homeConceded*.30:h.conceded;
+ const aRecentScored=a.awayMatches>=2?a.scored*.70+a.awayScored*.30:a.scored;
+ const aRecentConceded=a.awayMatches>=2?a.conceded*.70+a.awayConceded*.30:a.conceded;
+ const rawH=hHomeScored*aAwayConceded/globalAvg,rawA=aAwayScored*hHomeConceded/globalAvg;
+ const recentH=hRecentScored*aRecentConceded/globalAvg,recentA=aRecentScored*hRecentConceded/globalAvg;
  const reliability=Math.min(1,home.length/8)*Math.min(1,away.length/8);
  const lh=Math.max(.12,Math.min(3.8,(rawH*.65+recentH*.35)*reliability+globalHome*(1-reliability)));
  const la=Math.max(.12,Math.min(3.8,(rawA*.65+recentA*.35)*reliability+globalAway*(1-reliability)));
@@ -4957,7 +4980,7 @@ function sporTotoTahmin(m){
   if(total){p=blendProbabilities(p,{one:one/total,draw:draw/total,two:two/total},p)}
  }
  const samples=Math.min(home.length,away.length);
- const result={one:p.one,draw:p.draw,two:p.two,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,quality:samples>=8?"İyi":samples>=5?"Sınırlı":"Düşük",fallback:samples<5};
+ const result={one:p.one,draw:p.draw,two:p.two,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,homeVenueSamples:h.homeMatches,awayVenueSamples:a.awayMatches,quality:samples>=8?"İyi":samples>=5?"Sınırlı":"Düşük",fallback:samples<5};
  return sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,result),valid,home,away);
 }
 let sporTotoMixedCoupons=[];
@@ -5025,7 +5048,7 @@ function sporTotoSatirAnaliziniYaz(m,p){
  const row=$("sporTotoSatir"+Number(m.number));if(!row)return;
  const slot=row.querySelector(".toto-analysis-slot");if(!slot)return;
  const best=p?[["1",p.one],["X",p.draw],["2",p.two]].sort((a,b)=>b[1]-a[1])[0][0]:"";
- slot.innerHTML=p?'<small class="toto-probs">'+(p.fallback?'<b>Genel geçmiş ortalaması · düşük güven</b><br>':'')+'Model: <b>1 %'+(p.one*100).toFixed(0)+'</b> · <b>X %'+(p.draw*100).toFixed(0)+'</b> · <b>2 %'+(p.two*100).toFixed(0)+'</b><br>Öneri: <b>'+best+'</b> · Skor: '+p.scoreline.home+'-'+p.scoreline.away+' · Veri: '+p.quality+' ('+p.homeSamples+'/'+p.awaySamples+')'+(p.standingsNote?'<br><b>Puan durumu AG/YG kontrol edildi:</b> '+sporTotoEsc(p.standingsNote):'')+'</small>':'<small class="toto-analysis-note">Yeterli geçmiş maç verisi bulunamadı; otomatik tahmin üretilmedi.</small>';
+ slot.innerHTML=p?'<small class="toto-probs">'+(p.fallback?'<b>Genel geçmiş ortalaması · düşük güven</b><br>':'')+'Model: <b>1 %'+(p.one*100).toFixed(0)+'</b> · <b>X %'+(p.draw*100).toFixed(0)+'</b> · <b>2 %'+(p.two*100).toFixed(0)+'</b><br>Öneri: <b>'+best+'</b> · Skor: '+p.scoreline.home+'-'+p.scoreline.away+' · Veri: '+p.quality+' ('+p.homeSamples+'/'+p.awaySamples+')'+(p.standingsNote?'<br><b>Puan durumu ve AG/YG:</b> '+sporTotoEsc(p.standingsNote):'')+(p.homeVenueSamples!==undefined?'<br>İç saha/deplasman örneklemi: '+p.homeVenueSamples+' / '+p.awayVenueSamples+' maç':'')+'</small>':'<small class="toto-analysis-note">Yeterli geçmiş maç verisi bulunamadı; otomatik tahmin üretilmedi.</small>';
  row.querySelectorAll(".toto-pick").forEach(btn=>btn.classList.toggle("recommended",!!best&&btn.dataset.pick===best));
 }
 let sporTotoAnalysisQueue=[];

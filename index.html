@@ -984,6 +984,33 @@ footer.panel{border-radius:14px!important}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.button,.btn{transition:none!important}}
 
+
+/* V584 - Crimson tema görünür düzeltme */
+:root{--red:#e43b52!important;--yellow:#ef5368!important;--home-gold:#ef5368!important;--bg:#090b10!important;--panel:#151922!important;--line:#303744!important;--muted:#aab2c0!important}
+html,body{background:#090b10!important;color:#f2f3f7!important}
+body{background:radial-gradient(ellipse at 50% -12%,#35111c 0%,#17121a 36%,#090b10 78%)!important}
+h1,h2,h3,.home-section-title,.home-eyebrow{color:#ff8797!important}
+.brand-banner,header.brand-banner{background:linear-gradient(135deg,#35101c,#191923 58%,#10151e)!important;border:1px solid #783044!important;border-radius:18px!important;box-shadow:0 10px 26px #0009!important}
+.brand-wordmark span,.brand-analysis{color:#fff!important;text-shadow:none!important}
+.brand-tagline{color:#cbb9bf!important}
+.brand-clock,#appVersion{color:#ff9aaa!important;background:#100e15!important;border:1px solid #633040!important;border-radius:18px!important}
+.analysis-menu-trigger{background:linear-gradient(135deg,#70202b,#35101a)!important;color:#fff!important;border:1px solid #a53b49!important}
+.tabbar{background:linear-gradient(145deg,#201820,#11141b)!important;border:1px solid #54303b!important;border-radius:15px!important}
+.tab-button,.football-view-tab{background:linear-gradient(145deg,#29202a,#17171e)!important;color:#f1e7ea!important;border:1px solid #56313d!important}
+.tab-button.active,.football-view-tab.active{background:linear-gradient(135deg,#ed4b63,#97182d)!important;color:#fff!important;border:1px solid #ff8292!important;box-shadow:0 4px 14px #d52b4844!important}
+button:not(.tab-button):not(.football-view-tab):not(.toto-pick):not(.secondary):not(.calendar-nav),
+.button,.btn{background:linear-gradient(135deg,#e84860,#94172d)!important;color:#fff!important;border:1px solid #ff8292!important;border-radius:10px!important;box-shadow:0 4px 12px #b51d3a33!important}
+button.secondary,.toto-pick{background:linear-gradient(145deg,#25212a,#17171e)!important;color:#f1e7ea!important;border:1px solid #56313d!important}
+.toto-pick.selected,.calendar-days button.selected{background:linear-gradient(135deg,#ed4b63,#97182d)!important;color:#fff!important;border-color:#ff8292!important}
+.calendar-nav,.calendar-days button{background:#211820!important;color:#f4e8eb!important;border:1px solid #56313d!important}
+.panel,.card,.match,.pro-match,.coupon-card,.success-stat,.success-chart,.analysis-box,.quick-guide,.featured-section,.football-calendar,.football-reliable-panel,.match-filter-accordion,.summary-item,.pred,.odds-radar-card,.odds-radar-group,.live-score-card{background:linear-gradient(145deg,#1a1e28,#11141b)!important;border-color:#3c303a!important;border-radius:13px!important;box-shadow:0 6px 18px #0006!important}
+.match,.pro-match{border-left:4px solid #e43b52!important}
+.main-pick,.coupon-pick,.featured-pick{background:linear-gradient(120deg,#35131e,#211820)!important;border-color:#8e3448!important;color:#ffe0e5!important}
+input,select,textarea{background:#10141c!important;color:#f5f6fa!important;border:1px solid #414957!important}
+input:focus,select:focus,textarea:focus{border-color:#e84b63!important;box-shadow:0 0 0 3px #e84b6322!important}
+.summary-number,.pred-value,.rank,.success-stat b,.featured-percent{color:#ff8797!important}
+th,.prob-group-title,.football-calendar-head b{color:#ff8797!important}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1427,7 +1454,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V583';
+const APP_VERSION = 'V584';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

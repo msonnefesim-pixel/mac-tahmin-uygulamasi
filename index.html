@@ -1025,9 +1025,10 @@ body{max-width:760px!important;margin:0 auto!important;padding:12px 12px 104px!i
 #globalClock{grid-area:clock!important;justify-self:end!important;font-size:17px!important;font-weight:800!important;color:#fff!important}
 #appVersion{grid-area:version!important;justify-self:end!important;margin:2px 0 0!important;font-size:9px!important;color:#9ba4b4!important}
 .analysis-menu-row{display:none!important}
-.app-bottom-nav{position:fixed!important;z-index:1000!important;left:50%!important;bottom:max(10px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(680px,calc(100% - 22px))!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:0!important;padding:8px!important;border:1px solid #3a303a!important;border-radius:20px!important;background:#11141ded!important;box-shadow:0 12px 40px #000b!important;backdrop-filter:blur(18px)!important}
-.app-bottom-nav .tab-button{min-width:0!important;margin:0!important;padding:7px 2px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:#9ba4b4!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;font-size:10px!important}
-.app-bottom-nav .tab-icon{font-size:19px!important;line-height:1.1!important}
+.app-bottom-nav{position:fixed!important;z-index:1000!important;left:50%!important;bottom:max(7px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(680px,calc(100% - 12px))!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;margin:0!important;padding:5px!important;border:1px solid #3a303a!important;border-radius:15px!important;background:#11141ded!important;box-shadow:0 12px 40px #000b!important;backdrop-filter:blur(18px)!important}
+.app-bottom-nav .tab-button{min-width:0!important;margin:0!important;padding:5px 0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#9ba4b4!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;font-size:8px!important;line-height:1.05!important}
+.app-bottom-nav .tab-icon{font-size:16px!important;line-height:1!important}
+.app-bottom-nav .tab-label{display:block!important;width:100%!important;font-size:8px!important;line-height:1.05!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important}
 .app-bottom-nav .tab-button.active{background:linear-gradient(145deg,#702033,#351521)!important;color:#fff!important;box-shadow:inset 0 0 0 1px #a84256!important}
 .yp-command-center{position:relative;overflow:hidden;margin:8px 0 16px;padding:18px 15px 12px;border:1px solid #47303a;border-radius:22px;background:linear-gradient(145deg,#26131c 0%,#171923 55%,#111722 100%);box-shadow:0 16px 34px #0005}
 .yp-command-center:before{content:"";position:absolute;width:190px;height:190px;right:-85px;top:-100px;border-radius:50%;background:#a72a4330;filter:blur(3px)}
@@ -1081,7 +1082,9 @@ input,select{background:#111620!important;border-color:#384252!important}
 <nav class="tabbar app-bottom-nav" aria-label="Ana gezinme">
  <button id="futbolButon" class="tab-button active" aria-pressed="true" onclick="sekmeAc('futbol')"><span class="tab-icon">⌂</span><span class="tab-label">Ana Sayfa</span></button>
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">◉</span><span class="tab-label">Skorlar</span></button>
- <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">⌕</span><span class="tab-label">Analiz</span></button>
+ <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">⌕</span><span class="tab-label">İstatistik Dedektifi</span></button>
+ <button id="oddsRadarButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('oddsRadar')"><span class="tab-icon">⌁</span><span class="tab-label">Oran Radarı</span></button>
+ <button id="ligRadarButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('ligRadar')"><span class="tab-icon">▥</span><span class="tab-label">Lig Radar</span></button>
  <button type="button" class="tab-button" onclick="analysisMenuToggle(true)"><span class="tab-icon">☷</span><span class="tab-label">Menü</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
@@ -1132,9 +1135,9 @@ input,select{background:#111620!important;border-color:#384252!important}
   <button type="button" class="yp-shortcut" onclick="sekmeAc('sporToto')"><span class="yp-shortcut-icon">🏆</span><span><b>Maç Tahmin Merkezi</b><small>Resmî bülten maçları</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut" onclick="sekmeAc('iyms')"><span class="yp-shortcut-icon">🎯</span><span><b>İY/MS</b><small>İlk yarı / maç sonucu</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut" onclick="sekmeAc('surprise')"><span class="yp-shortcut-icon">✦</span><span><b>Sürpriz Avcısı</b><small>Alternatif maç adayları</small></span><i>›</i></button>
-  <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('oddsRadar')"><span class="yp-shortcut-icon">⌁</span><span><b>Oran Radarı</b><small>Resmî oran hareketleri</small></span><i>›</i></button>
-  <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('betTrends')"><span class="yp-shortcut-icon">⌕</span><span><b>İstatistik Dedektifi</b><small>Takım ve maç verileri</small></span><i>›</i></button>
-  <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('ligRadar')"><span class="yp-shortcut-icon">▥</span><span><b>Lig Radar</b><small>Ligler ve takım performansı</small></span><i>›</i></button>
+
+
+
  </div>
  <div class="yp-feature-strip"><span class="yp-feature-dot"></span><span>Veriye dayalı analiz merkezi</span><span class="yp-feature-sep">•</span><span>Türkiye saati</span></div>
 </section>
@@ -4045,7 +4048,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",ligRadar:"ligRadarButon"};
+ const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{

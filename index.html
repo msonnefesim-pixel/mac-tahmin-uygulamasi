@@ -1129,6 +1129,9 @@ input,select{background:#111620!important;border-color:#384252!important}
  <div class="yp-shortcuts">
   <button type="button" class="yp-shortcut yp-shortcut-live" onclick="sekmeAc('scoreCenter')"><span class="yp-shortcut-icon">◉</span><span><b>Futbol Live</b><small>Skorlar ve maç merkezi</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut yp-shortcut-coupons" onclick="sekmeAc('coupons')"><span class="yp-shortcut-icon">▣</span><span><b>Kuponlar</b><small>Banko · Sürpriz · Karışık</small></span><i>›</i></button>
+  <button type="button" class="yp-shortcut" onclick="sekmeAc('sporToto')"><span class="yp-shortcut-icon">🏆</span><span><b>Maç Tahmin Merkezi</b><small>Resmî bülten maçları</small></span><i>›</i></button>
+  <button type="button" class="yp-shortcut" onclick="sekmeAc('iyms')"><span class="yp-shortcut-icon">🎯</span><span><b>İY/MS</b><small>İlk yarı / maç sonucu</small></span><i>›</i></button>
+  <button type="button" class="yp-shortcut" onclick="sekmeAc('surprise')"><span class="yp-shortcut-icon">✦</span><span><b>Sürpriz Avcısı</b><small>Alternatif maç adayları</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('oddsRadar')"><span class="yp-shortcut-icon">⌁</span><span><b>Oran Radarı</b><small>Resmî oran hareketleri</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('betTrends')"><span class="yp-shortcut-icon">⌕</span><span><b>İstatistik Dedektifi</b><small>Takım ve maç verileri</small></span><i>›</i></button>
   <button type="button" class="yp-shortcut" onclick="analysisMenuOpen('ligRadar')"><span class="yp-shortcut-icon">▥</span><span><b>Lig Radar</b><small>Ligler ve takım performansı</small></span><i>›</i></button>
@@ -4043,7 +4046,7 @@ function sekmeAc(name,fromBack=false){
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
  const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",ligRadar:"ligRadarButon"};
- Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
+ Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{
  setTimeout(()=>{

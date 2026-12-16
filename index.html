@@ -1082,6 +1082,14 @@ input,select{background:#111620!important;border-color:#384252!important}
 .yp-shortcut small,.yp-shortcut i{display:none!important}
 .yp-feature-strip{margin-top:7px!important;font-size:8px!important}
 @media(max-width:360px){.yp-shortcuts{gap:3px!important}.yp-shortcut{min-height:58px!important;height:58px!important;padding:4px 1px!important}.yp-shortcut b{font-size:7px!important}.yp-command-top h2{font-size:17px!important}}
+
+/* V589 · Oran Radarı: pembe yerine net kırmızı/siyah vurgu */
+.odds-radar-kicker{color:#ff3b52!important}
+.odds-radar-stat b{color:#ff334d!important}
+.odds-radar-more summary{color:#ff4358!important}
+.odds-radar-value.change b{color:#ff4358!important}
+.odds-radar-league{color:#b9b0b4!important}
+.odds-radar-summary-chip.down,.odds-radar-direction.down{color:#ffd7dc!important;background:#3b101b!important;border-color:#9c2037!important}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1547,7 +1555,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V588';
+const APP_VERSION = 'V589';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

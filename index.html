@@ -1155,6 +1155,23 @@ input,select{background:#111620!important;border-color:#384252!important}
  .odds-radar-value b{font-size:14px!important}
 }
 
+
+/* V590 · Diğer marketleri açılır pencerede göster */
+.odds-radar-more{display:none!important}
+.odds-radar-more-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:11px 12px;border:1px solid #713044;border-radius:10px;background:linear-gradient(110deg,#35101b,#191316);color:#ffdce2;font-size:12px;font-weight:900;text-align:left;cursor:pointer}
+.odds-radar-more-button b{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:7px;background:#8e1d35;color:#fff}
+.odds-radar-more-button span{margin-left:auto;color:#ff657b;font-size:10px;white-space:nowrap}
+.odds-radar-modal{display:none;position:fixed;inset:0;z-index:10050;align-items:center;justify-content:center;padding:16px;background:#000c;backdrop-filter:blur(5px)}
+.odds-radar-modal.open{display:flex}
+.odds-radar-modal-panel{display:flex;flex-direction:column;width:min(100%,520px);max-height:82dvh;overflow:hidden;border:1px solid #762235;border-radius:17px;background:linear-gradient(155deg,#241016,#101012 75%);box-shadow:0 20px 60px #000c}
+.odds-radar-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border-bottom:1px solid #512632}
+.odds-radar-modal-head span{color:#ff5269;font-size:9px;font-weight:900;letter-spacing:2px}
+.odds-radar-modal-head h3{margin:4px 0 0;color:#fff;font-size:17px}
+.odds-radar-modal-head button{flex:0 0 36px;width:36px;height:36px;border:1px solid #713044;border-radius:10px;background:#35101b;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.odds-radar-modal-content{overflow-y:auto;padding:8px 14px 12px;overscroll-behavior:contain}
+.odds-radar-modal-content .odds-radar-detail:first-child{border-top:0}
+.odds-radar-modal-done{margin:0 14px 14px;padding:12px;border:1px solid #a52a42;border-radius:10px;background:linear-gradient(110deg,#8f1833,#541020);color:#fff;font-weight:900;cursor:pointer}
+@media(max-width:380px){.odds-radar-modal{padding:9px}.odds-radar-modal-panel{max-height:88dvh}.odds-radar-modal-content{padding-left:10px;padding-right:10px}}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1620,7 +1637,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V589';
+const APP_VERSION = 'V590';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5447,7 +5464,7 @@ async function recordIddaaOddsMovement(events){
  try{localStorage.setItem("yapaycinOddsSnapshotV1",JSON.stringify({at:now,values:current}))}catch(e){}
  return compared;
 }
-let oddsRadarData=null,oddsRadarLoading=false;
+let oddsRadarData=null,oddsRadarLoading=false,oddsRadarDetailGroups=[],oddsRadarModalPreviousOverflow='';
 function oddsRadarTime(value){
  const date=new Date(value);
  return Number.isFinite(date.getTime())?date.toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
@@ -5488,6 +5505,7 @@ function oddsRadarRender(){
   const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
   return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(title)+" · "+iddaaEsc(item.outcome||"Seçenek")+"<br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
  };
+ oddsRadarDetailGroups=[];
  list.innerHTML=matches.slice(0,60).map(group=>{
   const valid=group.filter(item=>Number(item.points?.[0]?.odd)>1&&Number(item.points?.[item.points.length-1]?.odd)>1);
   if(!valid.length)return "";
@@ -5497,8 +5515,23 @@ function oddsRadarRender(){
   const country=latest.country?countryInfo({cid:latest.country}):null;
   const league=(country?country.flag+" "+country.name+" · ":"")+String(latest.league||"Lig bilgisi yok");
   const chips=(down.length?"<span class='odds-radar-summary-chip down'>↘ "+down.length+" düşen oran</span>":"")+(up.length?"<span class='odds-radar-summary-chip up'>↗ "+up.length+" yükselen oran</span>":"");
-  return "<article class='odds-radar-group'><div class='odds-radar-group-head'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+oddsRadarTime(latest.kickoff)+"</span><div class='odds-radar-match'>"+iddaaEsc(latest.home||"Ev sahibi")+" – "+iddaaEsc(latest.away||"Deplasman")+"</div></div><span class='odds-radar-direction "+(down.length>=up.length?"down":"up")+"'>"+valid.length+" HAREKET</span></div><div class='odds-radar-summary'>"+chips+"</div><details class='odds-radar-more'><summary>Diğer · "+valid.length+" değişen marketi gör</summary>"+valid.map(detailHtml).join("")+"</details></article>";
+  const detailIndex=oddsRadarDetailGroups.push(valid.map(detailHtml).join(""))-1;
+  return "<article class='odds-radar-group'><div class='odds-radar-group-head'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+oddsRadarTime(latest.kickoff)+"</span><div class='odds-radar-match'>"+iddaaEsc(latest.home||"Ev sahibi")+" – "+iddaaEsc(latest.away||"Deplasman")+"</div></div><span class='odds-radar-direction "+(down.length>=up.length?"down":"up")+"'>"+valid.length+" HAREKET</span></div><div class='odds-radar-summary'>"+chips+"</div><button type='button' class='odds-radar-more-button' onclick='oddsRadarOpenMore("+detailIndex+")'>Diğer marketler <b>"+valid.length+"</b><span>Detayları aç　＋</span></button></article>";
  }).join("");
+}
+
+function oddsRadarOpenMore(index){
+ const content=oddsRadarDetailGroups[index];if(!content)return;
+ let modal=$("oddsRadarMoreModal");
+ if(!modal){modal=document.createElement("div");modal.id="oddsRadarMoreModal";modal.className="odds-radar-modal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-labelledby","oddsRadarModalTitle");document.body.appendChild(modal)}
+ oddsRadarModalPreviousOverflow=document.body.style.overflow;
+ modal.innerHTML="<div class='odds-radar-modal-panel' onclick='event.stopPropagation()'><div class='odds-radar-modal-head'><div><span>ORAN RADARI</span><h3 id='oddsRadarModalTitle'>Diğer marketler</h3></div><button type='button' aria-label='Pencereyi kapat' onclick='oddsRadarCloseMore()'>×</button></div><div class='odds-radar-modal-content'>"+content+"</div><button type='button' class='odds-radar-modal-done' onclick='oddsRadarCloseMore()'>KAPAT</button></div>";
+ modal.onclick=oddsRadarCloseMore;modal.classList.add("open");document.body.style.overflow="hidden";
+ const close=modal.querySelector(".odds-radar-modal-head button");if(close)close.focus();
+}
+function oddsRadarCloseMore(){
+ const modal=$("oddsRadarMoreModal");if(modal){modal.classList.remove("open");modal.innerHTML=""}
+ document.body.style.overflow=oddsRadarModalPreviousOverflow||"";
 }
 async function oddsRadarLoad(force=false){
  if(oddsRadarLoading)return;

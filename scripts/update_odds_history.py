@@ -169,7 +169,9 @@ def main():
         for key, _ in ordered[:len(items) - MAX_ITEMS]:
             items.pop(key, None)
 
-    if added or changed or expired or not archive.get("updated_at"):
+    # Refresh the successful-check timestamp on every completed bulletin scan,
+    # even when no odds moved; otherwise the UI falsely reports a stale archive.
+    if True:
         archive["schemaVersion"] = 1
         archive["source"] = "sportsbookv2.iddaa.com"
         archive["updated_at"] = now_text

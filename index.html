@@ -846,6 +846,22 @@ option{background:#141015!important;color:#f5f5f5!important}
 .odds-radar-stat b{display:block;font-size:20px;color:#ff5269}
 .odds-radar-stat span{display:block;margin-top:3px;color:#aaa;font-size:9px;line-height:1.3}
 .odds-radar-card{margin:10px 0;padding:12px;border:1px solid #493038;border-left:4px solid #b51d38;border-radius:12px;background:linear-gradient(145deg,#21191c,#151515);box-shadow:0 5px 15px #0005}
+.odds-radar-group{margin:10px 0;padding:12px;border:1px solid #493038;border-left:4px solid #b51d38;border-radius:12px;background:linear-gradient(145deg,#21191c,#151515);box-shadow:0 5px 15px #0005}
+.odds-radar-group-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.odds-radar-summary{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.odds-radar-summary-chip{padding:6px 8px;border-radius:7px;font-size:10px;font-weight:900}
+.odds-radar-summary-chip.down{color:#ffb7c0;background:#451722;border:1px solid #8d3044}
+.odds-radar-summary-chip.up{color:#9ee2b5;background:#163323;border:1px solid #316947}
+.odds-radar-more{margin-top:8px;border-top:1px solid #493038;padding-top:8px}
+.odds-radar-more summary{cursor:pointer;list-style:none;color:#ff8797;font-size:11px;font-weight:900;text-align:right;padding:5px 0}
+.odds-radar-more summary::-webkit-details-marker{display:none}
+.odds-radar-more summary:after{content:"＋";margin-left:6px}
+.odds-radar-more[open] summary:after{content:"−"}
+.odds-radar-detail{padding:10px 0;border-top:1px solid #34282c}
+.odds-radar-detail:first-of-type{border-top:0}
+.odds-radar-detail .odds-radar-market{margin:0 0 7px}
+.odds-radar-detail .odds-radar-values{margin:7px 0}
+
 .odds-radar-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .odds-radar-match{font-size:14px;line-height:1.4;font-weight:900;color:#fff}
 .odds-radar-league{display:block;margin-bottom:4px;color:#c4a6ad;font-size:10px;font-weight:700}
@@ -1202,7 +1218,7 @@ option{background:#141015!important;color:#f5f5f5!important}
  <div class="panel">
   <div class="odds-radar-stats">
    <div class="odds-radar-stat"><b id="oddsRadarTracked">—</b><span>TAKİP EDİLEN SEÇENEK</span></div>
-   <div class="odds-radar-stat"><b id="oddsRadarMoved">—</b><span>HAREKET EDEN ORAN</span></div>
+   <div class="odds-radar-stat"><b id="oddsRadarMoved">—</b><span>HAREKETLİ MAÇ</span></div>
    <div class="odds-radar-stat"><b id="oddsRadarUpdated">—</b><span>ARŞİV GÜNCELLEMESİ</span></div>
   </div>
   <div id="oddsRadarStatus" class="small" aria-live="polite">Oran geçmişi yükleniyor...</div>
@@ -5148,28 +5164,45 @@ function oddsRadarRender(){
  const active=items.filter(item=>{
   const kickoff=Date.parse(item.kickoff||"");
   return Array.isArray(item.points)&&item.points.length>1&&(!Number.isFinite(kickoff)||kickoff>=now-60*60*1000);
- }).sort((a,b)=>String((b.points||[]).slice(-1)[0]?.at||"").localeCompare(String((a.points||[]).slice(-1)[0]?.at||"")));
+ });
+ const groups=new Map();
+ active.forEach(item=>{
+  const key=[item.country||"",item.league||"",item.kickoff||"",item.home||"",item.away||""].join("|");
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(item);
+ });
+ const matches=[...groups.values()].sort((a,b)=>{
+  const latest=x=>Math.max(...x.map(i=>Date.parse(i.points[i.points.length-1].at)||0));
+  return latest(b)-latest(a);
+ });
  const tracked=$("oddsRadarTracked"),moved=$("oddsRadarMoved"),updated=$("oddsRadarUpdated"),status=$("oddsRadarStatus");
  if(tracked)tracked.textContent=items.length.toLocaleString("tr-TR");
- if(moved)moved.textContent=active.length.toLocaleString("tr-TR");
+ if(moved)moved.textContent=matches.length.toLocaleString("tr-TR");
  if(updated)updated.textContent=data.updated_at?oddsRadarTime(data.updated_at):"—";
  if(status)status.textContent="Merkezî arşiv · "+(data.source||"Resmî bülten")+(data.updated_at?" · Son kayıt: "+oddsRadarTime(data.updated_at):"");
- if(!active.length){
+ if(!matches.length){
   list.innerHTML="<div class='odds-radar-empty'>Henüz değiştiği doğrulanan bir oran yok.<br>İlk oran kayıtları alındı; resmî bültende değişim olduğunda burada maç, ilk kayıt, son oran ve hareket geçmişi görünecek.</div>";
   return;
  }
- list.innerHTML=active.slice(0,60).map(item=>{
+ const detailHtml=item=>{
   const points=item.points||[],first=Number(points[0]?.odd),last=Number(points[points.length-1]?.odd);
   if(!(first>1&&last>1))return "";
   const delta=(last-first)/first*100,down=last<first,change=(delta>0?"+":"")+delta.toFixed(1)+"%";
   const market={t:item.market_type,st:item.market_subtype,sov:item.line,o:[{n:item.outcome}]};
-  const title=iddaaMarketTitle(market);
-  const code=String(item.market_type||"?")+"/"+String(item.market_subtype||"?");
-  const kickoff=oddsRadarTime(item.kickoff);
+  const title=iddaaMarketTitle(market),code=String(item.market_type||"?")+"/"+String(item.market_subtype||"?");
   const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
-  const country=item.country?countryInfo({cid:item.country}):null;
-  const league=(country?country.flag+" "+country.name+" · ":"")+String(item.league||"Lig bilgisi yok");
-  return "<article class='odds-radar-card'><div class='odds-radar-card-top'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+kickoff+"</span><div class='odds-radar-match'>"+iddaaEsc(item.home||"Ev sahibi")+" – "+iddaaEsc(item.away||"Deplasman")+"</div><div class='odds-radar-market'>"+iddaaEsc(title)+" · "+iddaaEsc(item.outcome||"Seçenek")+"<br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi "+iddaaEsc(item.line):"")+"</span></div></div><span class='odds-radar-direction "+(down?"down":"up")+"'>"+(down?"↘ ORAN DÜŞTÜ":"↗ ORAN YÜKSELDİ")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></article>";
+  return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(title)+" · "+iddaaEsc(item.outcome||"Seçenek")+"<br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
+ };
+ list.innerHTML=matches.slice(0,60).map(group=>{
+  const valid=group.filter(item=>Number(item.points?.[0]?.odd)>1&&Number(item.points?.[item.points.length-1]?.odd)>1);
+  if(!valid.length)return "";
+  const down=valid.filter(item=>Number(item.points[ item.points.length-1].odd)<Number(item.points[0].odd));
+  const up=valid.filter(item=>Number(item.points[item.points.length-1].odd)>Number(item.points[0].odd));
+  const latest=valid.reduce((best,item)=>String(item.points[item.points.length-1].at)>String(best.points[best.points.length-1].at)?item:best,valid[0]);
+  const country=latest.country?countryInfo({cid:latest.country}):null;
+  const league=(country?country.flag+" "+country.name+" · ":"")+String(latest.league||"Lig bilgisi yok");
+  const chips=(down.length?"<span class='odds-radar-summary-chip down'>↘ "+down.length+" düşen oran</span>":"")+(up.length?"<span class='odds-radar-summary-chip up'>↗ "+up.length+" yükselen oran</span>":"");
+  return "<article class='odds-radar-group'><div class='odds-radar-group-head'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+oddsRadarTime(latest.kickoff)+"</span><div class='odds-radar-match'>"+iddaaEsc(latest.home||"Ev sahibi")+" – "+iddaaEsc(latest.away||"Deplasman")+"</div></div><span class='odds-radar-direction "+(down.length>=up.length?"down":"up")+"'>"+valid.length+" HAREKET</span></div><div class='odds-radar-summary'>"+chips+"</div><details class='odds-radar-more'><summary>Diğer · "+valid.length+" değişen marketi gör</summary>"+valid.map(detailHtml).join("")+"</details></article>";
  }).join("");
 }
 async function oddsRadarLoad(force=false){

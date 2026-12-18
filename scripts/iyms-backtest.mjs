@@ -76,3 +76,5 @@ try {
   const { writeFile } = await import("node:fs/promises");
   await writeFile("iyms-backtest.json",JSON.stringify(report,null,2),"utf8");
 } finally { await browser.close(); }
+
+// Backtest workflow trigger refresh.

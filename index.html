@@ -1624,7 +1624,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V620";
+const APP_VERSION = "V621";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5605,7 +5605,7 @@ async function iymsBaslat(){
   const days=[...new Set(upcoming.map(x=>String(x.match.date||"").slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   let futureHtml="<h3>🎯 Gelecek maçlar - İY/MS</h3><div class='panel'><b>Lig seç</b><br><select id='iymsLeague' style='width:100%;margin:8px 0'><option value='all'>🌍 Bütün ligler</option>";
   [...new Set(upcoming.map(x=>x.match.league||"Diğer"))].sort((a,b)=>a.localeCompare(b,"tr")).forEach(l=>{const match=upcoming.find(x=>(x.match.league||"Diğer")===l)?.match||{};const country=countryInfo(match);futureHtml+=`<option value="${encodeURIComponent(l)}">${country.flag} ${country.name} · ${leagueTR(l)}</option>`});
-  futureHtml+="</select><b>Birden fazla tarih seç</b><p>Hiçbir tarih işaretlenmezse tüm maçlar görünür.</p>";
+  futureHtml+="</select><label for=\"iymsDateFilter\" style=\"display:block;margin:10px 0 5px;font-weight:bold\">📅 Maç tarihini seç</label><input id=\"iymsDateFilter\" type=\"date\" style=\"width:100%;background:#101010;color:#fff;border:1px solid #777;border-radius:8px;padding:11px;margin:4px 0 10px\"><small>Tek bir gün seçerek maçları süzebilirsin. Tarih boşsa tüm maçlar görünür.</small><p><b>İstersen birden fazla tarih de işaretleyebilirsin:</b></p>";
   if(days.length)days.forEach(d=>futureHtml+=`<label style="display:inline-flex;width:auto;align-items:center;gap:5px;background:#292929;padding:8px;margin:3px;border-radius:7px"><input type="checkbox" class="iyms-date" value="${d}" style="width:auto;margin:0">${d}</label>`);
   else futureHtml+=iymsCandidates.length?"MBS 1-2 maçları bulundu; ancak hiçbirinin ortak İY/MS senaryosu %20 eşiğine ulaşmadı.":"MBS 1-2 şartını sağlayan ve ortak skor modeliyle hesaplanabilen maç bulunamadı.";
   futureHtml+='<button id="iymsClear" class="secondary">↻ Filtreleri temizle</button></div><div id="iymsFutureList"></div>';
@@ -5614,8 +5614,8 @@ async function iymsBaslat(){
   area.innerHTML=futureHtml+diagnosticHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve ortak skor modelinde İY/MS olasılığı %20 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %20 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, ortak skor modeliyle hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Hesaplanabilir ortak skor senaryosu bulunamadı.":"En yüksek İY/MS senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %20 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
   await yieldUI();
   try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
-  function render(selected=[],selectedLeague="all"){
-   const dateFiltered=selected.length?upcoming.filter(x=>selected.includes(x.match.date)):upcoming;
+  function render(selected=[],selectedLeague="all",selectedDate=""){
+   const dateFiltered=selectedDate?upcoming.filter(x=>x.match.date===selectedDate):(selected.length?upcoming.filter(x=>selected.includes(x.match.date)):upcoming);
    const list=selectedLeague==="all"?dateFiltered:dateFiltered.filter(x=>encodeURIComponent(x.match.league||"Diğer")===selectedLeague);
    if(!list.length)return "<div class='panel'>Seçilen tarihlerde gösterilecek maç yok.</div>";
    return list.map(x=>{
@@ -5623,13 +5623,14 @@ async function iymsBaslat(){
     return "<div class='panel'><b>"+x.match.date+" · "+(x.match.time||"")+"</b><br><small>"+(x.match.league||"")+"</small><br><b>"+x.match.home+" - "+x.match.away+"</b><br>🎯 En yüksek İY/MS tahmini: <b>"+top.k+" (%"+top.p.toFixed(1)+")</b><br><small>Ev verisi: "+x.h+" · Deplasman verisi: "+x.a+" · Kaynak: "+x.fallback+"</small></div>";
    }).join("");
   }
-  const listEl=$("iymsFutureList"),leagueEl=$("iymsLeague");
+  const listEl=$("iymsFutureList"),leagueEl=$("iymsLeague"),dateEl=$("iymsDateFilter");
   const selectedDates=()=>[...area.querySelectorAll(".iyms-date:checked")].map(x=>x.value);
-  const updateList=()=>listEl.innerHTML=render(selectedDates(),leagueEl.value);
+  const updateList=()=>listEl.innerHTML=render(selectedDates(),leagueEl.value,dateEl.value);
   listEl.innerHTML=render();
   area.querySelectorAll(".iyms-date").forEach(c=>c.addEventListener("change",updateList));
   leagueEl.addEventListener("change",updateList);
-  $("iymsClear").addEventListener("click",()=>{area.querySelectorAll(".iyms-date").forEach(c=>c.checked=false);leagueEl.value="all";updateList()});
+  dateEl.addEventListener("change",updateList);
+  $("iymsClear").addEventListener("click",()=>{area.querySelectorAll(".iyms-date").forEach(c=>c.checked=false);dateEl.value="";leagueEl.value="all";updateList()});
   iymsYuklendi=true;status.innerHTML+="<br><span class='good'>Ortak İY/MS analizi tamamlandı.</span>";
  }catch(e){status.textContent="İY/MS veri hatası: "+e.message}
  finally{

@@ -1590,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V606";
+const APP_VERSION = "V607";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2153,21 +2153,24 @@ function calibratePairScenario(pairMap,firstL,fullHome,fullAway){
  if(!pairMap?.size||!firstL||!Number.isFinite(firstL.home)||!Number.isFinite(firstL.away)||!Number.isFinite(fullHome)||!Number.isFinite(fullAway))return pairMap;
  const firstTarget=scorePoissonCandidates(Math.max(.03,Math.min(5,firstL.home)),Math.max(.03,Math.min(5,firstL.away)),6);
  const fullTarget=scorePoissonCandidates(Math.max(.05,Math.min(5,fullHome)),Math.max(.05,Math.min(5,fullAway)),8);
- const fit=(index,target)=>{
+ // V607: Senaryo anahtarlarını bir kez ayrıştır; 7 kalibrasyon turunda aynı metin işlemlerini tekrarlama.
+ // Map sırası ve her toplama/çarpma işleminin sırası korunur; olasılık matematiği değişmez.
+ const records=[...pairMap.keys()].map(key=>{const parts=key.split(" / ");return {key,first:parts[0],full:parts[1]}});
+ const fit=(field,target)=>{
   const current=new Map();
-  pairMap.forEach((p,key)=>{const score=key.split(" / ")[index];current.set(score,(current.get(score)||0)+p)});
+  for(const row of records){const p=pairMap.get(row.key),score=row[field];current.set(score,(current.get(score)||0)+p)}
   let targetTotal=0;current.forEach((_,score)=>targetTotal+=target.get(score)||0);
   if(!targetTotal)return;
   const currentTotal=[...current.values()].reduce((a,b)=>a+b,0);
-  pairMap.forEach((p,key)=>{
-   const score=key.split(" / ")[index],now=current.get(score)||0,want=(target.get(score)||0)/targetTotal;
-   pairMap.set(key,now>0?p*(want/(now/currentTotal)):0);
-  });
+  for(const row of records){
+   const p=pairMap.get(row.key),score=row[field],now=current.get(score)||0,want=(target.get(score)||0)/targetTotal;
+   pairMap.set(row.key,now>0?p*(want/(now/currentTotal)):0);
+  }
   const total=[...pairMap.values()].reduce((a,b)=>a+b,0);
   if(total)pairMap.forEach((p,key)=>pairMap.set(key,p/total));
  };
  // Aynı ortak senaryoda hem devre hem maç sonu gol dağılımını modelin güç farkına uydur.
- for(let i=0;i<7;i++){fit(0,firstTarget);fit(1,fullTarget)}
+ for(let i=0;i<7;i++){fit("first",firstTarget);fit("full",fullTarget)}
  return pairMap;
 }
 function scoreMarketAlgorithm(match,t,pairOnly=false){

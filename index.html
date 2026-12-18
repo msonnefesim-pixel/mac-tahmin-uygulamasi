@@ -25,6 +25,32 @@ button.secondary,.tab-button{background:#292929;color:#fff;border:1px solid #555
 .tab-button{padding:9px 3px;font-weight:bold;font-size:13px;line-height:1.2}
 .tab-button.active{background:var(--yellow);color:#171000;border-color:var(--yellow)}
 .hidden{display:none!important}
+/* V616 - Gol Analiz Merkezi secim butonlari */
+#golAnalizAltMenu button[data-goal-tab]{
+ min-height:54px;margin:0;padding:10px 8px;
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ background:linear-gradient(145deg,#292929,#191919);
+ color:#e8e8e8;border:2px solid #555;border-radius:11px;
+ box-shadow:0 3px 0 #090909,0 4px 9px #0008;
+ font-size:13px;font-weight:900;line-height:1.25;
+ text-align:center;cursor:pointer;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+ transition:background .12s ease,border-color .12s ease,transform .12s ease,box-shadow .12s ease;
+}
+#golAnalizAltMenu button[data-goal-tab].active,
+#golAnalizAltMenu button[data-goal-tab][aria-pressed="true"]{
+ background:linear-gradient(145deg,#a90e28,#650817);
+ color:#fff;border-color:#ff526c;
+ box-shadow:inset 0 0 0 1px #ff9aaa66,0 0 0 2px #c8102e55,0 2px 0 #39040c;
+}
+#golAnalizAltMenu button[data-goal-tab]:active{
+ transform:translateY(2px);box-shadow:inset 0 2px 5px #0008;
+}
+#golAnalizAltMenu button[data-goal-tab]:focus-visible{
+ outline:2px solid #ff8295;outline-offset:2px;
+}
+@media(max-width:380px){#golAnalizAltMenu button[data-goal-tab]{min-height:50px;font-size:12px;padding:8px 5px}}
+
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}
 .summary-item,.pred{background:#292929;border:1px solid #444;border-radius:7px;padding:7px;text-align:center}
@@ -1598,7 +1624,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V615";
+const APP_VERSION = "V616";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

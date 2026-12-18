@@ -322,6 +322,25 @@ jobs:
           # Telefonlarda ilk açılışı hızlandırmak için aynı verinin gzip kopyasını üret.
           Path("data.json.gz").write_bytes(gzip.compress(Path("data.json").read_bytes(), compresslevel=6, mtime=0))
 
+          # Telefonlarda fikstürler, büyük geçmiş arşivinden bağımsız ve önce yüklenebilsin.
+          fixture_payload = {
+              "source": data["source"],
+              "updated": data["updated"],
+              "fixtures": fixtures
+          }
+          history_payload = {
+              "source": data["source"],
+              "updated": data["updated"],
+              "history": history,
+              "head_to_head": h2h_by_pair,
+              "head_to_head_source": data["head_to_head_source"]
+          }
+          for name, payload in (("fixtures", fixture_payload), ("history", history_payload)):
+              raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+              Path(name + ".json").write_bytes(raw)
+              Path(name + ".json.gz").write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
+          print("Ayrı hızlı fikstür ve geçmiş dosyaları hazırlandı.")
+
           print("Lig sayisi:", len(set(x["league_id"] for x in fixtures)))
           print("Gelecek mac sayisi:", len(fixtures))
           print("Gecmis mac sayisi:", len(history))
@@ -361,6 +380,20 @@ jobs:
           with gzip.open("data.json.gz", "rb") as packed:
               if packed.read() != path.read_bytes():
                   raise SystemExit("HATA: Sikistirilmis veri dosyasi data.json ile ayni degil.")
+
+          for name in ("fixtures", "history"):
+              split_path = Path(name + ".json")
+              split_gz = Path(name + ".json.gz")
+              if not split_path.is_file() or not split_gz.is_file():
+                  raise SystemExit(f"HATA: {name} ayri veri dosyasi eksik.")
+              with gzip.open(split_gz, "rb") as packed:
+                  if packed.read() != split_path.read_bytes():
+                      raise SystemExit(f"HATA: {name} gzip dosyasi JSON ile ayni degil.")
+              with split_path.open(encoding="utf-8") as f:
+                  split_data = json.load(f)
+              expected_key = "fixtures" if name == "fixtures" else "history"
+              if not isinstance(split_data.get(expected_key), list) or not split_data[expected_key]:
+                  raise SystemExit(f"HATA: {name} ayri veri listesi bos veya gecersiz.")
 
           fixtures = data.get("fixtures")
           history = data.get("history")
@@ -417,7 +450,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data.json data.json.gz
+          git add data.json data.json.gz fixtures.json fixtures.json.gz history.json history.json.gz
           if git diff --cached --quiet; then
             echo "Mac verisinde degisiklik yok."
             exit 0

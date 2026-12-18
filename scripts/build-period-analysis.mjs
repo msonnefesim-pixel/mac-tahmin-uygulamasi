@@ -6,7 +6,13 @@ const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] }
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(30_000);
-  page.on("pageerror", error => console.error("Browser page error:", error.message));
+  let rejectPageError;
+  const pageError = new Promise((_, reject) => { rejectPageError = reject; });
+  page.on("pageerror", error => {
+    const message = "Browser page error: " + error.message;
+    console.error(message);
+    rejectPageError(new Error(message));
+  });
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded", timeout: 120_000 });
 
   await page.waitForFunction(() =>
@@ -49,13 +55,16 @@ try {
 
   console.log("Merkezi geçmiş model testi başlıyor:", meta);
   await page.evaluate(() => testleriHesaplaLegacy(true));
-  await page.waitForFunction(() =>
-    analysisRunning === false &&
-    document.getElementById("analizDurum")?.textContent.includes("Analiz tamamlandı.") &&
-    document.getElementById("donemAnalizleri")?.innerHTML.length > 100,
-    null,
-    { timeout: 60 * 60 * 1000 }
-  );
+  await Promise.race([
+    page.waitForFunction(() =>
+      analysisRunning === false &&
+      document.getElementById("analizDurum")?.textContent.includes("Analiz tamamlandı.") &&
+      document.getElementById("donemAnalizleri")?.innerHTML.length > 100,
+      null,
+      { timeout: 60 * 60 * 1000 }
+    ),
+    pageError
+  ]);
 
   const report = await page.evaluate(() => ({
     schemaVersion: 1,

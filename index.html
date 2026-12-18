@@ -4786,7 +4786,7 @@ async function goalListRender(type){
  const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over25"?"over25Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  status.textContent=selectedDate+" · "+fixtures.length+" maçın oran ve model verileri kontrol ediliyor...";
- area.innerHTML="<div class="panel">"+selectedDate+" tarihli maçlar taranıyor. Resmî açık oran ve yeterli geçmiş verisi olan adaylar geldikçe listelenecek.</div>";
+ area.innerHTML="<div class='panel'>"+selectedDate+" tarihli maçlar taranıyor. Resmî açık oran ve yeterli geçmiş verisi olan adaylar geldikçe listelenecek.</div>";
  const picks=[];
  for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
   if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;

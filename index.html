@@ -1218,6 +1218,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   </div>
  </div>
  <div id="dataHealthStatus" role="status" aria-live="polite" style="margin:8px 12px 14px;padding:10px 12px;border:1px solid #34523d;border-radius:10px;background:#102018;color:#b9f2c8;font-size:.85rem;line-height:1.5">Veri kaynağı kontrol ediliyor...</div>
+ <div id="footballLoadMetrics" role="status" aria-live="polite" style="display:none;margin:-6px 12px 12px;padding:8px 10px;border:1px solid #3b4653;border-radius:8px;background:#151c25;color:#c4ced9;font-size:11px;line-height:1.5;overflow-wrap:anywhere"></div>
  <div class="home-refresh-actions" aria-label="Veri yenileme işlemleri">
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
@@ -1590,7 +1591,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V599";
+const APP_VERSION = "V600";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3703,7 +3704,7 @@ let footballLoadPerf=null;
 function footballPerfText(){
  if(!footballLoadPerf)return "";
  const p=footballLoadPerf,fmt=n=>Number.isFinite(n)?Math.round(n)+" ms":"—";
- return " · Ölçüm: fikstür ağ "+fmt(p.fixtureFetchMs)+"/JSON "+fmt(p.fixtureParseMs)+", geçmiş ağ "+fmt(p.historyFetchMs)+"/JSON "+fmt(p.historyParseMs)+", tarih indeksi "+fmt(p.fixtureIndexMs)+", ana indeksler "+fmt(p.historyIndexMs)+", ilk fikstür "+fmt(p.firstPaintMs)+", toplam "+fmt(p.totalMs);
+ return "Yükleme ölçümü: fikstür yanıtı "+fmt(p.fixtureFetchMs)+", fikstür indirme/JSON "+fmt(p.fixtureParseMs)+", geçmiş yanıtı "+fmt(p.historyFetchMs)+", geçmiş indirme/JSON "+fmt(p.historyParseMs)+", tarih indeksi "+fmt(p.fixtureIndexMs)+", ana indeksler "+fmt(p.historyIndexMs)+", ilk fikstür görünümü "+fmt(p.firstPaintMs)+", toplam "+fmt(p.totalMs);
 }
 async function buildIndexesAsync(){
  teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();h2hHistoryIndex.clear();
@@ -3886,7 +3887,8 @@ async function baslat(force=false){
   fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();$("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
   renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});
   if(footballLoadPerf)footballLoadPerf.totalMs=performance.now()-footballLoadPerf.startedAt;
-  $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(fixtureData.updated||historyData.updated||"bilinmiyor")+footballPerfText();
+  $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(fixtureData.updated||historyData.updated||"bilinmiyor");
+  const metrics=$("footballLoadMetrics");if(metrics){metrics.textContent=footballPerfText();metrics.style.display="block";}
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
   refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));

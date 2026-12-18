@@ -1624,7 +1624,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V616";
+const APP_VERSION = "V617";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2142,7 +2142,14 @@ function probabilityBar(name,value,kind=""){
  const percent=Math.max(0,Math.min(100,value*100));
  return "<div class='prob-row "+kind+"'><div class='prob-label'><span>"+name+"</span><b>%"+percent.toFixed(1)+"</b></div><div class='prob-track'><i style='width:"+percent.toFixed(1)+"%'></i></div></div>";
 }
+// Aynı takımın aynı tarih/lig geçmişi farklı yaklaşan maçlarda tekrar örneklenmesin.
+const SCORE_MARKET_SAMPLE_CACHE=new WeakMap();
 function scoreMarketSamples(matches,team,period,venue){
+ if(!Array.isArray(matches))return {rows:[],weight:0,count:0};
+ let cache=SCORE_MARKET_SAMPLE_CACHE.get(matches);
+ if(!cache){cache=new Map();SCORE_MARKET_SAMPLE_CACHE.set(matches,cache)}
+ const cacheKey=[String(team||""),period,String(venue)].join("|");
+ if(cache.has(cacheKey))return cache.get(cacheKey);
  const rows=matches.filter(m=>{
   const valid=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))&&Number(n)>=0;
   if(!valid(m.ft_home)||!valid(m.ft_away))return false;
@@ -2160,7 +2167,9 @@ function scoreMarketSamples(matches,team,period,venue){
   out.push({h,a,w:Math.pow(.88,i),match:m});
  });
  const sum=out.reduce((n,x)=>n+x.w,0);
- return {rows:out,weight:sum,count:out.length};
+ const result={rows:out,weight:sum,count:out.length};
+ cache.set(cacheKey,result);
+ return result;
 }
 function scoreDistribution(matches,team,period,venue){
  const sample=scoreMarketSamples(matches,team,period,venue),map=new Map();
@@ -5550,8 +5559,23 @@ async function iymsBaslat(){
     iymsCandidates.push({match:m,probs,best,h:scores.samples?.home||0,a:scores.samples?.away||0,fallback:scores.source?.method||"Ortak skor modeli"});
     if(best>=20)iymsDiagnostics.over20++;
    }catch(matchError){iymsDiagnostics.modelErrors++;console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
-   await yieldUI();
-   if(runToken!==iymsRunToken||activeTabName!=="iyms")return;
+   // V617: Uzun hesaplamada ilk uygun sonuçları bütün tarama bitmeden göster.
+   if(i%8===7||i===fixtureCandidates.length-1){
+    const preview=iymsCandidates.filter(x=>x.best>=20).sort((a,b)=>b.best-a.best).slice(0,6);
+    status.textContent="İY/MS hesaplanıyor · "+(i+1)+" / "+fixtureCandidates.length+" maç · "+iymsCandidates.length+" model sonucu";
+    if(preview.length){
+     area.innerHTML="<div class='panel'><b>İY/MS ön sonuçları</b><br><small>Analiz sürüyor; liste tamamlandığında nihai sıralama ve filtreler yüklenecek.</small></div>"+preview.map(x=>{
+      const top=options.map(k=>({k,p:x.probs[k]})).sort((a,b)=>b.p-a.p)[0];
+      return "<div class='panel'><b>"+liveEsc(x.match.date)+" · "+liveEsc(x.match.time||"")+"</b><br><small>"+liveEsc(x.match.league||"")+"</small><br><b>"+liveEsc(x.match.home)+" - "+liveEsc(x.match.away)+"</b><br>🎯 Ön tahmin: <b>"+top.k+" (%"+top.p.toFixed(1)+")</b></div>";
+     }).join("");
+    }else{
+     area.innerHTML="<div class='panel'>İY/MS hesaplanıyor · "+(i+1)+" / "+fixtureCandidates.length+" maç kontrol edildi. Uygun sonuçlar geldikçe burada gösterilecek.</div>";
+    }
+   }
+   if(i%4===3||i===fixtureCandidates.length-1){
+    await yieldUI();
+    if(runToken!==iymsRunToken||activeTabName!=="iyms")return;
+   }
   }
   // Dokuz ayrı İY/MS sonucu vardır; tek bir sonucun %50-%60'a ulaşmasını şart koşmak
   // olasılık matematiği açısından aşırı katıdır. MBS 1-2 korunur; en az %20 model

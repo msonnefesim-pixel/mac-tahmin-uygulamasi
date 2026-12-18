@@ -7195,7 +7195,7 @@ function kuponlariGoster(){
  // İstatistikler seçili gün yerine cihazdaki tüm kupon arşivini kapsar.
  const allArchive=cArchive();let statsTotal=0,statsDone=0,statsHits=0;
  Object.values(allArchive||{}).forEach(savedDay=>{if(!savedDay||typeof savedDay!=="object")return;COUPON_TYPES.forEach(type=>{(savedDay[type[0]]||[]).forEach(item=>{statsTotal++;const result=cResult(item);if(result!==null){statsDone++;if(result)statsHits++;}});});});
- $("couponStats").innerHTML="<span class="coupon-stat"><small>TOPLAM SEÇİM</small><b>"+statsTotal+"</b></span><span class="coupon-stat"><small>SONUÇLANAN</small><b>"+statsDone+"</b></span><span class="coupon-stat"><small>TUTAN</small><b>"+statsHits+"</b></span><span class="coupon-stat coupon-stat-rate"><small>BAŞARI</small><b>"+(statsDone?(statsHits/statsDone*100).toFixed(1):"0.0")+"%</b></span>";
+ $("couponStats").innerHTML="<span class='coupon-stat'><small>TOPLAM SEÇİM</small><b>"+statsTotal+"</b></span><span class='coupon-stat'><small>SONUÇLANAN</small><b>"+statsDone+"</b></span><span class='coupon-stat'><small>TUTAN</small><b>"+statsHits+"</b></span><span class='coupon-stat coupon-stat-rate'><small>BAŞARI</small><b>"+(statsDone?(statsHits/statsDone*100).toFixed(1):"0.0")+"%</b></span>";
 }
 function liveEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function liveState(m){

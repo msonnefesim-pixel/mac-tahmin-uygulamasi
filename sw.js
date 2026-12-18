@@ -1,4 +1,4 @@
-const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "604";
+const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "605";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;
 
 const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
@@ -155,7 +155,7 @@ self.addEventListener("fetch", event => {
     if (cached) return cached;
     try {
       const response = await fetch(event.request);
-      if (response.ok && /\.(html|json|png|css|js|svg)$/.test(url.pathname)) cache.put(event.request, response.clone());
+      if (response.ok && /\\.(html|json|png|css|js|svg)$/.test(url.pathname)) cache.put(event.request, response.clone());
       return response;
     } catch (e) { return Response.error(); }
   })());

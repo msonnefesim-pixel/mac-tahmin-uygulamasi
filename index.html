@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V626";
+const APP_VERSION = "V627";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3183,13 +3183,16 @@ async function successLoadIYMS(){
  if(successIYMSLoading)return successIYMSLoading;
  successIYMSLoading=(async()=>{
   const raw=await iymsLoadRawMatches(),map=new Map();
-  for(const m of raw){
+  const outcome=(a,b)=>a>b?"1":a<b?"2":"X";
+  // Büyük geçmiş dosyasını tek ana iş parçacığında taramak mobil kaydırmayı kilitliyordu.
+  // 400 kayıtlık parçalar arasında tarayıcıya ekranı çizme fırsatı ver.
+  for(let i=0;i<raw.length;i++){
+   const m=raw[i];
    const get=keys=>{for(const k of keys)if(m[k]!==undefined&&m[k]!==null&&m[k]!==""){const n=Number(m[k]);if(Number.isFinite(n))return n}return null};
    const htHome=get(["ht_home","home_ht","halftime_home"]),htAway=get(["ht_away","away_ht","halftime_away"]),ftHome=get(["ft_home","home_ft","home_score"]),ftAway=get(["ft_away","away_ft","away_score"]);
    const date=String(m.date||m.match_date||m.fixture_date||"").slice(0,10),home=successNorm(m.home||m.home_team||m.home_name||""),away=successNorm(m.away||m.away_team||m.away_name||"");
-   if(!date||!home||!away||[htHome,htAway,ftHome,ftAway].some(x=>x===null))continue;
-   const outcome=(a,b)=>a>b?"1":a<b?"2":"X";
-   map.set([date,home,away].join("|"),{code:outcome(htHome,htAway)+"/"+outcome(ftHome,ftAway),htHome,htAway,ftHome,ftAway});
+   if(date&&home&&away&&![htHome,htAway,ftHome,ftAway].some(x=>x===null))map.set([date,home,away].join("|"),{code:outcome(htHome,htAway)+"/"+outcome(ftHome,ftAway),htHome,htAway,ftHome,ftAway});
+   if(i%400===399)await new Promise(resolve=>setTimeout(resolve,0));
   }
   successIYMSIndex=map;return map;
  })().catch(e=>{successIYMSLoading=null;throw e});
@@ -3239,21 +3242,36 @@ function successEvaluate(record,market,fullResults,iymsResults){
  if(market.key==="bttsNo")return h===0||a===0;
  return null;
 }
-function iymsHistoryRender(){
+let iymsHistoryRenderToken=0;
+async function iymsHistoryRender(){
  const el=$("iymsHistory");if(!el)return;
+ const token=++iymsHistoryRenderToken;
  const rows=successRead().filter(r=>r.type==="iyms").sort((a,b)=>b.date.localeCompare(a.date));
- if(!successIYMSIndex){el.innerHTML="<div class='panel'><b>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p class='small'>Maç sonuçları kontrol ediliyor...</p></div>";successLoadIYMS().then(()=>{if(activeTabName==="iyms")iymsHistoryRender()}).catch(()=>{if(el)el.innerHTML="<div class='panel'><b>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p class='small'>Sonuç verisi şu anda alınamadı.</p></div>"});return}
- if(!rows.length){el.innerHTML="<div class='panel'><b>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p class='small'>Henüz kaydedilmiş İY/MS tahmini yok. Yeni tahminler oluştukça burada sonuçları görünecek.</p></div>";return}
- let done=0,won=0,lost=0,html="<div class='panel'><b>🎯 İY/MS TAHMİN GEÇMİŞİ · TUTTU / YATTI</b><p class='small'>Kaydedilen ilk yarı / maç sonu tahminleri ve gerçekleşen sonuçları.</p>";
- for(const rec of rows){
-  const market=(rec.markets||[]).find(m=>m.key==="iyms");if(!market)continue;
+ const shell="<div class='panel' style='background:#151923!important;color:#f4f4f4!important;border:1px solid #3b4658;border-radius:12px;padding:12px'>";
+ if(!successIYMSIndex){
+  el.innerHTML=shell+"<b style='color:#fff'>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p style='color:#d7dce5'>Sonuç verileri hazırlanıyor...</p></div>";
+  successLoadIYMS().then(()=>{if(activeTabName==="iyms"&&token===iymsHistoryRenderToken)iymsHistoryRender()}).catch(()=>{if(el&&token===iymsHistoryRenderToken)el.innerHTML=shell+"<b style='color:#fff'>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p style='color:#ffd0d0'>Sonuç verisi şu anda alınamadı.</p></div>"});
+  return;
+ }
+ if(!rows.length){el.innerHTML=shell+"<b style='color:#fff'>🎯 İY/MS TAHMİN GEÇMİŞİ</b><p style='color:#d7dce5'>Henüz kaydedilmiş İY/MS tahmini yok. Yeni tahminler oluştukça burada sonuçları görünecek.</p></div>";return}
+ let done=0,won=0,lost=0,html=shell+"<b style='color:#fff'>🎯 İY/MS TAHMİN GEÇMİŞİ · TUTTU / YATTI</b><p style='color:#d7dce5'>Kaydedilen ilk yarı / maç sonu tahminleri ve gerçekleşen sonuçları.</p>";
+ const display=[];
+ for(let i=0;i<rows.length;i++){
+  if(token!==iymsHistoryRenderToken)return;
+  const rec=rows[i],market=(rec.markets||[]).find(m=>m.key==="iyms");if(!market)continue;
   const result=successEvaluate(rec,market,new Map(),successIYMSIndex);
   const state=result===null?"BEKLİYOR":result?"TUTTU":"YATTI",cls=result===null?"success-pending":result?"success-good":"success-bad";
   if(result!==null){done++;if(result)won++;else lost++}
-  const actual=successIYMSIndex.get(successFixtureId(rec));
-  html+="<div style='border-top:1px solid var(--line,#444);padding:9px 0'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b>"+liveEsc(rec.home)+" – "+liveEsc(rec.away)+"</b><b class='"+cls+"'>"+state+"</b></div><div class='small'>"+liveEsc(rec.date)+" · "+liveEsc(rec.league||"Lig bilgisi yok")+"</div><div class='small'>Tahmin: <b>"+liveEsc(market.pick)+"</b> · Olasılık: <b>%"+(Number(market.prob)*100).toFixed(1)+"</b> · Gerçekleşen: <b>"+(actual?liveEsc(actual.code):"Sonuç bekleniyor")+"</b></div></div>";
+  if(display.length<30){
+   const actual=successIYMSIndex.get(successFixtureId(rec));
+   display.push("<div style='border-top:1px solid #465064;padding:9px 0;color:#f4f4f4'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'><b style='color:#fff'>"+liveEsc(rec.home)+" – "+liveEsc(rec.away)+"</b><b class='"+cls+"'>"+state+"</b></div><div style='color:#d7dce5;font-size:12px'>"+liveEsc(rec.date)+" · "+liveEsc(rec.league||"Lig bilgisi yok")+"</div><div style='color:#e8ebf0;font-size:12px'>Tahmin: <b>"+liveEsc(market.pick)+"</b> · Olasılık: <b>%"+(Number(market.prob)*100).toFixed(1)+"</b> · Gerçekleşen: <b>"+(actual?liveEsc(actual.code):"Sonuç bekleniyor")+"</b></div></div>");
+  }
+  if(i%100===99)await new Promise(resolve=>setTimeout(resolve,0));
  }
- html+="<div class='small' style='padding-top:8px'>Sonuçlanan: "+done+" · Tutan: "+won+" · Yatan: "+lost+" · Bekleyen: "+(rows.length-done)+"</div></div>";
+ if(token!==iymsHistoryRenderToken)return;
+ html+=display.join("")+"<div style='color:#e5e9f0;font-size:12px;padding-top:10px;border-top:1px solid #465064'>Sonuçlanan: "+done+" · Tutan: "+won+" · Yatan: "+lost+" · Bekleyen: "+(rows.length-done)+"</div>";
+ if(rows.length>30)html+="<div style='color:#bfc7d4;font-size:11px;padding-top:5px'>Ekran akıcılığı için en yeni 30 kayıt gösteriliyor; özet tüm kayıtları kapsar.</div>";
+ html+="</div>";
  el.innerHTML=html;
 }
 let successRenderTimer=null,successRenderToken=0,successDetailLimit=25;

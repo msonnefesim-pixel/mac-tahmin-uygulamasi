@@ -3823,6 +3823,9 @@ async function baslat(force=false){
   };
   let fixtureData=null,historyData=null,sourceVersion="",splitLoaded=false;
   try{
+   // V610: Fikstür ve geçmiş arşivini aynı anda indir. Fikstür hazır olur olmaz
+   // hızlı önizleme gösterilir; geçmiş dosyasının indirilmesi bu sırada sürer.
+   const historyPromise=readDataFile("./history").then(value=>({value}),error=>({error}));
    const fixturesResult=await readDataFile("./fixtures");
    fixtureData=fixturesResult.data;
    if(!fixtureData||!Array.isArray(fixtureData.fixtures)||!fixtureData.fixtures.length)throw new Error("Ayrı fikstür dosyasının biçimi geçersiz");
@@ -3835,7 +3838,9 @@ async function baslat(force=false){
    if(footballLoadPerf)footballLoadPerf.fixtureIndexMs=performance.now()-fixtureIndexStarted;
    renderFixtureQuickPreview();
    if(footballLoadPerf)footballLoadPerf.firstPaintMs=performance.now()-footballLoadPerf.startedAt;
-   const historyResult=await readDataFile("./history");
+   const historyOutcome=await historyPromise;
+   if(historyOutcome.error)throw historyOutcome.error;
+   const historyResult=historyOutcome.value;
    historyData=historyResult.data;
    if(!historyData||!Array.isArray(historyData.history)||!historyData.history.length)throw new Error("Ayrı geçmiş maç dosyasının biçimi geçersiz");
    sourceVersion=historyResult.etag||fixturesResult.etag||"";

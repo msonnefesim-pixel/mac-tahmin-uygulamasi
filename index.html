@@ -1279,9 +1279,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   </details>
  </div>
  </details>
- <div class="football-view-tabs" role="tablist" aria-label="Maç analiz görünümü"><button type="button" id="footballReliableTab" class="football-view-tab active" aria-selected="true" onclick="footballSwitchView('reliable')">⭐ En Güvenilir Tahminler</button><button type="button" id="footballAllTab" class="football-view-tab" aria-selected="false" onclick="footballSwitchView('all')">📊 Tüm Maç Analizleri</button></div>
-  <div id="footballReliablePanel" class="football-reliable-panel"><div class="football-reliable-head"><strong>Ön elemeden geçen tahminler</strong><small id="reliableCount">Analizler hazırlanıyor…</small></div><p class="football-reliable-note">Yalnızca veri kalitesi ve model uyumu belirlenen eşikleri geçen maçlar gösterilir. Yeterli aday yoksa liste boş kalabilir.</p><div id="featuredMatches" class="featured-list"></div></div>
-  <div id="footballAllPanel" class="hidden"><div id="macOzet" class="summary"></div><div id="maclar">Maçlar hazırlanıyor...</div></div>
+ <div id="footballAllPanel"><div id="macOzet" class="summary"></div><div id="maclar">Maçlar hazırlanıyor...</div></div>
  </div>
 </section>
 
@@ -1592,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V603";
+const APP_VERSION = "V604";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2738,17 +2736,6 @@ function footballConfidence(t){
  const eligible=score>=78&&best.prob>=.60&&t.quality==="İyi"&&method>=.65&&market>=.60&&home>=5&&away>=5;
  return {score,eligible,best,reason:eligible?"Ön eleme koşulları karşılandı":"Güven eşiği karşılanmadı"};
 }
-let footballViewMode="reliable";
-function footballSwitchView(mode){
- footballViewMode=mode==="all"?"all":"reliable";
- const reliable=mode!=="all";
- const reliablePanel=$("footballReliablePanel"),allPanel=$("footballAllPanel"),reliableTab=$("footballReliableTab"),allTab=$("footballAllTab");
- if(reliablePanel)reliablePanel.classList.toggle("hidden",!reliable);
- if(allPanel)allPanel.classList.toggle("hidden",reliable);
- if(reliableTab){reliableTab.classList.toggle("active",reliable);reliableTab.setAttribute("aria-selected",String(reliable))}
- if(allTab){allTab.classList.toggle("active",!reliable);allTab.setAttribute("aria-selected",String(!reliable))}
-}
-function footballModelFavorite(t){
  if(!t||!Number.isFinite(t.one)||!Number.isFinite(t.two))return null;
  const side=t.one>=t.two?{label:"1 · Ev sahibi",prob:t.one}:{label:"2 · Deplasman",prob:t.two};
  return side.prob>=(Number.isFinite(t.draw)?t.draw:0)?side:null;
@@ -2927,10 +2914,6 @@ function matchCard(m,t,past=false,rank=0,adjusted=null){
  <details class="all-predictions"><summary>📊 TÜM TAHMİNLERİ VE OLASILIKLARI GÖSTER</summary>${predictionVisual(finalPrediction,m)}</details>${matchInsight(m,finalPrediction)}`}
  </article>`;
 }
-function featuredMatchCard(x,index){
-  const m=x.m,p=x.featuredPick,confidence=x.confidence||footballConfidence(x.displayT);
-  return `<article class="featured-match" data-auto-hide="1" data-match-date="${m.date||""}" data-match-time="${m.time||""}" data-match-home="${encodeURIComponent(m.home||"")}" data-match-away="${encodeURIComponent(m.away||"")}"><div class="featured-top"><span>${liveEsc(leagueView(m))}</span><span class="reliable-score">MODEL UYUMU ${confidence.score}/100</span></div><div class="featured-teams"><span>${liveEsc(m.home||"Ev sahibi")}</span><span class="featured-vs">VS</span><span>${liveEsc(m.away||"Deplasman")}</span></div><div class="featured-pick"><div><small>ÖNE ÇIKAN SEÇENEK</small><strong>${liveEsc(p.label)}</strong></div><span class="featured-percent">% ${(p.prob*100).toFixed(1)}</span></div><div class="featured-top" style="margin-top:6px"><span>🕒 ${liveEsc(m.time||"")}</span><span>${liveEsc(dateText(m.date))}</span></div></article>`;
- }
 function filterMatch(t,f,fixture){
  if(f==="all")return true;
  if(f==="cards"||f==="corners"){
@@ -3469,9 +3452,6 @@ function macBasladiMi(m){
 function saatiGecenMaclariKaldir(){
  if(!selectedFootballDates.has(today()))return;
  const alan=$("maclar");if(!alan)return;
- const featuredCards=document.querySelectorAll('.featured-match[data-auto-hide="1"]');
- featuredCards.forEach(card=>{const date=card.dataset.matchDate||"";let home="",away="";try{home=decodeURIComponent(card.dataset.matchHome||"");away=decodeURIComponent(card.dataset.matchAway||"")}catch(e){}if(macBasladiMi({date,time:card.dataset.matchTime,home,away}))card.remove()});
- const featuredSection=$("featuredSection");if(featuredSection&&!featuredSection.querySelector(".featured-match"))featuredSection.classList.add("hidden");
  const cards=alan.querySelectorAll('.match[data-auto-hide="1"]');
  let removed=0;
  cards.forEach(card=>{
@@ -3525,9 +3505,6 @@ function footballCalendarToggle(value){
 function tahminFiltresiSec(value){
  const select=$("filtre");if(!select)return;select.value=value;
  document.querySelectorAll(".prediction-chip").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter===value));
- // Tahmin filtreleri maç listesini değiştirir; liste ayrı panelde olduğu için
- // seçim yapıldığında kullanıcıyı otomatik olarak o panele geçir.
- footballSwitchView("all");
  listele();
 }
 function listele(){
@@ -3537,8 +3514,6 @@ function listele(){
  const dates=[...selectedFootballDates].sort(),past=dates.every(d=>d<today());
  const source=dates.flatMap(d=>d<today()?(historyDateIndex.get(d)||[]):(fixtureDateIndex.get(d)||[]));
  const query=($("arama").value||"").toLocaleLowerCase("tr"),filter=$("filtre").value,league=$("ligSec").value;
- const macAlan=$("maclar"),ozetAlan=$("macOzet"),featuredSection=$("featuredSection"),featuredArea=$("featuredMatches");
- if(featuredSection)featuredSection.classList.add("hidden");if(featuredArea)featuredArea.innerHTML="";
  if(!source.length){macAlan.textContent="Seçilen tarihlerde "+(past?"kayıtlı geçmiş maç":"gösterilecek maç")+" bulunamadı.";ozetAlan.innerHTML="";return}
  const list=[];
  let i=0;
@@ -3597,12 +3572,6 @@ function listele(){
   if(token!==listRenderToken)return;
   const kickoffMinutes=value=>{const match=String(value||"").match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440};
    list.sort((a,b)=>String(a.m.date||"").slice(0,10).localeCompare(String(b.m.date||"").slice(0,10))||kickoffMinutes(a.m.time)-kickoffMinutes(b.m.time)||footballConfidence(b.displayT).score-footballConfidence(a.displayT).score||String(a.m.home||"").localeCompare(String(b.m.home||""),"tr"));
-  if(!past&&featuredArea){
-   const reliable=list.filter(x=>!x.past).map(x=>{const confidence=footballConfidence(x.displayT);return {...x,confidence,featuredPick:confidence.best}}).filter(x=>x.confidence.eligible&&x.featuredPick).sort((a,b)=>b.confidence.score-a.confidence.score||b.featuredPick.prob-a.featuredPick.prob).slice(0,10);
-   featuredArea.innerHTML=reliable.length?reliable.map(featuredMatchCard).join(""):"<div class='reliable-empty'>Şu an belirlenen sıkı eleme koşullarını karşılayan yeterli maç yok. Bu durumda tahmin zorla üretilmez. Tüm maçları görmek için “Tüm Maç Analizleri” sekmesine geçebilirsin.</div>";
-   const reliableCount=$("reliableCount");if(reliableCount)reliableCount.textContent=reliable.length+" uygun maç";
-  }
-  footballSwitchView(footballViewMode);
   const count=list.filter(x=>x.rank>=0).length;
   ozetAlan.innerHTML=past?"":`<div class="summary-item"><span class="summary-number">${list.length}</span><span class="summary-label">Toplam maç</span></div><div class="summary-item"><span class="summary-number">${count}</span><span class="summary-label">Tahmin üretilen</span></div><div class="summary-item"><span class="summary-number">${list.length-count}</span><span class="summary-label">Tahmin bulunmayan</span></div>`;
   if(!list.length){macAlan.textContent=past?"Seçilen tarihlerde kayıtlı geçmiş maç bulunamadı.":"Seçilen tarihlerde gösterilecek maç bulunamadı.";return}
@@ -3765,22 +3734,7 @@ async function buildIndexesAsync(){
 }
 
 function renderFixtureQuickPreview(){
- const area=$("maclar"),summary=$("macOzet"),featured=$("featuredSection"),featuredArea=$("featuredMatches");
- if(!area||!fixtureDateIndex.size)return;
- if(!selectedFootballDates.size)selectedFootballDates.add(today());
- const dates=[...selectedFootballDates].filter(d=>d>=today()).sort();
- const source=dates.flatMap(d=>fixtureDateIndex.get(d)||[]);
- const query=($("arama")?.value||"").toLocaleLowerCase("tr"),league=$("ligSec")?.value||"all";
- const rows=source.filter(m=>{
-  const ln=m.league||"Diğer";
-  if(hiddenLeagues.has(ln))return false;
-  if(league!=="all"&&encodeURIComponent(ln)!==league)return false;
-  if(!/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())||macBasladiMi(m))return false;
-  const text=(m.home+" "+m.away+" "+ln).toLocaleLowerCase("tr");
-  return !query||text.includes(query);
- });
  if(featured)featured.classList.add("hidden");
- if(featuredArea)featuredArea.innerHTML="";
  const shown=rows.slice(0,12);
  if(!shown.length){
   area.innerHTML="<div class='panel'>Fikstür verileri yüklendi. Geçmiş maç istatistikleri hazırlanıyor...</div>";

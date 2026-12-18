@@ -5479,7 +5479,7 @@ async function testleriHesapla(force=false){
 /* V391: Dönem testinde kalibrasyon ve kör test sayaçları ayrı ve açık gösterilir. */
 /* V392: Kalibrasyon sonucu geçmiş veri parmak iziyle ayrıca saklanır; tekrar testte aynı ilk dönem yeniden taranmaz. */
 /* İY/MS - DOKUZ SEÇENEK */
-async // V619: İY/MS yalnızca altı ana ligde çalışır; diğer analiz bölümlerinin kapsamı değişmez.
+// V619: İY/MS yalnızca altı ana ligde çalışır; diğer analiz bölümlerinin kapsamı değişmez.
 function isIYMSMajorLeague(m){
  if(!m||typeof m!=="object")return false;
  const norm=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").trim();
@@ -5501,7 +5501,7 @@ function isIYMSMajorLeague(m){
  if(isTurkey)return ["super lig","turkish super lig","turkish super league","turkey super lig","turkey super league"].includes(league);
  return false;
 }
-function iymsBaslat(){
+async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;
  const runToken=++iymsRunToken;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");

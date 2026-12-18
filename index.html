@@ -1590,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V610";
+const APP_VERSION = "V611";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1627,7 +1627,7 @@ function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=St
 let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]}, overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
 let footballIndexesReady=false;
 let hiddenLeagues=new Set();
-let iymsYuklendi=false, iymsLoading=false, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
+let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, goalListRenderTokens={};
 let liveFootballMatches=[];
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
@@ -3649,7 +3649,6 @@ function scheduleBackgroundPreload(){
  if(backgroundPreloadStarted||!footballIndexesReady)return;
  backgroundPreloadStarted=true;
  backgroundPreloadTasks=[
-  async()=>{if(!iymsYuklendi&&!iymsLoading)await iymsBaslat()},
   async()=>{if(activeTabName==="futbol")scoreCenterRender()},
   async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
   async()=>{if(activeTabName==="futbol")surprizAvcisiRender()},
@@ -4203,6 +4202,7 @@ function sekmeAc(name,fromBack=false){
   appNavigationStack.push(name);
   try{history.pushState({yapaycinTab:name,yapaycinGuard:true},"",location.href)}catch(e){}
  }
+ if(activeTabName==="iyms"&&name!=="iyms")iymsRunToken++;
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
@@ -5410,6 +5410,7 @@ async function testleriHesapla(force=false){
 /* İY/MS - DOKUZ SEÇENEK */
 async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;
+ const runToken=++iymsRunToken;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
  summary.innerHTML="";
  // V609: Resmî bülteni, geçmiş indeksleri hazırlanırken paralel başlat.
@@ -5436,7 +5437,7 @@ async function iymsBaslat(){
   const h=Number(parts[0]),a=Number(parts[1]);
   return Number.isFinite(h)&&Number.isFinite(a)?[h,a]:null;
  };
- const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+ const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,16));
  try{
   const todayDate=today();
   const iymsDiagnostics={incoming:FIXTURES.length,upcoming:0,eventMatched:0,mbs12:0,modelCalculated:0,noPairDistribution:0,noValidScenarios:0,modelErrors:0,over20:0};
@@ -5446,7 +5447,9 @@ async function iymsBaslat(){
   });
   iymsDiagnostics.upcoming=validUpcoming.length;
   const fixtureCandidates=[];
-  for(const m of validUpcoming){
+  for(let i=0;i<validUpcoming.length;i++){
+   if(runToken!==iymsRunToken||activeTabName!=="iyms")return;
+   const m=validUpcoming[i];
    try{
     const event=iddaaFindEventForFixture(m);
     if(!event)continue;
@@ -5456,9 +5459,11 @@ async function iymsBaslat(){
     iymsDiagnostics.mbs12++;
     fixtureCandidates.push(m);
    }catch(_){ }
+   if(i%10===9)await yieldUI();
   }
   const iymsCandidates=[];
   for(let i=0;i<fixtureCandidates.length;i++){
+   if(runToken!==iymsRunToken||activeTabName!=="iyms")return;
    const m=fixtureCandidates[i];
    try{
     const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
@@ -5483,7 +5488,8 @@ async function iymsBaslat(){
     iymsCandidates.push({match:m,probs,best,h:scores.samples?.home||0,a:scores.samples?.away||0,fallback:scores.source?.method||"Ortak skor modeli"});
     if(best>=20)iymsDiagnostics.over20++;
    }catch(matchError){iymsDiagnostics.modelErrors++;console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}
-   if(i%8===7)await yieldUI();
+   await yieldUI();
+   if(runToken!==iymsRunToken||activeTabName!=="iyms")return;
   }
   // Dokuz ayrı İY/MS sonucu vardır; tek bir sonucun %50-%60'a ulaşmasını şart koşmak
   // olasılık matematiği açısından aşırı katıdır. MBS 1-2 korunur; en az %20 model
@@ -5519,7 +5525,10 @@ async function iymsBaslat(){
   $("iymsClear").addEventListener("click",()=>{area.querySelectorAll(".iyms-date").forEach(c=>c.checked=false);leagueEl.value="all";updateList()});
   iymsYuklendi=true;status.innerHTML+="<br><span class='good'>Ortak İY/MS analizi tamamlandı.</span>";
  }catch(e){status.textContent="İY/MS veri hatası: "+e.message}
- finally{iymsLoading=false}
+ finally{
+  iymsLoading=false;
+  if(activeTabName==="iyms"&&!iymsYuklendi&&runToken!==iymsRunToken)setTimeout(()=>{if(activeTabName==="iyms"&&!iymsLoading)iymsBaslat()},0);
+ }
 }
 
 

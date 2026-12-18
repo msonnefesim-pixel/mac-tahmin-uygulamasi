@@ -1,0 +1,46 @@
+name: İYMS Kronolojik Geçmiş Testi
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/iyms-backtest.mjs"
+      - ".github/workflows/iyms-backtest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+      - name: Node ve Python ortamını hazırla
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright ve Chromium kur
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Yerel uygulama sunucusunu başlat
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/yapaycin-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/yapaycin-http.log
+          exit 1
+      - name: İYMS tarih sıralı kör testi
+        run: node scripts/iyms-backtest.mjs
+      - name: Test raporunu sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: iyms-chronological-backtest
+          path: iyms-backtest.json
+          if-no-files-found: error
+          retention-days: 30

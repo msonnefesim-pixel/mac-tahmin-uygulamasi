@@ -4694,7 +4694,7 @@ async function sixPlusRender(){
  const renderSeq=++sixPlusRenderSeq;
  const dateInput=$("sixPlusDate");if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today(),fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  status.textContent=selectedDate+" · "+fixtures.length+" maçın +6 gol verileri kontrol ediliyor...";
- area.innerHTML="<div class="panel">"+selectedDate+" tarihli maçlar +6 gol olasılığı için taranıyor. Sonuçlar geldikçe gösterilecek.</div>";
+ area.innerHTML="<div class='panel'>"+selectedDate+" tarihli maçlar +6 gol olasılığı için taranıyor. Sonuçlar geldikçe gösterilecek.</div>";
  const picks=[];
  for(let i=0;i<fixtures.length;i++){
   if(i>0&&i%3===0){status.textContent=selectedDate+" · "+i+"/"+fixtures.length+" maç analiz edildi...";await new Promise(resolve=>setTimeout(resolve,0));if(renderSeq!==sixPlusRenderSeq)return;}

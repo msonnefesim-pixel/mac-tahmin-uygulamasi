@@ -78,3 +78,4 @@ try {
 } finally { await browser.close(); }
 
 // Backtest workflow trigger refresh.
+// V623: Tekrarlanabilir kronolojik İY/MS testini mevcut motorla çalıştır.

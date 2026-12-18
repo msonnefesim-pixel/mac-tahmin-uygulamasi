@@ -1598,7 +1598,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V612";
+const APP_VERSION = "V613";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4203,6 +4203,7 @@ window.addEventListener("popstate",()=>{
 });
 
 function golAnalizAltSekme(name){
+ activeGoalAnalysisType=name;
  const sections={sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",over45:"over45Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu"};
  if(!sections[name])return;
  Object.entries(sections).forEach(([key,id])=>$(id)?.classList.toggle("hidden",key!==name));
@@ -4385,7 +4386,7 @@ function goalArchiveOutcome(rec,results){
 }
 /* V434 · Tutanlar sonuç indeksini tekilleştir ve güvenli yedek eşleşmeyi tamamla */
 /* V433 · Tutanlar arşivini ana ekranı kilitlemeden parça parça işle */
-let goalArchiveRenderTokens={};
+let goalArchiveRenderTokens={},activeGoalAnalysisType="sixPlus";
 function goalArchiveUpdateTabs(type){
  const tabsId=type==="sixPlus"?"sixPlusViewTabs":type==="firstHalf15"?"firstHalf15ViewTabs":type==="over25"?"over25ViewTabs":type==="over35"?"over35ViewTabs":type==="firstHalfBtts"?"firstHalfBttsViewTabs":type==="secondHalfBtts"?"secondHalfBttsViewTabs":"over45ViewTabs";
  const tabs=$(tabsId);
@@ -4801,7 +4802,13 @@ async function goalListRender(type){
  area.innerHTML="<div class='panel'>"+selectedDate+" tarihli maçlar taranıyor. Resmî açık oran ve yeterli geçmiş verisi olan adaylar geldikçe listelenecek.</div>";
  const picks=[];
  for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
-  if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
+  if(activeTabName!=="golAnaliz"||activeGoalAnalysisType!==type||renderToken!==goalListRenderTokens[type])return;
+  if(fixtureIndex>0&&fixtureIndex%3===0){
+   status.textContent=selectedDate+" · "+fixtureIndex+" / "+fixtures.length+" maç kontrol ediliyor...";
+   if(picks.length){const preview=picks.slice().sort((a,b)=>b.probability-a.probability||goalKickoffCompare(a,b)).slice(0,cfg.limit);goalListPreviewRender(preview,cfg,area);}
+   await footballYield();
+   if(activeTabName!=="golAnaliz"||activeGoalAnalysisType!==type||renderToken!==goalListRenderTokens[type])return;
+  }
   const m=fixtures[fixtureIndex];
   // Önce açık oranı doğrula; oranı olmayan maçlarda pahalı model hesabını çalıştırma.
   const market=goalMarketInfo(m,type);if(market.state!=="open")continue;
@@ -4814,12 +4821,7 @@ async function goalListRender(type){
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
   picks.push({m,t,probability,market});
-  if(fixtureIndex%4===3){
-   status.textContent=selectedDate+" · "+(fixtureIndex+1)+" / "+fixtures.length+" maç analiz ediliyor...";
-   // Sonuçları tüm maçlar bitmeden parça parça göster; kullanıcı boş ekranda beklemesin.
-   if(picks.length){const preview=picks.slice().sort((a,b)=>b.probability-a.probability||goalKickoffCompare(a,b)).slice(0,cfg.limit);goalListPreviewRender(preview,cfg,area);}
-   await footballYield();if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
-  }
+
  }
  if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
  picks.sort((a,b)=>b.probability-a.probability||goalKickoffCompare(a,b));

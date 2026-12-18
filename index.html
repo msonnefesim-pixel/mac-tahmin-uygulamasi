@@ -1133,6 +1133,19 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .odds-radar-modal-content .odds-radar-detail:first-child{border-top:0}
 .odds-radar-modal-done{margin:0 14px 14px;padding:12px;border:1px solid #a52a42;border-radius:10px;background:linear-gradient(110deg,#8f1833,#541020);color:#fff;font-weight:900;cursor:pointer}
 @media(max-width:380px){.odds-radar-modal{padding:9px}.odds-radar-modal-panel{max-height:88dvh}.odds-radar-modal-content{padding-left:10px;padding-right:10px}}
+
+/* V595 · Gelişmiş analizler: sade, düzenli ve kırmızı-siyah menü */
+.analysis-drawer{background:#11141b!important;border-left:1px solid #343b49!important;box-shadow:-10px 0 28px #0008!important;padding:16px 13px!important}
+.analysis-drawer-head{margin-bottom:10px!important;padding:0 2px 11px!important;border-bottom:1px solid #343b49!important}
+.analysis-drawer-head strong{color:#f1f2f5!important;font-size:15px!important;letter-spacing:.3px!important}
+.analysis-drawer-close{border-radius:9px!important;background:#252a34!important;border:1px solid #414958!important;color:#fff!important}
+.analysis-drawer-group-title{margin:12px 0 6px!important;padding:8px 9px 7px!important;border-left:3px solid #d83b52!important;border-bottom:1px solid #303744!important;background:#191d26!important;border-radius:0 7px 7px 0!important;color:#f08090!important;font-size:10px!important;letter-spacing:1.1px!important}
+.analysis-drawer-link{display:block!important;width:100%!important;margin:0 0 6px!important;padding:10px 11px!important;text-align:left!important;background:#191e27!important;border:1px solid #303744!important;border-left:3px solid #596170!important;border-radius:8px!important;color:#f0f2f6!important;box-shadow:none!important}
+.analysis-drawer-link b{color:#f0f2f6!important;font-size:13px!important;font-weight:700!important;line-height:1.3!important}
+.analysis-drawer-link small{margin-top:3px!important;color:#aab2c0!important;font-size:10px!important;line-height:1.35!important}
+.analysis-drawer-link:active{background:#2a1a22!important;border-color:#914052!important;border-left-color:#e0445c!important}
+@media(max-width:380px){.analysis-drawer{width:min(88vw,340px)!important;padding:13px 10px!important}.analysis-drawer-link{padding:9px 10px!important;margin-bottom:5px!important}.analysis-drawer-link b{font-size:12px!important}.analysis-drawer-link small{font-size:9px!important}}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1587,7 +1600,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V594';
+const APP_VERSION = 'V595';
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

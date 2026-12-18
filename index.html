@@ -1592,7 +1592,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V601";
+const APP_VERSION = "V602";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3710,6 +3710,10 @@ function footballPerfText(){
 async function buildIndexesAsync(){
  teamIndex.clear();teamAllIndex.clear();teamNormalizedIndex.clear();teamAllNormalizedIndex.clear();leagueIndex.clear();leaguePrefix.clear();previousMatchCache.clear();h2hHistoryIndex.clear();
  fixtureResultIndex=new Set();historyDateIndex=new Map();
+ // Aynı takım adları binlerce maçta tekrarlandığı için normalizasyonu her kayıtta yeniden hesaplama.
+ const teamNormCache=new Map(),h2hNormCache=new Map();
+ const cachedTeamNameKey=value=>{const key=String(value||\"\");if(!teamNormCache.has(key))teamNormCache.set(key,teamNameKey(value));return teamNormCache.get(key)};
+ const cachedIddaaNorm=value=>{const key=String(value||\"\");if(!h2hNormCache.has(key))h2hNormCache.set(key,iddaaNorm(value));return h2hNormCache.get(key)};
  const progress=(i,total)=>{const msg="Geçmiş maç verileri hazırlanıyor: "+i.toLocaleString("tr-TR")+" / "+total.toLocaleString("tr-TR");const s=$("scoreCenterStatus"),a=$("scoreCenterMatches");if(activeTabName==="scoreCenter"){if(s)s.textContent=msg;if(a)a.innerHTML="<div class='panel'>"+msg+"<br><small>Takım geçmişleri hazırlanıyor; bu işlem tamamlanınca maçlar otomatik yüklenecek.</small></div>"}};
  let ordered=true;
  for(let i=1;i<HISTORY.length;i++){if(String(HISTORY[i-1].date)>String(HISTORY[i].date)){ordered=false;break}if(i%5000===0)await footballYield()}
@@ -3719,7 +3723,7 @@ async function buildIndexesAsync(){
  // V422: Yalnızca yaklaşan fikstürlerdeki ikili rekabetleri tek geçişte indeksle.
  // Böylece her yeni maç için HISTORY'nin tamamını tekrar taramak gerekmez.
  const upcomingH2HPairs=new Set();
- for(const fixture of FIXTURES){const h=iddaaNorm(fixture.home),a=iddaaNorm(fixture.away);if(h&&a)upcomingH2HPairs.add([h,a].sort().join("|"));}
+ for(const fixture of FIXTURES){const h=cachedIddaaNorm(fixture.home),a=cachedIddaaNorm(fixture.away);if(h&&a)upcomingH2HPairs.add([h,a].sort().join("|"));}
  for(const pair of upcomingH2HPairs)h2hHistoryIndex.set(pair,[]);
  for(let i=0;i<HISTORY.length;i++){
   const m=HISTORY[i],lid=String(m.league_id||""),v=num(m.ft_home)&&num(m.ft_away),date=String(m.date||"");
@@ -3737,13 +3741,13 @@ async function buildIndexesAsync(){
   overallHistoryHalfPrefix.count.push(overallHistoryHalfPrefix.count.at(-1)+(halfValid?1:0));
   overallHistoryHalfPrefix.firstGoals.push(overallHistoryHalfPrefix.firstGoals.at(-1)+(halfValid?Number(m.ht_home)+Number(m.ht_away):0));
   overallHistoryHalfPrefix.secondGoals.push(overallHistoryHalfPrefix.secondGoals.at(-1)+(halfValid?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
-  if(h2hHistoryIndex.size){const h=iddaaNorm(m.home),a=iddaaNorm(m.away);if(h&&a){const pairRows=h2hHistoryIndex.get([h,a].sort().join("|"));if(pairRows)pairRows.push(m);}}
+  if(h2hHistoryIndex.size){const h=cachedIddaaNorm(m.home),a=cachedIddaaNorm(m.away);if(h&&a){const pairRows=h2hHistoryIndex.get([h,a].sort().join("|"));if(pairRows)pairRows.push(m);}}
   prefix.halfCount.push(prefix.halfCount.at(-1)+(halfValid?1:0));
   prefix.firstGoals.push(prefix.firstGoals.at(-1)+(halfValid?Number(m.ht_home)+Number(m.ht_away):0));
   prefix.secondGoals.push(prefix.secondGoals.at(-1)+(halfValid?Number(m.ft_home)+Number(m.ft_away)-Number(m.ht_home)-Number(m.ht_away):0));
   for(const team of [m.home,m.away]){
    if(!team)continue;
-   const k=lid+"|"+team,norm=teamNameKey(team),nk=lid+"|"+norm;
+   const k=lid+"|"+team,norm=cachedTeamNameKey(team),nk=lid+"|"+norm;
    if(!teamIndex.has(k))teamIndex.set(k,[]);
    teamIndex.get(k).push(m);
    if(!teamAllIndex.has(team))teamAllIndex.set(team,[]);

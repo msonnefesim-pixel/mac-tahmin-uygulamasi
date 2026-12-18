@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V625";
+const APP_VERSION = "V626";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4278,7 +4278,8 @@ function sekmeAc(name,fromBack=false){
   if(activeTabName!==name)return;
   if(name==="halfBoth")halfBothRender();
   if(name==="highGoalExpectation")highGoalExpectationRender();
-  // İY/MS tahmin geçmişi bölümü kaldırıldı; maç listesi bağımsız yüklenir.
+  // İY/MS sekmesi her açıldığında sonuç takibini de görünür biçimde yenile.
+  if(name==="iyms"){if(!iymsYuklendi&&!iymsLoading)iymsBaslat();else iymsHistoryRender();}
   if(name==="scoreCenter")scoreCenterRender();
   if(name==="surprise")surprizAvcisiRender();
   if(name==="ligRadar")ligRadarRender();
@@ -4292,7 +4293,7 @@ function sekmeAc(name,fromBack=false){
   }
   if(name==="halfBoth")halfBothBuild(false);
   if(name==="sporToto")sporTotoYukle();
-  if(name==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
+  // İY/MS yükleme ve geçmiş çizimi üstte birlikte yönetiliyor.
   if(name==="nba"&&!nbaYuklendi&&!nbaLoading)nbaBaslat();
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
   if(name==="oddsRadar")oddsRadarLoad();

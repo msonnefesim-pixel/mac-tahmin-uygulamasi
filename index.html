@@ -1163,7 +1163,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 <nav class="tabbar" aria-label="Analiz bölümleri">
  <button id="futbolButon" class="tab-button active" aria-pressed="true" onclick="sekmeAc('futbol')"><span class="tab-icon">⚽</span><span class="tab-label">Futbol</span></button>
- <button id="iymsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('iyms')"><span class="tab-icon">🎯</span><span class="tab-label">İY/MS</span></button>
+ <button id="golAnalizButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('golAnaliz')"><span class="tab-icon">⚽</span><span class="tab-label">Gol Analiz Merkezi</span></button>
  <button id="couponButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('coupons')"><span class="tab-icon">🎟️</span><span class="tab-label">Kuponlar</span></button>
  <button id="halfBothButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('halfBoth')"><span class="tab-icon">⚽</span><span class="tab-label">Evet/Evet</span></button>
  <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">Maç Tahmin Merkezi</span></button>
@@ -1181,13 +1181,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('sixPlus')"><b>⚽ +6 Gol Analizi</b><small>6 ve üzeri gol ihtimali yüksek yaklaşan maçlar</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('firstHalf15')"><b>⏱️ İlk Yarı 1,5 Üst</b><small>İlk yarıda en az 2 gol beklenen maçlar · En fazla 40</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over25')"><b>⚽ 2,5 Üst</b><small>Maçta en az 3 gol beklenen karşılaşmalar · En fazla 40</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('over35')"><b>⚽ 3,5 Üst</b><small>Maçta en az 4 gol beklenen karşılaşmalar · En fazla 40</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen(&quot;firstHalfBtts&quot;)"><b>⏱️ İY KG Var</b><small>İlk yarıda iki takımın da gol atma adayları</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen(&quot;secondHalfBtts&quot;)"><b>⏱️ 2. Yarı KG Var</b><small>İkinci yarıda iki takımın da gol atma adayları</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen(&quot;over45&quot;)"><b>⚽ 4,5 Üst</b><small>Maçta en az 5 gol beklenen karşılaşmalar</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
  </aside>
 </div>
 
@@ -1381,7 +1375,20 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
    <p class="small">Eşik: Ev sahibi ≥ 1.70 ve deplasman ≥ 1.70. İki koşul da zorunludur. Tahminler kesin sonuç veya kazanç garantisi değildir.</p>
   </div>
  </section>
- <section id="sixPlusBolumu" class="hidden">
+ <section id="golAnalizBolumu" class="hidden">
+ <h2>⚽ GOL ANALİZ MERKEZİ</h2>
+ <div class="panel" style="padding:10px">
+  <div id="golAnalizAltMenu" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+   <button type="button" class="secondary active" data-goal-tab="sixPlus" onclick="golAnalizAltSekme('sixPlus')">⚽ +6 Gol</button>
+   <button type="button" class="secondary" data-goal-tab="firstHalf15" onclick="golAnalizAltSekme('firstHalf15')">⏱️ İY 1,5 Üst</button>
+   <button type="button" class="secondary" data-goal-tab="over25" onclick="golAnalizAltSekme('over25')">⚽ 2,5 Üst</button>
+   <button type="button" class="secondary" data-goal-tab="over35" onclick="golAnalizAltSekme('over35')">⚽ 3,5 Üst</button>
+   <button type="button" class="secondary" data-goal-tab="over45" onclick="golAnalizAltSekme('over45')">⚽ 4,5 Üst</button>
+   <button type="button" class="secondary" data-goal-tab="firstHalfBtts" onclick="golAnalizAltSekme('firstHalfBtts')">⏱️ İY KG Var</button>
+   <button type="button" class="secondary" data-goal-tab="secondHalfBtts" onclick="golAnalizAltSekme('secondHalfBtts')">⏱️ 2. Yarı KG Var</button>
+  </div>
+ </div>
+ <section id="sixPlusBolumu">
   <h2>⚽ +6 GOL ANALİZİ</h2>
   <div class="panel">
    <p>Seçilen tarihteki maçlar, takım ve lig geçmişi kullanılarak değerlendirilir. Sıralama göstergesi model olasılığını (%70) ve iç saha/deplasman 6+ geçmişini (%30) birlikte dikkate alır; gösterilen model yüzdesi değiştirilmez.</p>
@@ -1435,6 +1442,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 <h2>⏱️ 2. YARI KG VAR ANALİZİ</h2><div class="panel"><p>İkinci yarıda iki takımın da gol atma olasılığı, ikinci yarı gol geçmişi ve lig verileriyle değerlendirilir. En az 5 maçlık devre örneklemi aranır.</p><label for="secondHalfBttsDate">📅 Maç tarihi</label><input id="secondHalfBttsDate" type="date" onchange="goalListRender(&quot;secondHalfBtts&quot;)"><button type="button" onclick="goalListRender(&quot;secondHalfBtts&quot;)">↻ Yenile</button><div id="secondHalfBttsViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;picks&quot;)">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView(&quot;secondHalfBtts&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="secondHalfBttsWinsCount">0</span>)</button><button type="button" class="secondary" data-view="stats" aria-pressed="false" onclick="goalArchiveSetView('secondHalfBtts','stats')">📊 7 Pazar Performansı</button></div><div id="secondHalfBttsStatus" class="small">Fikstür verileri bekleniyor...</div><div id="secondHalfBttsMatches"></div><p class="small">En fazla 10 aday. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
  <section id="over45Bolumu" class="hidden">
 <h2>⚽ 4,5 ÜST ANALİZİ</h2><div class="panel"><p>Maçta toplam en az 5 gol olasılığı, takım gol beklentileri ve Poisson gol dağılımıyla hesaplanır.</p><label for="over45Date">📅 Maç tarihi</label><input id="over45Date" type="date" onchange="goalListRender(&quot;over45&quot;)"><button type="button" onclick="goalListRender(&quot;over45&quot;)">↻ Yenile</button><div id="over45ViewTabs" style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap"><button type="button" class="secondary active" data-view="picks" aria-pressed="true" onclick="goalArchiveSetView(&quot;over45&quot;,&quot;picks&quot;)">📋 Tahminler</button><button type="button" class="secondary" data-view="wins" aria-pressed="false" onclick="goalArchiveSetView(&quot;over45&quot;,&quot;wins&quot;)">🏆 Tutanlar (<span id="over45WinsCount">0</span>)</button><button type="button" class="secondary" data-view="stats" aria-pressed="false" onclick="goalArchiveSetView('over45','stats')">📊 7 Pazar Performansı</button></div><div id="over45Status" class="small">Fikstür verileri bekleniyor...</div><div id="over45Matches"></div><p class="small">En fazla 40 maç gösterilir. Yeterli veri yoksa liste kısa kalır. Yüzdeler tahmindir, garanti değildir.</p></div></section>
+</section>
  <section id="iddaaBolumu" class="hidden">
  <h2>💹 PİYASA VERİLERİ</h2>
  <div class="panel">
@@ -4194,8 +4202,21 @@ window.addEventListener("popstate",()=>{
  }
 });
 
+function golAnalizAltSekme(name){
+ const sections={sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",over45:"over45Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu"};
+ if(!sections[name])return;
+ Object.entries(sections).forEach(([key,id])=>$(id)?.classList.toggle("hidden",key!==name));
+ document.querySelectorAll("#golAnalizAltMenu [data-goal-tab]").forEach(button=>{
+  const active=button.getAttribute("data-goal-tab")===name;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
+ if(name==="sixPlus")sixPlusRender();
+ else goalListRender(name);
+}
+
 function sekmeAc(name,fromBack=false){
- const ids={futbol:"futbolBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu",over45:"over45Bolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
+ const ids={futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -4206,7 +4227,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={futbol:"futbolButon",iyms:"iymsButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
+ const tabButtons={futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{
@@ -4233,8 +4254,7 @@ function sekmeAc(name,fromBack=false){
   if(name==="iddaa"){if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat();else iddaaListele();}
   if(name==="oddsRadar")oddsRadarLoad();
   if(name==="periodAnalysis")testleriHesapla();
-   if(name==="sixPlus")sixPlusRender();
-  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(name))goalListRender(name);
+   if(name==="golAnaliz")golAnalizAltSekme("sixPlus");
   if(name==="betTrends")istatistikDedektifiRender();
  },0);
  });

@@ -1624,7 +1624,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V623";
+const APP_VERSION = "V624";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2196,7 +2196,7 @@ function calibratePairScenario(pairMap,firstL,fullHome,fullAway){
  if(!pairMap?.size||!firstL||!Number.isFinite(firstL.home)||!Number.isFinite(firstL.away)||!Number.isFinite(fullHome)||!Number.isFinite(fullAway))return pairMap;
  const firstTarget=scorePoissonCandidates(Math.max(.03,Math.min(5,firstL.home)),Math.max(.03,Math.min(5,firstL.away)),6);
  const fullTarget=scorePoissonCandidates(Math.max(.05,Math.min(5,fullHome)),Math.max(.05,Math.min(5,fullAway)),8);
- // V607: Senaryo anahtarlarını bir kez ayrıştır; 7 kalibrasyon turunda aynı metin işlemlerini tekrarlama.
+ // V624: 839 maçlık kronolojik karşılaştırmada en iyi sonucu veren 1 kalibrasyon turu.
  // Map sırası ve her toplama/çarpma işleminin sırası korunur; olasılık matematiği değişmez.
  const records=[...pairMap.keys()].map(key=>{const parts=key.split(" / ");return {key,first:parts[0],full:parts[1]}});
  const fit=(field,target)=>{
@@ -2213,7 +2213,7 @@ function calibratePairScenario(pairMap,firstL,fullHome,fullAway){
   if(total)pairMap.forEach((p,key)=>pairMap.set(key,p/total));
  };
  // Aynı ortak senaryoda hem devre hem maç sonu gol dağılımını modelin güç farkına uydur.
- for(let i=0;i<7;i++){fit("first",firstTarget);fit("full",fullTarget)}
+ for(let i=0;i<1;i++){fit("first",firstTarget);fit("full",fullTarget)}
  return pairMap;
 }
 function scoreMarketAlgorithm(match,t,pairOnly=false){

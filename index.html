@@ -1598,7 +1598,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V613";
+const APP_VERSION = "V614";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2499,6 +2499,10 @@ async function refreshRecentHistoryAndIndexes(startup=false){
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="futbol")listele();
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
+  if(activeTabName==="golAnaliz"){
+   if(activeGoalAnalysisType==="sixPlus")sixPlusRender();
+   else if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeGoalAnalysisType))goalListRender(activeGoalAnalysisType);
+  }
   return added;
  }finally{recentHistoryAutoRefreshBusy=false}
 }
@@ -3883,8 +3887,10 @@ async function baslat(force=false){
   if(activeTabName==="ligRadar")ligRadarRender();
   if(activeTabName==="betTrends"&&!$("detectiveHistoryView")?.classList.contains("hidden"))detectiveArchiveRender();
   if(activeTabName==="scoreCenter")scoreCenterRender();
-  if(activeTabName==="sixPlus")sixPlusRender();
-  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
+  if(activeTabName==="golAnaliz"){
+   if(activeGoalAnalysisType==="sixPlus")sixPlusRender();
+   else if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeGoalAnalysisType))goalListRender(activeGoalAnalysisType);
+  }
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set();}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
@@ -4823,7 +4829,7 @@ async function goalListRender(type){
   picks.push({m,t,probability,market});
 
  }
- if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;
+ if(activeTabName!=="golAnaliz"||activeGoalAnalysisType!==type||renderToken!==goalListRenderTokens[type])return;
  picks.sort((a,b)=>b.probability-a.probability||goalKickoffCompare(a,b));
  const shown=picks.slice(0,cfg.limit);
  goalArchiveSave(type,shown.map(x=>({m:x.m,probability:x.probability})));goalArchiveUpdateTabs(type);

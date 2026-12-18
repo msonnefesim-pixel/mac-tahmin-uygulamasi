@@ -3753,9 +3753,11 @@ async function buildIndexesAsync(){
 }
 
 async function baslat(force=false){
- if(footballRefreshBusy)return;
+ const refreshButton=document.querySelector(".home-refresh-actions .status-refresh");
+ if(footballRefreshBusy){if(force)$("durum").textContent="Futbol verileri zaten yenileniyor; mevcut işlem tamamlanınca güncel durum gösterilecek.";return;}
  footballIndexesReady=false;
  footballRefreshBusy=true;
+ if(force&&refreshButton){refreshButton.disabled=true;refreshButton.textContent="⏳ Veriler kontrol ediliyor...";}
  $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
  try{
   // İlk açılışta da güncel veriyi iste; geçici ağ hatalarında otomatik tekrar dene.
@@ -3831,7 +3833,7 @@ async function baslat(force=false){
    if(area)area.innerHTML="<div class='panel'>Geçmiş maç kayıtları yüklenemedi: "+liveEsc(e.message||"Bilinmeyen hata")+". <button type='button' class='secondary' onclick='scoreCenterRefresh()'>↻ Yeniden dene</button></div>";
   }
  }
- finally{footballRefreshBusy=false}
+ finally{footballRefreshBusy=false;if(refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻ Verileri kontrol et";}}
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -4704,6 +4706,8 @@ async function goalListRender(type){
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over25"?"over25Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+ status.textContent=selectedDate+" · "+fixtures.length+" maçın oran ve model verileri kontrol ediliyor...";
+ area.innerHTML="<div class=\"panel\">"+selectedDate+" tarihli maçlar taranıyor. Resmî açık oran ve yeterli geçmiş verisi olan adaylar geldikçe listelenecek.</div>";
  const picks=[];
  for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
   if(activeTabName!==type||renderToken!==goalListRenderTokens[type])return;

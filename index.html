@@ -1624,7 +1624,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V618";
+const APP_VERSION = "V619";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5479,7 +5479,29 @@ async function testleriHesapla(force=false){
 /* V391: Dönem testinde kalibrasyon ve kör test sayaçları ayrı ve açık gösterilir. */
 /* V392: Kalibrasyon sonucu geçmiş veri parmak iziyle ayrıca saklanır; tekrar testte aynı ilk dönem yeniden taranmaz. */
 /* İY/MS - DOKUZ SEÇENEK */
-async function iymsBaslat(){
+async // V619: İY/MS yalnızca altı ana ligde çalışır; diğer analiz bölümlerinin kapsamı değişmez.
+function isIYMSMajorLeague(m){
+ if(!m||typeof m!=="object")return false;
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]+/g," ").trim();
+ const league=norm(m.league||m.league_name||m.competition||m.competition_name);
+ const cid=String(m.cid||"").trim().toUpperCase();
+ const lid=String(m.league_id||m.leagueId||"").trim().toUpperCase();
+ const country=norm(countryInfo(m).name);
+ const isEngland=cid==="GB"||cid==="UK"||lid==="ENG"||lid.startsWith("ENG_")||lid.startsWith("ENG-")||country==="ingiltere"||country==="birlesik krallik";
+ const isSpain=cid==="ES"||country==="ispanya";
+ const isGermany=cid==="DE"||country==="almanya";
+ const isItaly=cid==="IT"||country==="italya";
+ const isFrance=cid==="FR"||country==="fransa";
+ const isTurkey=cid==="TR"||lid==="TUR"||lid.startsWith("TUR_")||lid.startsWith("TUR-")||country==="turkiye";
+ if(isEngland)return ["premier league","english premier league"].includes(league);
+ if(isSpain)return ["la liga","laliga","primera division","spanish la liga"].includes(league);
+ if(isGermany)return ["bundesliga","german bundesliga"].includes(league);
+ if(isItaly)return ["serie a","italian serie a"].includes(league);
+ if(isFrance)return ["ligue 1","french ligue 1"].includes(league);
+ if(isTurkey)return ["super lig","turkish super lig","turkish super league","turkey super lig","turkey super league"].includes(league);
+ return false;
+}
+function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;
  const runToken=++iymsRunToken;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
@@ -5513,6 +5535,7 @@ async function iymsBaslat(){
   const todayDate=today();
   const iymsDiagnostics={incoming:FIXTURES.length,upcoming:0,eventMatched:0,mbs12:0,modelCalculated:0,noPairDistribution:0,noValidScenarios:0,modelErrors:0,over20:0};
   const validUpcoming=FIXTURES.filter(m=>{
+   if(!isIYMSMajorLeague(m))return false;
    const d=String(m.date||"").slice(0,10),time=String(m.time||"").trim();
    return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=todayDate&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m);
   });

@@ -1592,7 +1592,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V602";
+const APP_VERSION = "V603";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3715,9 +3715,9 @@ async function buildIndexesAsync(){
  const cachedTeamNameKey=value=>{const key=String(value||"");if(!teamNormCache.has(key))teamNormCache.set(key,teamNameKey(value));return teamNormCache.get(key)};
  const cachedIddaaNorm=value=>{const key=String(value||"");if(!h2hNormCache.has(key))h2hNormCache.set(key,iddaaNorm(value));return h2hNormCache.get(key)};
  const progress=(i,total)=>{const msg="Geçmiş maç verileri hazırlanıyor: "+i.toLocaleString("tr-TR")+" / "+total.toLocaleString("tr-TR");const s=$("scoreCenterStatus"),a=$("scoreCenterMatches");if(activeTabName==="scoreCenter"){if(s)s.textContent=msg;if(a)a.innerHTML="<div class='panel'>"+msg+"<br><small>Takım geçmişleri hazırlanıyor; bu işlem tamamlanınca maçlar otomatik yüklenecek.</small></div>"}};
- let ordered=true;
- for(let i=1;i<HISTORY.length;i++){if(String(HISTORY[i-1].date)>String(HISTORY[i].date)){ordered=false;break}if(i%5000===0)await footballYield()}
- if(!ordered){progress(0,HISTORY.length);HISTORY.sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+ // HISTORY sırası veri üretim iş akışında korunur: ana arşiv yazılmadan önce tarihe göre sıralanır;
+ // ESPN ile eklenen/güncellenen kayıtlar da indeks yenilemesinden önce sıralanır.
+ // Bu nedenle 58 bin+ kaydı yeniden tarayan sıralılık kontrolü ve olası tam sıralama gereksizdir.
  overallHistoryPrefix={count:[0],goals:[0]};
  overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
  // V422: Yalnızca yaklaşan fikstürlerdeki ikili rekabetleri tek geçişte indeksle.

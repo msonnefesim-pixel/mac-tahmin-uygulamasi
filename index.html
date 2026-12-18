@@ -1338,6 +1338,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <div id="iymsDurum">İY/MS verileri yüklenmeye hazır.</div>
   <div id="iymsOzet"></div>
   <div id="iymsMaclar"></div>
+  <div id="iymsHistory" style="margin-top:14px"><div class="panel"><b>🎯 İY/MS SONUÇ TAKİBİ</b><p class="small">Tahminler kaydedildikçe burada doğru, yanlış ve bekleyen sonuçlar gösterilecek.</p></div></div>
   <p>İlk yarı ve maç sonu skorları bulunan geçmiş kayıtlar kullanılır. Veri kapsamı sınırlı olabilir.</p>
  </div>
  
@@ -1624,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V624";
+const APP_VERSION = "V625";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5502,7 +5503,8 @@ function isIYMSMajorLeague(m){
  return false;
 }
 async function iymsBaslat(){
- if(iymsYuklendi||iymsLoading)return;
+ if(iymsYuklendi){iymsHistoryRender();return;}
+ if(iymsLoading)return;
  const runToken=++iymsRunToken;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
  summary.innerHTML="";
@@ -5614,6 +5616,7 @@ async function iymsBaslat(){
   area.innerHTML=futureHtml+diagnosticHtml+(upcoming.length?"<div class='panel'><b>Filtre:</b> MBS 1-2 ve ortak skor modelinde İY/MS olasılığı %20 ve üzeri.</div>":"<div class='panel' style='border:1px solid #c99b24'><b>⚠️ Şu anda %20 eşiğini geçen İY/MS maçı yok.</b><p>MBS 1-2 şartını sağlayan, ortak skor modeliyle hesaplanabilen maç: "+iymsCandidates.length+". "+(bestCandidate===null?"Hesaplanabilir ortak skor senaryosu bulunamadı.":"En yüksek İY/MS senaryo olasılığı şu anda %"+bestCandidate.toFixed(1)+".")+" %20 altındaki maçlar tahmin listesine alınmadı. Yeni maç/veri geldiğinde yeniden kontrol edilecek.</p></div>");
   await yieldUI();
   try{successRecordIYMSBatch(upcoming)}catch(archiveError){status.innerHTML+="<br>Not: Tahmin geçmişi kaydedilemedi; analiz gösterimi devam ediyor."}
+  iymsHistoryRender();
   function render(selected=[],selectedLeague="all",selectedDate=""){
    const dateFiltered=selectedDate?upcoming.filter(x=>x.match.date===selectedDate):(selected.length?upcoming.filter(x=>selected.includes(x.match.date)):upcoming);
    const list=selectedLeague==="all"?dateFiltered:dateFiltered.filter(x=>encodeURIComponent(x.match.league||"Diğer")===selectedLeague);

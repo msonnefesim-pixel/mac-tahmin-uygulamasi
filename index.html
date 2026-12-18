@@ -1175,16 +1175,6 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
-  <div class="analysis-drawer-group-title">ANA BÖLÜMLER</div>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('futbol')"><b>⌂ Ana Sayfa</b><small>Günün maçları ve genel görünüm</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('scoreCenter')"><b>◉ Futbol Live · Skor Merkezi</b><small>Canlı ve tamamlanan maçlar</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('coupons')"><b>▣ Kuponlar</b><small>Banko · Karışık</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('iyms')"><b>🎯 İY/MS</b><small>İlk yarı ve maç sonucu analizleri</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('halfBoth')"><b>⚽ Evet/Evet</b><small>İki yarıda da gol analizleri</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('sporToto')"><b>🏆 Maç Tahmin Merkezi</b><small>Resmî bülten maçları ve tahminler</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('surprise')"><b>🎯 Sürpriz Avcısı</b><small>Alternatif maç adayları</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('betTrends')"><b>🕵️ İstatistik Dedektifi</b><small>Takım ve maç geçmişi</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuToggle(false);sekmeAc('ligRadar')"><b>📊 Lig Radar</b><small>Lig tabloları ve takım istatistikleri</small></button>
   <div class="analysis-drawer-group-title">GELİŞMİŞ ANALİZLER</div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
@@ -1600,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = 'V595';
+const APP_VERSION = "V596";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

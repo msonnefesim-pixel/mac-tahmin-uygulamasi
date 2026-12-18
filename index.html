@@ -1175,6 +1175,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
   <div class="analysis-drawer-head"><strong>☰ GELİŞMİŞ ANALİZLER</strong><button type="button" class="analysis-drawer-close" onclick="analysisMenuToggle(false)" aria-label="Menüyü kapat">×</button></div>
+  <div id="footballLoadMetrics" role="status" aria-live="polite" style="display:none;margin:8px 0 12px;padding:8px 10px;border:1px solid #3b4653;border-radius:8px;background:#151c25;color:#c4ced9;font-size:11px;line-height:1.5;overflow-wrap:anywhere"></div>
   <div class="analysis-drawer-group-title">GELİŞMİŞ ANALİZLER</div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
@@ -1218,7 +1219,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   </div>
  </div>
  <div id="dataHealthStatus" role="status" aria-live="polite" style="margin:8px 12px 14px;padding:10px 12px;border:1px solid #34523d;border-radius:10px;background:#102018;color:#b9f2c8;font-size:.85rem;line-height:1.5">Veri kaynağı kontrol ediliyor...</div>
- <div id="footballLoadMetrics" role="status" aria-live="polite" style="display:none;margin:-6px 12px 12px;padding:8px 10px;border:1px solid #3b4653;border-radius:8px;background:#151c25;color:#c4ced9;font-size:11px;line-height:1.5;overflow-wrap:anywhere"></div>
+ 
  <div class="home-refresh-actions" aria-label="Veri yenileme işlemleri">
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
   <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
@@ -1591,7 +1592,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V600";
+const APP_VERSION = "V601";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

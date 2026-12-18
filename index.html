@@ -3515,6 +3515,7 @@ function listele(){
  const dates=[...selectedFootballDates].sort(),past=dates.every(d=>d<today());
  const source=dates.flatMap(d=>d<today()?(historyDateIndex.get(d)||[]):(fixtureDateIndex.get(d)||[]));
  const query=($("arama").value||"").toLocaleLowerCase("tr"),filter=$("filtre").value,league=$("ligSec").value;
+ const macAlan=$("maclar"),ozetAlan=$("macOzet");
  if(!source.length){macAlan.textContent="Seçilen tarihlerde "+(past?"kayıtlı geçmiş maç":"gösterilecek maç")+" bulunamadı.";ozetAlan.innerHTML="";return}
  const list=[];
  let i=0;
@@ -3735,7 +3736,20 @@ async function buildIndexesAsync(){
 }
 
 function renderFixtureQuickPreview(){
- if(featured)featured.classList.add("hidden");
+ const area=$("maclar"),summary=$("macOzet");
+ if(!area||!fixtureDateIndex.size)return;
+ if(!selectedFootballDates.size)selectedFootballDates.add(today());
+ const dates=[...selectedFootballDates].filter(d=>d>=today()).sort();
+ const source=dates.flatMap(d=>fixtureDateIndex.get(d)||[]);
+ const query=($("arama")?.value||"").toLocaleLowerCase("tr"),league=$("ligSec")?.value||"all";
+ const rows=source.filter(m=>{
+  const ln=m.league||"Diğer";
+  if(hiddenLeagues.has(ln))return false;
+  if(league!=="all"&&encodeURIComponent(ln)!==league)return false;
+  if(!/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())||macBasladiMi(m))return false;
+  const text=(m.home+" "+m.away+" "+ln).toLocaleLowerCase("tr");
+  return !query||text.includes(query);
+ });
  const shown=rows.slice(0,12);
  if(!shown.length){
   area.innerHTML="<div class='panel'>Fikstür verileri yüklendi. Geçmiş maç istatistikleri hazırlanıyor...</div>";

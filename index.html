@@ -1590,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V597";
+const APP_VERSION = "V598";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3541,7 +3541,7 @@ function listele(){
  const list=[];
  let i=0;
  // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
- const firstPaintSize=past?100:4,prepareSize=past?100:8;
+ const firstPaintSize=past?100:1,prepareSize=past?100:4;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
@@ -3752,6 +3752,37 @@ async function buildIndexesAsync(){
  progress(HISTORY.length,HISTORY.length);
 }
 
+function renderFixtureQuickPreview(){
+ const area=$("maclar"),summary=$("macOzet"),featured=$("featuredSection"),featuredArea=$("featuredMatches");
+ if(!area||!fixtureDateIndex.size)return;
+ if(!selectedFootballDates.size)selectedFootballDates.add(today());
+ const dates=[...selectedFootballDates].filter(d=>d>=today()).sort();
+ const source=dates.flatMap(d=>fixtureDateIndex.get(d)||[]);
+ const query=($("arama")?.value||"").toLocaleLowerCase("tr"),league=$("ligSec")?.value||"all";
+ const rows=source.filter(m=>{
+  const ln=m.league||"Diğer";
+  if(hiddenLeagues.has(ln))return false;
+  if(league!=="all"&&encodeURIComponent(ln)!==league)return false;
+  if(!/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())||macBasladiMi(m))return false;
+  const text=(m.home+" "+m.away+" "+ln).toLocaleLowerCase("tr");
+  return !query||text.includes(query);
+ });
+ if(featured)featured.classList.add("hidden");
+ if(featuredArea)featuredArea.innerHTML="";
+ const shown=rows.slice(0,12);
+ if(!shown.length){
+  area.innerHTML="<div class='panel'>Fikstür verileri yüklendi. Geçmiş maç istatistikleri hazırlanıyor...</div>";
+  if(summary)summary.innerHTML="";
+  return;
+ }
+ let lastDate="",cards="";
+ for(const m of shown){
+  if(m.date!==lastDate){cards+="<div class='day-title'>"+liveEsc(dateText(m.date))+"</div>";lastDate=m.date;}
+  cards+="<article class='match pro-match'><div class='pro-match-head'><div class='pro-league'>"+liveEsc(leagueView(m))+"</div><span class='rank'>ANALİZ HAZIRLANIYOR</span></div><div class='pro-teams'><div class='pro-team pro-home'><span class='pro-team-name'>"+liveEsc(m.home||"Ev sahibi")+"</span><span class='pro-team-side'>EV SAHİBİ</span></div><div class='pro-vs'>VS</div><div class='pro-team pro-away'><span class='pro-team-name'>"+liveEsc(m.away||"Deplasman")+"</span><span class='pro-team-side'>DEPLASMAN</span></div></div><div class='pro-match-foot'><span class='pro-kickoff'>🕒 "+liveEsc(m.time||"Saat açıklanmadı")+"</span><span class='small'>"+liveEsc(dateText(m.date))+"</span></div></article>";
+ }
+ area.innerHTML="<div class='panel'>Fikstürler yüklendi. Geçmiş istatistikler hazırlanırken maçlar aşağıda gösteriliyor; tahminler hazır olduğunda ayrıntılı kartlar otomatik gelecek.</div>"+cards;
+ if(summary)summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+rows.length+"</span><span class='summary-label'>Fikstür yüklendi</span></div><div class='summary-item'><span class='summary-number'>"+shown.length+"</span><span class='summary-label'>İlk ekranda gösterilen</span></div>";
+}
 async function baslat(force=false){
  const refreshButton=document.querySelector(".home-refresh-actions .status-refresh");
  if(footballRefreshBusy){if(force)$("durum").textContent="Futbol verileri zaten yenileniyor; mevcut işlem tamamlanınca güncel durum gösterilecek.";return;}
@@ -3760,69 +3791,83 @@ async function baslat(force=false){
  if(force&&refreshButton){refreshButton.disabled=true;refreshButton.textContent="⏳ Veriler kontrol ediliyor...";}
  $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
  try{
-  // İlk açılışta da güncel veriyi iste; geçici ağ hatalarında otomatik tekrar dene.
-  let data=null,lastError=null,sourceVersion="";
-  for(let attempt=0;attempt<2;attempt++){
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
-   try{
-    // Normal açılışta Service Worker önbelleğini kullan; elle yenilemede güncel dosyayı ağdan al.
-    const dataUrl=force?"./data.json.gz?v="+Date.now():"./data.json.gz";
-    let parsed=null,gzipError=null;
+  const readDataFile=async base=>{
+   let lastError=null;
+   for(const suffix of [".gz",".json"]){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
-     const packed=await fetch(dataUrl,{cache:force?"no-store":"default",signal:controller.signal});
-     if(!packed.ok)throw new Error("Sıkıştırılmış futbol verisi yüklenemedi ("+packed.status+")");
-     sourceVersion=packed.headers.get("etag")||packed.headers.get("last-modified")||"";
-     if(typeof DecompressionStream==="undefined")throw new Error("Tarayıcı sıkıştırılmış veri desteği sunmuyor");
-     const stream=packed.body.pipeThrough(new DecompressionStream("gzip"));
-     parsed=await new Response(stream).json();
-    }catch(err){
-     gzipError=err;
-     const fallbackUrl=force?"./data.json?v="+Date.now():"./data.json";
-     const fallback=await fetch(fallbackUrl,{cache:force?"no-store":"default",signal:controller.signal});
-     if(!fallback.ok)throw new Error("Futbol veri dosyası yüklenemedi ("+fallback.status+"); "+String(gzipError.message||gzipError));
-     sourceVersion=fallback.headers.get("etag")||fallback.headers.get("last-modified")||"";
-     parsed=await fallback.json();
-    }
-    if(!parsed||!Array.isArray(parsed.fixtures)||!Array.isArray(parsed.history))throw new Error("Futbol veri dosyasının biçimi geçersiz");
-    data=parsed;break;
-   }catch(err){lastError=err.name==="AbortError"?new Error("Veri sunucusu 18 saniyede yanıt vermedi"):err;if(attempt<1)await new Promise(resolve=>setTimeout(resolve,500))}
-   finally{clearTimeout(timeout)}
+     const url=base+suffix+(force?"?v="+Date.now():"");
+     const response=await fetch(url,{cache:force?"no-store":"default",signal:controller.signal});
+     if(!response.ok)throw new Error(base+suffix+" yüklenemedi ("+response.status+")");
+     const etag=response.headers.get("etag")||response.headers.get("last-modified")||"";
+     let data;
+     if(suffix===".gz"){
+      if(typeof DecompressionStream==="undefined")throw new Error("Tarayıcı sıkıştırılmış veri desteği sunmuyor");
+      data=await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
+     }else data=await response.json();
+     return {data,etag};
+    }catch(error){lastError=error.name==="AbortError"?new Error("Veri sunucusu 15 saniyede yanıt vermedi"):error;}
+    finally{clearTimeout(timeout);}
+   }
+   throw lastError||new Error(base+" verisi okunamadı");
+  };
+  let fixtureData=null,historyData=null,sourceVersion="",splitLoaded=false;
+  try{
+   const fixturesResult=await readDataFile("./fixtures");
+   fixtureData=fixturesResult.data;
+   if(!fixtureData||!Array.isArray(fixtureData.fixtures)||!fixtureData.fixtures.length)throw new Error("Ayrı fikstür dosyasının biçimi geçersiz");
+   FIXTURES=fixtureData.fixtures.filter(m=>!isIsraeliLeagueMatch(m));
+   HISTORY=[];H2H_HISTORY={};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
+   HISTORY_DATA_UPDATED=String(fixtureData.updated||"");
+   $("durum").textContent="Gelecek maçlar yüklendi; geçmiş arşiv hazırlanıyor...";
+   fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
+   renderFixtureQuickPreview();
+   const historyResult=await readDataFile("./history");
+   historyData=historyResult.data;
+   if(!historyData||!Array.isArray(historyData.history)||!historyData.history.length)throw new Error("Ayrı geçmiş maç dosyasının biçimi geçersiz");
+   sourceVersion=historyResult.etag||fixturesResult.etag||"";
+   splitLoaded=true;
+  }catch(splitError){
+   console.warn("Ayrı futbol verileri kullanılamadı; eski birleşik veri dosyasına geçiliyor:",splitError);
+   const legacy=await readDataFile("./data");
+   if(!legacy.data||!Array.isArray(legacy.data.fixtures)||!Array.isArray(legacy.data.history))throw new Error("Birleşik futbol veri dosyasının biçimi geçersiz");
+   fixtureData=legacy.data;historyData=legacy.data;sourceVersion=legacy.etag||"";
+   FIXTURES=fixtureData.fixtures.filter(m=>!isIsraeliLeagueMatch(m));
+   fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
   }
-  if(!data)throw lastError||new Error("Futbol verileri alınamadı");
+  if(!Array.isArray(historyData.history))throw new Error("Geçmiş maç verisi geçersiz");
+  HISTORY=historyData.history.filter(m=>!isIsraeliLeagueMatch(m));
+  H2H_HISTORY=historyData.head_to_head||{};
   HISTORY_SOURCE_VERSION=sourceVersion;
-  HISTORY_DATA_UPDATED=String(data.updated||"");
-  FIXTURES=data.fixtures.filter(m=>!isIsraeliLeagueMatch(m));HISTORY=data.history.filter(m=>!isIsraeliLeagueMatch(m));H2H_HISTORY=data.head_to_head||{};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
-  $("durum").textContent="Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";await footballYield();
+  HISTORY_DATA_UPDATED=String(fixtureData.updated||historyData.updated||"");
+  couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
+  $("durum").textContent=splitLoaded?"Fikstürler hazır; takım ve geçmiş maç indeksleri hazırlanıyor...":"Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";
+  renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});
+  await footballYield();
   predictionCache.clear();
-  $("durum").textContent="Maç takvimi hazırlanıyor...";await footballYield();
-  fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
-  $("durum").textContent="Takım, lig ve geçmiş maç indeksleri hazırlanıyor...";await footballYield();
+  $("durum").textContent="Takım, lig ve geçmiş maç indeksleri hazırlanıyor...";
+  await footballYield();
   await buildIndexesAsync();
   footballIndexesReady=true;
   scheduleHighGoalExpectationPreload();
-  // V452: Kullanıcı indeksler hazırlanırken İY/MS sekmesine girdiyse bekleyen analizi şimdi başlat.
   if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
   if(activeTabName==="betTrends")istatistikDedektifiRender();
   if(activeTabName==="ligRadar")ligRadarRender();
   if(activeTabName==="betTrends"&&!$("detectiveHistoryView")?.classList.contains("hidden"))detectiveArchiveRender();
-  // V420: Veri indeksleri hazır olduğunda açık gol analiz sekmelerini de otomatik yenile.
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="sixPlus")sixPlusRender();
   if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
-  try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set()}
+  try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set();}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
   fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();$("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
-  renderDataHealth(data);
-  $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(data.updated||"bilinmiyor");
+  renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});
+  $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(fixtureData.updated||historyData.updated||"bilinmiyor");
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
-  // Sonuç güncellemesi arka planda çalışır; ilk ekranın açılışını bekletmez.
   refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
   scheduleRecentHistoryAutoRefresh();
-  // Mobil cihazlarda ana ekranı rahat tut: ağır sekmeleri kullanıcı açınca yükle.
-  // Arka plan ön yüklemeleri ve otomatik piyasa isteği ana ekran açılışında çalıştırılmaz.
   if(activeTabName==="halfBoth")halfBothBuild(false);
  }catch(e){
   dataHealthError(e);
@@ -3832,8 +3877,10 @@ async function baslat(force=false){
    if(status)status.textContent="Geçmiş maç verileri yüklenemedi.";
    if(area)area.innerHTML="<div class='panel'>Geçmiş maç kayıtları yüklenemedi: "+liveEsc(e.message||"Bilinmeyen hata")+". <button type='button' class='secondary' onclick='scoreCenterRefresh()'>↻ Yeniden dene</button></div>";
   }
+ }finally{
+  footballRefreshBusy=false;
+  if(refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻ Verileri kontrol et";}
  }
- finally{footballRefreshBusy=false;if(refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻ Verileri kontrol et";}}
 }
 function surprizHaftaSonuAraligi(){
  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());

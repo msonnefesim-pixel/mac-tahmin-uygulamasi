@@ -2197,8 +2197,14 @@ function scoreMarketAlgorithm(match,t,pairOnly=false){
  addPair(pairHome,match.home,.5);addPair(pairAway,match.away,.5);
  const pairTheory=new Map();
  if(firstL&&secondL){
+  // V607: Her gol sayısı/λ Poisson değerini bir kez hesapla; 625 senaryoda tekrar tekrar üretme.
+  // Çarpım sırası aynı olduğundan senaryo olasılıkları değişmez.
+  const firstHomeP=Array.from({length:5},(_,i)=>poisson(i,firstL.home));
+  const firstAwayP=Array.from({length:5},(_,i)=>poisson(i,firstL.away));
+  const secondHomeP=Array.from({length:5},(_,i)=>poisson(i,secondL.home));
+  const secondAwayP=Array.from({length:5},(_,i)=>poisson(i,secondL.away));
   for(let h1=0;h1<=4;h1++)for(let a1=0;a1<=4;a1++)for(let h2=0;h2<=4;h2++)for(let a2=0;a2<=4;a2++){
-   const p=poisson(h1,firstL.home)*poisson(a1,firstL.away)*poisson(h2,secondL.home)*poisson(a2,secondL.away);
+   const p=firstHomeP[h1]*firstAwayP[a1]*secondHomeP[h2]*secondAwayP[a2];
    const key=h1+"-"+a1+" / "+(h1+h2)+"-"+(a1+a2);
    pairTheory.set(key,(pairTheory.get(key)||0)+p);
   }

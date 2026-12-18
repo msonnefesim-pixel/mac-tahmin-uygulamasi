@@ -1590,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V605";
+const APP_VERSION = "V606";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2013,7 +2013,7 @@ function blendHeadToHeadHalfGoals(homeLambda,awayLambda,home,away,date,period){
  const weight=Math.min(.18,rows.length*.02);
  return {home:Math.max(.03,homeLambda*(1-weight)+(hg/total)*weight),away:Math.max(.03,awayLambda*(1-weight)+(ag/total)*weight),samples:rows.length};
 }
-function predictFootballFallback(m,home,away,league){
+function predictFootballFallback(m,home,away,league,expectedOnly=false){
  // Beş maç eşiği dolmadığında mevcut az sayıdaki geçmiş maçı lig ortalamasıyla dengeler.
  // Hiç takım geçmişi olmasa bile lig geçmişi varsa temkinli bir temel tahmin üretir.
  if(!league){
@@ -2034,6 +2034,7 @@ function predictFootballFallback(m,home,away,league){
  let lh=Math.max(.15,Math.min(3.5,homeAttack*awayDefence/league*1.08));
  let la=Math.max(.15,Math.min(3.5,awayAttack*homeDefence/league/1.08));
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
+ if(expectedOnly)return {expectedHome:lh,expectedAway:la};
  const r=poissonResult(lh,la),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first");
  return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
 }
@@ -2052,7 +2053,7 @@ function predictFootballCalibration(m){
 function predictFootball(m,sixOnly=false){
  const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
  const league=leagueAverage(m.league_id,m.date);
- if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league);
+ if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league,sixOnly==="iyms");
  const venueRate=(matches,team,wantHome,scored,weighted)=>{
   let total=0,weights=0,count=0;
   for(let i=0;i<matches.length;i++){
@@ -2083,6 +2084,7 @@ function predictFootball(m,sixOnly=false){
  const recentH=hRecentA*aRecentD/league,recentA=aRecentA*hRecentD/league;
  const reliability=Math.min(1,Math.min(home.length,away.length)/10);let lh=Math.max(.12,(rawH*.65+recentH*.35)*reliability+league*(1-reliability)),la=Math.max(.12,(rawA*.65+recentA*.35)*reliability+league*(1-reliability));
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
+ if(sixOnly==="iyms")return {expectedHome:lh,expectedAway:la};
  const blended=poissonResult(lh,la),base=poissonResult(rawH,rawA),recent=poissonResult(recentH,recentA),r=blendProbabilities(blended,base,recent);
  const disagreement=avg([Math.abs(base.one-recent.one),Math.abs(base.draw-recent.draw),Math.abs(base.two-recent.two),Math.abs(blended.one-base.one),Math.abs(blended.draw-base.draw),Math.abs(blended.two-base.two)]);
  const agreement=Math.max(0,Math.min(1,1-disagreement*1.65));
@@ -2168,7 +2170,7 @@ function calibratePairScenario(pairMap,firstL,fullHome,fullAway){
  for(let i=0;i<7;i++){fit(0,firstTarget);fit(1,fullTarget)}
  return pairMap;
 }
-function scoreMarketAlgorithm(match,t){
+function scoreMarketAlgorithm(match,t,pairOnly=false){
  if(!match||!t)return null;
  const home=previousMatches(match.home,match.league_id,match.date,10),away=previousMatches(match.away,match.league_id,match.date,10);
  const firstL=halfGoalLambdas(match.home,match.away,match,"first");
@@ -2203,6 +2205,7 @@ function scoreMarketAlgorithm(match,t){
  const hasTheory=pairTheory.size>0,hasEmpirical=pairEmpirical.size>0,empiricalSamples=Math.min(pairHome.count,pairAway.count);
  const useEmpirical=hasEmpirical&&empiricalSamples>=3;
  if(!hasTheory&&!useEmpirical){
+  if(pairOnly)return {pairDistribution:[],samples:{pair:empiricalSamples,home:pairHome.count,away:pairAway.count},source:{pair:false,common:false}};
   // Devre verisi yetersizse maç sonu skoru ana modelin beklenen gollerinden üret.
   // İlk yarı ve İY/MS eşleşmesi için yeterli veri yoksa tahmin uydurma.
   const eh=t.expectedHome,ea=t.expectedAway,hasExpected=eh!==null&&eh!==undefined&&ea!==null&&ea!==undefined&&Number.isFinite(Number(eh))&&Number.isFinite(Number(ea))&&Number(eh)>=0&&Number(ea)>=0;
@@ -2216,6 +2219,7 @@ function scoreMarketAlgorithm(match,t){
  if(combinedTotal)pairCombined.forEach((v,k)=>pairCombined.set(k,v/combinedTotal));
  // Takım güç farkını ana maç gol beklentisi ve devre gol beklentisiyle ortak senaryoya yansıt.
  if(t.expectedHome!==null&&t.expectedHome!==undefined&&t.expectedAway!==null&&t.expectedAway!==undefined)calibratePairScenario(pairCombined,firstL,Number(t.expectedHome),Number(t.expectedAway));
+ if(pairOnly)return {pairDistribution:[...pairCombined.entries()].map(([score,prob])=>({score,prob})),samples:{pair:Math.min(pairHome.count,pairAway.count),home:pairHome.count,away:pairAway.count},source:{pair:hasTheory||useEmpirical,common:true,method:hasTheory&&useEmpirical?"Ortak model + geçmiş İY/MS verisi":hasTheory?"Ortak model gol dağılımı":"Ortak geçmiş İY/MS verisi"}};
  // İY, MS ve İY/MS aynı ortak skor senaryosundan türetilir; ayrı algoritmaların çelişmesi engellenir.
  const first=new Map(),full=new Map();
  pairCombined.forEach((p,key)=>{
@@ -5445,8 +5449,8 @@ async function iymsBaslat(){
    try{
     const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
     let t=predictionCache.get(key);
-    if(!t){t=predictFootball(m);predictionCache.set(key,t)}
-    const scores=scoreMarketAlgorithm(m,t);
+    if(!t||!Number.isFinite(t.expectedHome)||!Number.isFinite(t.expectedAway))t=predictFootball(m,"iyms");
+    const scores=scoreMarketAlgorithm(m,t,true);
     if(!scores||!Array.isArray(scores.pairDistribution)||!scores.pairDistribution.length){iymsDiagnostics.noPairDistribution++;continue;}
     const probs=Object.fromEntries(options.map(code=>[code,0]));
     for(const scenario of scores.pairDistribution){

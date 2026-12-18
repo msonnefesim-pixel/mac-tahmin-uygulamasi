@@ -2049,7 +2049,7 @@ function predictFootballCalibration(m){
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  return {blendedProbabilities:poissonResult(lh,la),baseProbabilities:poissonResult(rawH,rawA),recentProbabilities:poissonResult(recentH,recentA)};
 }
-function predictFootball(m){
+function predictFootball(m,sixOnly=false){
  const home=previousLeagueMatches(m.home,m.league_id,m.date,10),away=previousLeagueMatches(m.away,m.league_id,m.date,10);
  const league=leagueAverage(m.league_id,m.date);
  if(home.length<5||away.length<5||!league)return predictFootballFallback(m,home,away,league);
@@ -2091,7 +2091,12 @@ function predictFootball(m){
  const six=sixPlus(lh,la)*.5+sixPlus(rawH,rawA)*.25+sixPlus(recentH,recentA)*.25;
  const bttsP=btts(lh,la)*.5+btts(rawH,rawA)*.25+btts(recentH,recentA)*.25;
  const marketAgreement=Math.max(0,Math.min(1,1-avg([Math.abs(totalOver35(rawH,rawA)-totalOver35(recentH,recentA)),Math.abs(sixPlus(rawH,rawA)-sixPlus(recentH,recentA)),Math.abs(btts(rawH,rawA)-btts(recentH,recentA))])*1.7));
- const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
+ const prefix=leaguePrefix.get(String(m.league_id)),leagueSamples=prefix?prefix.count[lowerDate(prefix.arr,m.date)]:0;
+ if(sixOnly){
+  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+Math.min(1,agreement)*.10;
+  return {six,expectedHome:lh,expectedAway:la,homeSamples:home.length,awaySamples:away.length,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",fallbackModel:false};
+ }
+ const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null;
  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+(first!==null&&second!==null?.15:0)+Math.min(1,agreement)*.10;
  return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,homeVenueSamples:hVenueAttack.count,awayVenueSamples:aVenueAttack.count,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","İç saha/deplasman modeli","Birleşik model"]};
 }
@@ -4671,8 +4676,8 @@ async function sixPlusRender(){
   // +6 oran görünümünde yalnızca bültende açık seçeneği olan maçları modelle.
   const earlyMarket=sixPlusMarketView==="open"&&IDDAA_EVENTS.length?sixPlusMarketInfo(m):null;
   if(earlyMarket&&earlyMarket.state!=="open")continue;
-  const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
-  if(!t){t=predictFootball(m);if(t)predictionCache.set(key,t)}
+  const key="six|"+[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);
+  if(!t){t=predictFootball(m,true);if(t)predictionCache.set(key,t)}
   if(!t||t.fallbackModel||t.homeSamples<5||t.awaySamples<5||!Number.isFinite(t.six)||t.six<.12)continue;
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
   const validRows=rows=>rows.filter(x=>x.ft_home!==null&&x.ft_home!==undefined&&x.ft_home!==""&&x.ft_away!==null&&x.ft_away!==undefined&&x.ft_away!==""&&Number.isFinite(Number(x.ft_home))&&Number.isFinite(Number(x.ft_away))&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);

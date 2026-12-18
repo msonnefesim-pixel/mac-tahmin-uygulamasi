@@ -1,0 +1,71 @@
+name: Geçmiş Model Raporunu Ayrı Üret
+
+on:
+  workflow_run:
+    workflows: ["Mac Verilerini Getir"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "scripts/build-period-analysis.mjs"
+      - ".github/workflows/build-period-analysis.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: historical-model-report
+  cancel-in-progress: true
+
+jobs:
+  build-report:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Güncel main deposunu indir
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Node ve Python ortamını hazırla
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Playwright ve Chromium kur
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Yerel uygulama sunucusunu başlat
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/yapaycin-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then
+              echo "Yerel uygulama hazır."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/yapaycin-http.log
+          exit 1
+
+      - name: Geçmiş Model Testi merkezi raporunu üret
+        run: node scripts/build-period-analysis.mjs
+
+      - name: Merkezi raporu depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add period-analysis.json
+          if git diff --cached --quiet; then
+            echo "Merkezi rapor değişmedi."
+            exit 0
+          fi
+          git commit -m "Geçmiş model raporunu güncelle"
+          git pull --rebase origin main
+          git push origin HEAD:main

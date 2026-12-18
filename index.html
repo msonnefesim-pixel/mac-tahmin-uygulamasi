@@ -2736,6 +2736,7 @@ function footballConfidence(t){
  const eligible=score>=78&&best.prob>=.60&&t.quality==="İyi"&&method>=.65&&market>=.60&&home>=5&&away>=5;
  return {score,eligible,best,reason:eligible?"Ön eleme koşulları karşılandı":"Güven eşiği karşılanmadı"};
 }
+function footballModelFavorite(t){
  if(!t||!Number.isFinite(t.one)||!Number.isFinite(t.two))return null;
  const side=t.one>=t.two?{label:"1 · Ev sahibi",prob:t.one}:{label:"2 · Deplasman",prob:t.two};
  return side.prob>=(Number.isFinite(t.draw)?t.draw:0)?side:null;

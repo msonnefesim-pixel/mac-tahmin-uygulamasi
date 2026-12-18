@@ -1590,7 +1590,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V608";
+const APP_VERSION = "V609";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5407,22 +5407,22 @@ async function iymsBaslat(){
  if(iymsYuklendi||iymsLoading)return;
  const status=$("iymsDurum"),summary=$("iymsOzet"),area=$("iymsMaclar");
  summary.innerHTML="";
- // V452: İY/MS, takım ve devre geçmişi indeksleri tamamlanmadan başlatılırsa
- // tüm örneklemler boş kalır. İndeksler hazır olana kadar analizi ertele.
+ // V609: Resmî bülteni, geçmiş indeksleri hazırlanırken paralel başlat.
+ // Önce indeksleri bekleyip sonra bülten istemek iki bekleme süresini art arda bindiriyordu.
+ if(!iddaaYuklendi&&!iddaaLoading)iddaaBaslat(false);
  if(!footballIndexesReady){
-  status.textContent="Geçmiş maç ve devre verileri hazırlanıyor; İY/MS analizi birazdan başlayacak...";
-  area.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor. İndeksler tamamlanınca İY/MS analizi otomatik başlayacak.</div>";
+  status.textContent="İY/MS için geçmiş veriler ve resmî bülten eş zamanlı hazırlanıyor...";
+  area.innerHTML="<div class='panel'>Gerekli veriler birlikte yükleniyor. İkisi de hazır olduğunda analiz otomatik başlayacak.</div>";
   return;
  }
  if(!iddaaYuklendi){
-  status.textContent="Türkiye resmî bülteni ve MBS bilgileri kontrol ediliyor...";
-  area.innerHTML="<div class='panel'>İY/MS tahminleri için resmî maç bülteni yükleniyor. Yükleme bitince analiz otomatik başlayacak.</div>";
-  if(!iddaaLoading)iddaaBaslat(false);
+  status.textContent="Resmî bülten tamamlanıyor; geçmiş veriler hazır.";
+  area.innerHTML="<div class='panel'>Resmî maç bülteni tamamlanınca İY/MS analizi otomatik başlayacak.</div>";
   return;
  }
  iymsLoading=true;
- status.textContent="Ortak ilk yarı / maç sonu skor senaryoları hazırlanıyor...";
- area.innerHTML="<div class='panel'>İY, MS ve İY/MS tahminleri aynı skor dağılımından hesaplanıyor...</div>";
+ status.textContent="İY/MS hesaplanıyor...";
+ area.innerHTML="<div class='panel'>Ortak ilk yarı / maç sonu skor senaryoları hesaplanıyor...</div>";
  const options=["1/1","1/X","1/2","X/1","X/X","X/2","2/1","2/X","2/2"];
  const outcome=(a,b)=>a>b?"1":a<b?"2":"X";
  const parseScore=value=>{

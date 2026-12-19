@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V632";
+const APP_VERSION = "V633";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6952,7 +6952,6 @@ async function iddaaBaslat(force=false){
   iddaaTarihleriHazirla();
   iddaaListele();
   if(activeTabName==="betTrends")betTrendsRender();
-  if(["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeTabName))goalListRender(activeTabName);
   status.innerHTML="<span class='good'>Maç ve bahis oranları hazır.</span> · "+filteredEvents.length+" etkinlik · Oran hareketleri arka planda hesaplanıyor · "+iddaaUpdated;
   const calculateOddsMovement=()=>{
    recordIddaaOddsMovement(filteredEvents).then(movedMarkets=>{
@@ -6988,12 +6987,8 @@ async function iddaaBaslat(force=false){
   // V470: Resmî bülten yüklemesi tamamlanınca bekleyen gol beklentisi sekmesini yeniden çiz.
   if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
   if(activeTabName==="sixPlus")sixPlusRender();
-  // V422: Oran bülteni tamamlandığında altı gol analiz sekmesinin tamamını
-  // kontrol et; goalListRender yalnızca açık olan sekmeyi çizer.
-  for(const type of ["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"]){
-   const config={firstHalf15:"firstHalf15Matches",over25:"over25Matches",over35:"over35Matches",firstHalfBtts:"firstHalfBttsMatches",secondHalfBtts:"secondHalfBttsMatches",over45:"over45Matches"};
-   if($(config[type]))goalListRender(type);
-  }
+  // Oran yüklemesi tamamlandığında yalnızca açık olan gol analiz sekmesini bir kez yenile.
+  if(iddaaYuklendi&&activeTabName==="golAnaliz"&&["firstHalf15","over25","over35","firstHalfBtts","secondHalfBtts","over45"].includes(activeGoalAnalysisType))goalListRender(activeGoalAnalysisType);
   const footballOddsButton=$("footballOddsRefresh");
   if(footballOddsButton){footballOddsButton.disabled=false;footballOddsButton.textContent="💹 Piyasa Verilerini Yenile"}
  }

@@ -1641,7 +1641,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V647";
+const APP_VERSION = "V648";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2531,7 +2531,10 @@ async function refreshRecentHistoryFromESPN(){
     if(!hasScore){Object.assign(existing,item);added.push(item);}
     continue;
    }
-   historyByKey.set(key,item);added.push(item);
+   historyByKey.set(key,item);
+   // Yeni doğrulanmış sonucu yalnızca arşivde yoksa HISTORY listesine de ekle.
+   HISTORY.push(item);
+   added.push(item);
   }
   if(added.length)HISTORY=HISTORY.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
   return added;
@@ -7751,10 +7754,27 @@ function finishedMatchesUpdateLeagues(){
 }
 function finishedMatchesCountryChange(){finishedMatchesUpdateLeagues();finishedMatchesRender(true)}
 function finishedMatchesShowMore(){finishedMatchesShown+=50;finishedMatchesRender(false)}
+let finishedMatchesRefreshBusy=false;
 function finishedMatchesRender(reset=true){
  const status=$("finishedMatchesStatus"),list=$("finishedMatchesList"),more=$("finishedMatchesMore");
  if(!status||!list)return;
  if(!Array.isArray(HISTORY)||!HISTORY.length){status.textContent="Geçmiş maç arşivi henüz yüklenmedi.";list.innerHTML="";if(more)more.style.display="none";return}
+ // Sekme açıldığında son sonuç kontrolü 30 dakikadan eskiyse yenile; aynı anda ikinci tarama başlatma.
+ if(!finishedMatchesRefreshBusy&&footballIndexesReady&&Date.now()-recentHistoryAutoLastRun>30*60*1000){
+  finishedMatchesRefreshBusy=true;
+  status.textContent="Son günlerin maç sonuçları kontrol ediliyor...";
+  refreshRecentHistoryAndIndexes().then(()=>{
+   finishedMatchesHistoryRef=null;
+   finishedMatchesBuild();
+   finishedMatchesRender(true);
+  }).catch(error=>{
+   console.warn("Biten maçlar sonuç yenilemesi başarısız:",error);
+   status.textContent="Sonuç kaynağına şu anda ulaşılamadı. Arşivdeki kayıtlar gösteriliyor.";
+   finishedMatchesBuild();
+   finishedMatchesRender(true);
+  }).finally(()=>{finishedMatchesRefreshBusy=false});
+  return;
+ }
  finishedMatchesBuild();
  if(reset)finishedMatchesShown=50;
  const country=$("finishedMatchesCountry")?.value||"",league=$("finishedMatchesLeague")?.value||"";

@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# Uzun tarihsel veri hazırlığı sürerken aynı işin paralel çalışmasını engelle.
+concurrency:
+  group: mac-verileri-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   maclari-getir:
     runs-on: ubuntu-latest
@@ -27,11 +32,21 @@ jobs:
           set -e
           git clone --depth 1 https://github.com/oladeeayo/open-matchday.git upstream
 
+      - name: Tarihsel mac arsivini onbellekten geri yukle
+        uses: actions/cache@v4
+        with:
+          path: /tmp/football-games.parquet
+          key: football-games-parquet-v1
+
       - name: Genis tarihsel mac arsivini indir
         run: |
           set -e
           python3 -m pip install --quiet --break-system-packages pandas pyarrow
-          curl -L --fail --retry 3 "https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet" -o /tmp/football-games.parquet
+          if [ ! -s /tmp/football-games.parquet ]; then
+            curl -L --fail --retry 3 "https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet" -o /tmp/football-games.parquet
+          else
+            echo "Sabit tarihsel arsiv onbellekten kullaniliyor."
+          fi
 
       - name: Mac ve gecmis verilerini hazirla
         run: |

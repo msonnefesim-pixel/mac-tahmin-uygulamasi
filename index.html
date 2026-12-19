@@ -6401,6 +6401,7 @@ function detectiveSetTab(tab){
  }
 }
 let detectiveHistoryShown=40;
+let detectiveArchivePreparedCache=null;
 let detectiveHistoryRendered=0;
 let detectiveExternalResults=new Map();
 let detectiveArchiveIndexHistory=null,detectiveArchiveIndexDateKey="",detectiveArchiveResultIndex=new Map(),detectiveArchiveTeamIndex=new Map(),detectiveArchiveDateIndex=new Map();
@@ -6721,8 +6722,18 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  const status=$("detectiveHistoryStatus"),area=$("detectiveHistoryMatches"),leagueSelect=$("detectiveHistoryLeague");
  if(!status||!area)return;
  if(resetCount){detectiveHistoryShown=40;detectiveHistoryRendered=0;}
+ let rows,results,resultsByTeams,todayHistoryCandidates;
+ const selectedLeague=leagueSelect?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
+ let savedRaw="";
+ try{savedRaw=localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]";}catch(error){}
+ const cached=detectiveArchivePreparedCache;
+ const cacheValid=!!(cached&&cached.fixtures===FIXTURES&&cached.history===HISTORY&&cached.external===detectiveExternalResults&&cached.day===todayKey&&cached.league===selectedLeague&&cached.search===search&&cached.savedRaw===savedRaw);
+ if(cacheValid){
+  rows=cached.rows;results=cached.results;resultsByTeams=cached.resultsByTeams;todayHistoryCandidates=cached.todayHistoryCandidates;
+ }else{
  let saved=[];
- try{const parsed=JSON.parse(localStorage.getItem(DETECTIVE_ARCHIVE_KEY)||"[]");if(Array.isArray(parsed))saved=parsed;}catch(error){}
+  try{const parsed=JSON.parse(savedRaw);if(Array.isArray(parsed))saved=parsed;}catch(error){}
+
  const todayKey=today(),byKey=new Map();
  for(const x of saved){if(x&&x.key&&String(x.date||"").slice(0,10)===todayKey&&detectiveMatchStarted(x))byKey.set(x.key,x);}
  // V488: Uygulama maç başladıktan sonra açılmış olsa bile, güncel fikstürde
@@ -6735,7 +6746,7 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  }
  // Büyük HISTORY arşivini her ekran çiziminde baştan tarama; indeks bir kez hazırlanır.
  detectiveArchiveBuildResultIndexes();
- const results=detectiveArchiveResultIndex,resultsByTeams=new Map(detectiveArchiveTeamIndex);
+ results=detectiveArchiveResultIndex;resultsByTeams=new Map(detectiveArchiveTeamIndex);
  for(const [key,m] of detectiveExternalResults)resultsByTeams.set(key,m);
  const started=[...byKey.values()].filter(x=>String(x.date||"").slice(0,10)===todayKey);
  if(leagueSelect){
@@ -6758,7 +6769,7 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
   if([...leagueSelect.options].some(o=>o.value===old))leagueSelect.value=old;
  }
  const selectedLeague=leagueSelect?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
- const rows=started.filter(x=>{
+ rows=started.filter(x=>{
   const date=String(x.date).slice(0,10),country=countryInfo(x),name=leagueTR(x.league)||"Lig bilgisi yok";
   const leagueKey=String(x.league_id||("NOID:"+country.name+":"+name));
   if(selectedLeague&&leagueKey!==selectedLeague)return false;
@@ -6768,7 +6779,10 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  status.textContent="Bugün başlayan maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
  if(!rows.length){detectiveHistoryRendered=0;area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
  const visible=rows.slice(0,detectiveHistoryShown);
- const todayHistoryCandidates=[...(detectiveArchiveDateIndex.get(todayKey)||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,-1))||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,1))||[])];
+ todayHistoryCandidates=[...(detectiveArchiveDateIndex.get(todayKey)||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,-1))||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,1))||[])];
+
+  detectiveArchivePreparedCache={fixtures:FIXTURES,history:HISTORY,external:detectiveExternalResults,day:todayKey,league:selectedLeague,search,savedRaw,rows,results,resultsByTeams,todayHistoryCandidates};
+ }
  const renderStart=appendOnly?Math.min(detectiveHistoryRendered,visible.length):0;
  const rowsToRender=appendOnly?visible.slice(renderStart):visible;
  const cardsHtml=rowsToRender.map(x=>{
@@ -6818,11 +6832,15 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
   return card.replace("</article>",resultBar+"</article>");
  }).join("");
  if(appendOnly){
-  const oldButton=$("detectiveArchiveMoreButton");if(oldButton)oldButton.remove();
   if(cardsHtml)area.insertAdjacentHTML("beforeend",cardsHtml);
  }else area.innerHTML=cardsHtml;
  detectiveHistoryRendered=visible.length;
- if(rows.length>visible.length)area.insertAdjacentHTML("beforeend","<button id='detectiveArchiveMoreButton' type='button' class='secondary' onclick='detectiveArchiveShowMore()'>Daha fazla maç göster ("+visible.length+" / "+rows.length+")</button>");
+ const moreButton=$("detectiveArchiveMoreButton");
+ if(rows.length>visible.length){
+  const label="Daha fazla maç göster ("+visible.length+" / "+rows.length+")";
+  if(moreButton)moreButton.textContent=label;
+  else area.insertAdjacentHTML("beforeend","<button id='detectiveArchiveMoreButton' type='button' class='secondary' onclick='detectiveArchiveShowMore()'>"+label+"</button>");
+ }else if(moreButton)moreButton.remove();
 }
 
 // Geçmiş maç ekranı açıkken 20 dakikada bir güncel skor arşivini ağdan yenile.
@@ -6873,7 +6891,7 @@ function istatistikDedektifiRender(){
  }).sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||""))).slice(0,100);
  status.textContent="Kaynak: uygulamanın doğrulanmış maç geçmişi · Her takım için en fazla 10 son maç incelenir.";
  summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.filter(m=>!detectiveMatchStarted(m)).length+"</span><span class='summary-label'>Yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>100</span><span class='summary-label'>En fazla maç</span></div>";
- detectiveArchiveRender(selectedLeague,search);
+ if(!$('detectiveHistoryView')?.classList.contains('hidden'))detectiveArchiveRender();
  if(!fixtures.length){area.innerHTML="<div class='panel'>Seçilen tarih ve arama ölçütlerine uygun yaklaşan maç bulunamadı.</div>";return;}
  const cards=fixtures.map((m,index)=>{
   const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);

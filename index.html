@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V627";
+const APP_VERSION = "V628";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5598,15 +5598,7 @@ async function iymsBaslat(){
          const best=Math.max(...options.map(code=>probs[code]));
          iymsCandidates.push({match:m,probs,best,h:scores.samples?.home||0,a:scores.samples?.away||0,fallback:scores.source?.method||"Ortak skor modeli"});
          if(best>=20)iymsDiagnostics.over20++;
-         if(iymsCandidates.length===1||iymsCandidates.length%4===0){
-          const preview=iymsCandidates.filter(x=>x.best>=20).sort((a,b)=>b.best-a.best).slice(0,6);
-          if(preview.length){
-           area.innerHTML="<div class='panel'><b>İY/MS sonuçları · analiz sürüyor</b><br><small>Liste tamamlandığında nihai sıralama uygulanacak.</small></div>"+preview.map(x=>{
-            const top=options.map(k=>({k,p:x.probs[k]})).sort((a,b)=>b.p-a.p)[0];
-            return "<div class='panel'><b>"+liveEsc(x.match.date)+" · "+liveEsc(x.match.time||"")+"</b><br><small>"+liveEsc(x.match.league||"")+"</small><br><b>"+liveEsc(x.match.home)+" - "+liveEsc(x.match.away)+"</b><br>🎯 Ön tahmin: <b>"+top.k+" (%"+top.p.toFixed(1)+")</b></div>";
-           }).join("");
-          }
-         }
+         // V628: Hesaplama sürerken liste alanını tekrar tekrar innerHTML ile yenileme; mobil kaydırma kararlılığını koru.
         }
        }
       }catch(matchError){iymsDiagnostics.modelErrors++;console.warn("İY/MS ortak senaryo hesabı:",m.home,m.away,matchError)}

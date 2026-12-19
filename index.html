@@ -6694,9 +6694,11 @@ async function detectiveArchiveRefresh(){
   if(!footballIndexesReady)await baslat(true);
   if(!footballIndexesReady)throw new Error("Maç verileri hazır değil; tekrar deneyebilirsin.");
   if(status)status.textContent="Liglerin gerçek skorları kontrol ediliyor...";
+  const previousExternalResults=detectiveExternalResults;
   const found=await detectiveLoadExternalResults();
   detectiveArchiveLastRefresh=Date.now();
-  detectiveArchiveRender(false);
+  // Yeni doğrulanmış skor gelmediyse açık geçmiş listesini yeniden çizip kaydırmayı bozma.
+  if(detectiveExternalResults!==previousExternalResults)detectiveArchiveRender(false);
   // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
   const archived=(detectiveArchiveDateIndex.get(today())||[]).filter(m=>m&&m.home&&m.away&&m.ft_home!==null&&m.ft_home!==undefined&&String(m.ft_home).trim()!==""&&m.ft_away!==null&&m.ft_away!==undefined&&String(m.ft_away).trim()!==""&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))).length;
   const sourceSummary=Object.entries(found.bySource).filter(([,count])=>count>0).map(([source,count])=>source+" "+count).join(" · ")||"kaynak kaydı yok";

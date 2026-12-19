@@ -1626,7 +1626,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V644";
+const APP_VERSION = "V645";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6617,7 +6617,12 @@ async function detectiveLoadExternalResults(){
   if(date&&detectiveMatchStarted(m)&&Date.parse(date+"T12:00:00")>=cutoff)dates.add(date);
  }
  const recent=[...dates].sort();
- const feeds=await Promise.all(recent.map(date=>dailyEspnResults(date).catch(()=>[])));
+ // Üç bağımsız skor kaynağını aynı anda sorgula; bir kaynağın yavaşlığı diğer ikisini bekletmesin.
+ const [feeds,sportScoreFeeds,sofaFeeds]=await Promise.all([
+  Promise.all(recent.map(date=>dailyEspnResults(date).catch(()=>[]))),
+  Promise.all(recent.map(date=>detectiveFetchSportScoreResults(date).catch(()=>[]))),
+  Promise.all(recent.map(date=>detectiveFetchSofaScoreResults(date).catch(()=>[])))
+ ]);
  const next=new Map();
  // V530: Önceki sonuç yenilemesinde cihazda saklanan doğrulanmış skorları da kullan.
  // 0-0, 0-1 gibi sonuçlar geçerlidir; sıfır skor hiçbir aşamada eksik sayılmaz.
@@ -6639,16 +6644,14 @@ async function detectiveLoadExternalResults(){
   if(!next.has(key))next.set(key,m);
   if(!next.has(reverseKey))next.set(reverseKey,{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
  }
- // ESPN'de eksik kalan tarihleri ikinci, bağımsız sonuç sağlayıcısından tamamla.
- const sportScoreFeeds=await Promise.all(recent.map(date=>detectiveFetchSportScoreResults(date)));
+ // İkinci bağımsız kaynak: ESPN'de eksik kalan gerçek skorları tamamla.
  for(let i=0;i<sportScoreFeeds.length;i++)for(const m of sportScoreFeeds[i]||[]){
   const date=String(m.date||recent[i]).slice(0,10),key=detectiveResultTeamKey(m,date),reverseKey=detectiveResultTeamKey({home:m.away,away:m.home},date);
   // Önceden doğrulanmış ESPN/cihaz kayıtlarını ezme; yalnızca eksik eşleşmeleri tamamla.
   if(!next.has(key))next.set(key,m);
   if(!next.has(reverseKey))next.set(reverseKey,{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
  }
- // V546: ESPN ve SportScore'da bulunmayan alt lig/U21 maçlarını üçüncü kaynaktan tamamla.
- const sofaFeeds=await Promise.all(recent.map(date=>detectiveFetchSofaScoreResults(date)));
+ // Üçüncü bağımsız kaynak: ESPN ve SportScore'da bulunmayan alt lig/U21 sonuçlarını tamamla.
  for(let i=0;i<sofaFeeds.length;i++)for(const m of sofaFeeds[i]||[]){
   const date=String(m.date||recent[i]).slice(0,10),key=detectiveResultTeamKey(m,date),reverseKey=detectiveResultTeamKey({home:m.away,away:m.home},date);
   // Kaynak önceliğini koru; yalnızca henüz eşleşmeyen gerçek skorları ekle.
@@ -6697,11 +6700,19 @@ async function detectiveArchiveRefresh(){
   if(!footballIndexesReady)await baslat(true);
   if(!footballIndexesReady)throw new Error("Maç verileri hazır değil; tekrar deneyebilirsin.");
   if(status)status.textContent="Liglerin gerçek skorları kontrol ediliyor...";
-  const previousExternalResults=detectiveExternalResults;
+  // V530'daki çalışan yol: ESPN'den gelen doğrulanmış skorları HISTORY kayıtlarıyla birleştir.
+  // Mevcut maçın skoru boşsa aynı kaydı güncelle; yeni maçları da arşive ekle.
+  const merged=await refreshRecentHistoryFromESPN();
+  if(merged&&merged.length){
+   HISTORY=HISTORY.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+   detectiveArchiveIndexHistory=null;
+  }
   const found=await detectiveLoadExternalResults();
   detectiveArchiveLastRefresh=Date.now();
-  // Yeni doğrulanmış skor gelmediyse açık geçmiş listesini yeniden çizip kaydırmayı bozma.
-  if(detectiveExternalResults!==previousExternalResults)detectiveArchiveRender(false);
+  // Her yenilemede hazırlanmış kart/sonuç önbelleğini geçersiz kıl; yeni skorlar kesinlikle tekrar eşleştirilsin.
+  detectiveArchivePreparedCache=null;
+  detectiveArchiveIndexHistory=null;
+  detectiveArchiveRender(false);
   // Harici ESPN beslemesinin boş dönmesi, ana HISTORY arşivindeki doğrulanmış skorları yok saymasın.
   const archived=(detectiveArchiveDateIndex.get(today())||[]).filter(m=>m&&m.home&&m.away&&m.ft_home!==null&&m.ft_home!==undefined&&String(m.ft_home).trim()!==""&&m.ft_away!==null&&m.ft_away!==undefined&&String(m.ft_away).trim()!==""&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))).length;
   const sourceSummary=Object.entries(found.bySource).filter(([,count])=>count>0).map(([source,count])=>source+" "+count).join(" · ")||"kaynak kaydı yok";

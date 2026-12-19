@@ -1626,7 +1626,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V643";
+const APP_VERSION = "V644";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6626,7 +6626,7 @@ async function detectiveLoadExternalResults(){
   for(const m of Array.isArray(stored.rows)?stored.rows:[]){
    if(!m||!m.home||!m.away||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
    const date=String(m.date||"").slice(0,10);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==today())continue;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Date.parse(date+"T12:00:00")<Date.now()-8*86400000)continue;
    next.set(detectiveResultTeamKey(m,date),m);
    next.set(detectiveResultTeamKey({home:m.away,away:m.home},date),{...m,home:m.away,away:m.home,ft_home:m.ft_away,ft_away:m.ft_home});
   }

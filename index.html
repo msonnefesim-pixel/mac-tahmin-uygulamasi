@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V651";
+const APP_VERSION = "V652";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2393,7 +2393,7 @@ function dailyEspnDate(value){
 }
 async function dailyEspnFetchLeague(code,date,ymd){
  try{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
   try{
    const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(code)+"/scoreboard?dates="+ymd,{cache:"no-store",signal:controller.signal});
    if(!response.ok)return {ok:false,rows:[]};
@@ -2437,7 +2437,7 @@ async function dailyEspnResults(date){
   if(/super lig/.test(league))return "tur.1";
   return null;
  }).filter(Boolean);
- const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped,...named,"tur.1","eng.1"])]; // V651: Tarihte yerel fikstürde bulunmayan ligleri de tara; yalnızca bilinen liglerle sınırlı kalma.
+ const codes=[...new Set(["tur.1","eng.1","esp.1","ger.1","ita.1","fra.1","ned.1",...mapped,...named])].slice(0,10); // V652: Ana akış + en fazla 10 öncelikli lig sorgusu; mobilde onlarca isteğin kuyruğa binmesini önle.
  let failed=[];
  // Genel akış, lig akışlarıyla aynı anda çalışsın; boş veya yavaş "all" yanıtı lig sonuçlarını bekletmesin.
  const globalFeed=await globalFeedPromise;
@@ -2448,7 +2448,7 @@ async function dailyEspnResults(date){
   responses.forEach((r,j)=>{results.push(...(r.rows||[]));if(!r.ok)failed.push(batch[j])});
  }
  if(failed.length){
-  const retryCodes=[...failed];failed=[];
+  const retryCodes=failed.slice(0,2);failed=[];
   for(let i=0;i<retryCodes.length;i+=8){
    const batch=retryCodes.slice(i,i+8),responses=await Promise.all(batch.map(code=>dailyEspnFetchLeague(code,date,ymd)));
    responses.forEach((r,j)=>{results.push(...(r.rows||[]));if(!r.ok)failed.push(batch[j])});
@@ -7735,7 +7735,8 @@ let finishedMatchesCatalog=[],finishedMatchesRows=[],finishedMatchesHistoryRef=n
 const FINISHED_MATCHES_EXTERNAL_KEY="yapaycinFinishedMatchesExternal_v1";
 function finishedMatchesReadExternal(){try{const rows=JSON.parse(localStorage.getItem(FINISHED_MATCHES_EXTERNAL_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 function finishedMatchesSaveExternal(rows){const map=new Map();for(const row of [...finishedMatchesReadExternal(),...rows]){if(!row||!row.home||!row.away||!/^\d{4}-\d{2}-\d{2}$/.test(String(row.date||"").slice(0,10))||!Number.isInteger(Number(row.ft_home))||!Number.isInteger(Number(row.ft_away)))continue;const key=[String(row.date).slice(0,10),fixtureTeamNorm(row.home),fixtureTeamNorm(row.away)].join("|");if(!map.has(key))map.set(key,row);else{const old=map.get(key);if((old.ht_home==null||old.ht_away==null)&&row.ht_home!=null&&row.ht_away!=null)map.set(key,{...old,ht_home:row.ht_home,ht_away:row.ht_away});}}const saved=[...map.values()].slice(-5000);try{localStorage.setItem(FINISHED_MATCHES_EXTERNAL_KEY,JSON.stringify(saved))}catch(e){console.warn("Biten maç sonuçları cihazda saklanamadı:",e)}return saved;}
-async function finishedMatchesLoadDate(){const input=$("finishedMatchesDate"),status=$("finishedMatchesStatus");if(!input)return;if(!input.value)input.value=today();const date=input.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;if(finishedMatchesExternalBusy)return;finishedMatchesExternalBusy=true;if(status)status.textContent=dateText(date)+" sonuçları ESPN, SportScore ve SofaScore kaynaklarından kontrol ediliyor...";try{const rows=await dailyScoreFetchExternalResults(date);const saved=finishedMatchesSaveExternal(rows);finishedMatchesHistoryRef=null;finishedMatchesBuild();finishedMatchesRender(true);const count=saved.filter(x=>String(x.date).slice(0,10)===date).length;if(status)status.textContent=dateText(date)+" · Bu cihazda saklanan dış kaynak sonuçları: "+count+" · Bu kontrolde alınan: "+rows.length+(rows._incomplete?" · Bazı kaynaklar eksik yanıt verdi; tekrar denenebilir.":" · Kaynak kontrolü tamamlandı.");}catch(error){console.warn("Tarihli biten maç sonuçları alınamadı:",error);if(status)status.textContent="Dış kaynaklara ulaşılamadı. Cihazda kayıtlı ve ana arşivdeki sonuçlar gösteriliyor.";}finally{finishedMatchesExternalBusy=false;}}
+let finishedMatchesPendingDate="";
+async function finishedMatchesLoadDate(){const input=$("finishedMatchesDate"),status=$("finishedMatchesStatus");if(!input)return;if(!input.value)input.value=today();const date=input.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;if(finishedMatchesExternalBusy){finishedMatchesPendingDate=date;return;}finishedMatchesExternalBusy=true;if(status)status.textContent=dateText(date)+" sonuçları ESPN, SportScore ve SofaScore kaynaklarından kontrol ediliyor...";try{const rows=await dailyScoreFetchExternalResults(date);const saved=finishedMatchesSaveExternal(rows);finishedMatchesHistoryRef=null;finishedMatchesBuild();finishedMatchesRender(true);const count=saved.filter(x=>String(x.date).slice(0,10)===date).length;if(status)status.textContent=dateText(date)+" · Bu cihazda saklanan dış kaynak sonuçları: "+count+" · Bu kontrolde alınan: "+rows.length+(rows._incomplete?" · Bazı kaynaklar eksik yanıt verdi; tekrar denenebilir.":" · Kaynak kontrolü tamamlandı.");}catch(error){console.warn("Tarihli biten maç sonuçları alınamadı:",error);if(status)status.textContent="Dış kaynaklara ulaşılamadı. Cihazda kayıtlı ve ana arşivdeki sonuçlar gösteriliyor.";}finally{finishedMatchesExternalBusy=false;const pending=finishedMatchesPendingDate;finishedMatchesPendingDate="";if(pending&&pending!==date){input.value=pending;setTimeout(()=>finishedMatchesLoadDate(),0);}}}
 function finishedMatchesBuild(){
  if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesCatalog.length)return;
  const catalog=new Map(),rows=[];
@@ -7781,22 +7782,7 @@ function finishedMatchesRender(reset=true){
  const status=$("finishedMatchesStatus"),list=$("finishedMatchesList"),more=$("finishedMatchesMore");
  if(!status||!list)return;
  if(!Array.isArray(HISTORY)||!HISTORY.length){status.textContent="Geçmiş maç arşivi henüz yüklenmedi.";list.innerHTML="";if(more)more.style.display="none";return}
- // Sekme açıldığında son sonuç kontrolü 30 dakikadan eskiyse yenile; aynı anda ikinci tarama başlatma.
- if(!finishedMatchesRefreshBusy&&footballIndexesReady&&Date.now()-recentHistoryAutoLastRun>30*60*1000){
-  finishedMatchesRefreshBusy=true;
-  status.textContent="Son günlerin maç sonuçları kontrol ediliyor...";
-  refreshRecentHistoryAndIndexes().then(()=>{
-   finishedMatchesHistoryRef=null;
-   finishedMatchesBuild();
-   finishedMatchesRender(true);
-  }).catch(error=>{
-   console.warn("Biten maçlar sonuç yenilemesi başarısız:",error);
-   status.textContent="Sonuç kaynağına şu anda ulaşılamadı. Arşivdeki kayıtlar gösteriliyor.";
-   finishedMatchesBuild();
-   finishedMatchesRender(true);
-  }).finally(()=>{finishedMatchesRefreshBusy=false});
-  return;
- }
+ // V652: Bu sekmenin tarihli yüklemesi kendi kaynak sorgusunu yönetir; ikinci arka plan taraması başlatılmaz.
  finishedMatchesBuild();
  if(reset)finishedMatchesShown=50;
  const country=$("finishedMatchesCountry")?.value||"",league=$("finishedMatchesLeague")?.value||"";

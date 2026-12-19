@@ -6580,7 +6580,7 @@ async function detectiveFetchSportScoreResults(date){
     if(!home||!away||matchDate!==date||hs===null||as===null||!finished)continue;
     const competition=teamName(m.competition)||teamName(m.league)||teamName(m.league?.name)||"Futbol";
     const competitionId=String(m.competition_slug||m.competition_id||m.league?.id||competition).toUpperCase().replace(/[^A-Z0-9]+/g,"_");
-    output.push({league_id:"SPORTSCORE_"+competitionId,league:competition,date,home,away,ft_home:hs,ft_away:as,ht_home:null,ht_away:null,source:"SportScore"});
+    output.push({league_id:"SPORTSCORE_"+competitionId,league:competition,country:teamName(m.country??m.country_name??m.area?.name??m.competition?.country??m.league?.country?.name),date,home,away,ft_home:hs,ft_away:as,ht_home:null,ht_away:null,source:"SportScore"});
    }
    return output;
   }finally{clearTimeout(timer);}
@@ -6613,7 +6613,7 @@ async function detectiveFetchSofaScoreResults(date){
     const matchDate=Number.isFinite(timestamp)?dailyEspnDate(timestamp*1000):String(event.startTime||"").slice(0,10);
     if(matchDate!==date)continue;
     const league=String(event.tournament?.name||event.tournament?.uniqueTournament?.name||"Futbol");
-    output.push({league_id:"SOFASCORE_"+String(event.tournament?.uniqueTournament?.id||event.tournament?.id||league).toUpperCase().replace(/[^A-Z0-9]+/g,"_"),league,date,home,away,ft_home:Number(homeScore),ft_away:Number(awayScore),ht_home:null,ht_away:null,source:"SofaScore"});
+    output.push({league_id:"SOFASCORE_"+String(event.tournament?.uniqueTournament?.id||event.tournament?.id||league).toUpperCase().replace(/[^A-Z0-9]+/g,"_"),league,country:String(event.tournament?.category?.name||event.tournament?.category?.slug||event.tournament?.country?.name||""),date,home,away,ft_home:Number(homeScore),ft_away:Number(awayScore),ht_home:null,ht_away:null,source:"SofaScore"});
    }
    return output;
   }finally{clearTimeout(timer);}

@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V633";
+const APP_VERSION = "V634";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4871,7 +4871,13 @@ async function goalListRender(type){
  const renderToken=(goalListRenderTokens[type]||0)+1;goalListRenderTokens[type]=renderToken;
  const status=$(cfg.status),area=$(cfg.area);if(!status||!area)return;
  if(goalArchiveViews[type]==="wins"){goalArchiveRenderWins(type,area);return;}
- if(!IDDAA_EVENTS.length&&!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
+ // Resmî oran bülteni hazır değilken model taramasını başlatma; oranlar gelince iddaaBaslat finally bloğu bu sekmeyi bir kez çizer.
+ if(!iddaaYuklendi){
+  status.textContent=iddaaLoading?"Resmî oranlar yükleniyor; tarama oranlar hazır olunca bir kez başlayacak.":"Resmî oran bülteni hazırlanıyor; tarama bekletiliyor.";
+  area.innerHTML="<div class='panel'>Resmî oranlar yükleniyor. Maçlar hazır olduğunda analiz tek seferde başlayacak.</div>";
+  if(!iddaaLoading&&!goalOddsAttempted){goalOddsAttempted=true;iddaaBaslat();}
+  return;
+ }
  if(!footballIndexesReady){status.textContent="Futbol verileri yenileniyor; önceki maç listesi korunuyor.";return}
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil. Ana maç listesi yüklendiğinde tekrar aç.";area.innerHTML="<div class='panel'>Maç verisi bekleniyor.</div>";return}
  const dateId=type==="firstHalf15"?"firstHalf15Date":type==="over25"?"over25Date":type==="over35"?"over35Date":type==="firstHalfBtts"?"firstHalfBttsDate":type==="secondHalfBtts"?"secondHalfBttsDate":"over45Date";const dateInput=$(dateId);if(dateInput&&!dateInput.value)dateInput.value=today();const selectedDate=dateInput?.value||today();

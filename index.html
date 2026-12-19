@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V636";
+const APP_VERSION = "V637";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3908,7 +3908,7 @@ async function baslat(force=false){
    const fixtureIndexStarted=performance.now();
    fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
    if(footballLoadPerf)footballLoadPerf.fixtureIndexMs=performance.now()-fixtureIndexStarted;
-   renderFixtureQuickPreview();
+   // V637: Ara önizleme kartlarını çizme; geçmiş indeksleri hazır olunca ana maç listesini tek seferde oluştur.
    if(footballLoadPerf)footballLoadPerf.firstPaintMs=performance.now()-footballLoadPerf.startedAt;
    const historyOutcome=await historyPromise;
    if(historyOutcome.error)throw historyOutcome.error;

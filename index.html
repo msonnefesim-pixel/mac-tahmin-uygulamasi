@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V650";
+const APP_VERSION = "V651";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1768,7 +1768,22 @@ function leagueTR(s){
  const map={"Super Lig":"Süper Lig","Super League":"Süper Lig","Süper Lig":"Süper Lig","Turkey Super Lig":"Süper Lig","Turkish Super Lig":"Süper Lig","Turkish Super League":"Süper Lig","Primera Division":"Primera División","Brasileirão Série A":"Brezilya Série A","Premier League":"Premier Lig","English Premier League":"İngiltere Premier Lig","Spanish La Liga":"İspanya La Liga","Italian Serie A":"İtalya Serie A","German Bundesliga":"Almanya Bundesliga","French Ligue 1":"Fransa Ligue 1","Turkish Cup":"Türkiye Kupası","FA Cup":"İngiltere Federasyon Kupası","EFL Cup":"İngiltere Lig Kupası","Copa del Rey":"İspanya Kral Kupası","DFB Pokal":"Almanya Kupası","Coppa Italia":"İtalya Kupası","Coupe de France":"Fransa Kupası","UEFA Champions League":"UEFA Şampiyonlar Ligi","UEFA Europa League":"UEFA Avrupa Ligi","UEFA Conference League":"UEFA Konferans Ligi"};
  const raw=String(s||"").trim(),countryOnly=new Set(["japan","norway","colombia","bolivia","united-states","united_states","united states","turkey","türkiye"]); // V522: ülke adı ligmiş gibi listelenmesin.
  if(countryOnly.has(raw.toLowerCase()))return "Lig adı doğrulanamadı";
- return map[raw]||raw||"Diğer";
+ const normalized=iddaaNorm(raw);
+ for(const [name,label] of Object.entries(map))if(iddaaNorm(name)===normalized)return label;
+ if(/^(turkey|turkish|turkiye)? ?super ?league$/.test(normalized)||normalized==="super lig")return "Süper Lig";
+ if(normalized==="english premier league")return "İngiltere Premier Lig";
+ if(normalized==="spanish la liga")return "İspanya La Liga";
+ if(normalized==="italian serie a")return "İtalya Serie A";
+ if(normalized==="german bundesliga")return "Almanya Bundesliga";
+ if(normalized==="french ligue 1")return "Fransa Ligue 1";
+ return raw||"Diğer";
+}
+function finishedMatchesLeagueName(m){
+ const id=String(m&& (m.league_id||m.leagueId)||"").toUpperCase().replace(/^ESPN_/,"");
+ if(/^TUR_1(?:_|$)/.test(id))return "Süper Lig";
+ if(/^ENG_1(?:_|$)/.test(id))return "Premier Lig";
+ if(/^ENG_2(?:_|$)/.test(id))return "Championship";
+ return leagueTR(m&&(m.league||m.league_name||m.competition))||"Lig bilgisi yok";
 }
 function leagueView(m){const c=countryInfo(m);return c.flag+" "+c.name+" · "+leagueTR(m.league)}
 function matchFiltersToggle(){const box=$("matchFilters"),btn=$("matchFiltersToggle");if(!box||!btn)return;const opening=box.classList.contains("hidden");box.classList.toggle("hidden",!opening);btn.setAttribute("aria-expanded",String(opening));btn.textContent=opening?"☰ Maç Takvimi Filtrelerini Gizle ▲":"☰ Maç Takvimi Filtrelerini Göster ▼";}
@@ -2421,7 +2436,7 @@ async function dailyEspnResults(date){
   if(/super lig/.test(league))return "tur.1";
   return null;
  }).filter(Boolean);
- const codes=[...new Set([...mapped,...named,"tur.1","eng.1"])]; // Türkiye Süper Ligi ve İngiltere Premier Ligi, yerel fikstürde görünmese de ayrıca sorgula.
+ const codes=[...new Set([...Object.values(DAILY_ESPN_LEAGUES),...mapped,...named,"tur.1","eng.1"])]; // V651: Tarihte yerel fikstürde bulunmayan ligleri de tara; yalnızca bilinen liglerle sınırlı kalma.
  let failed=[];
  // Genel akış, lig akışlarıyla aynı anda çalışsın; boş veya yavaş "all" yanıtı lig sonuçlarını bekletmesin.
  const globalFeed=await globalFeedPromise;
@@ -7504,7 +7519,7 @@ function espnLiveList(payload){
    else if(period===4&&minute<15)minute+=105;
   }
   const notes=(c.notes||[]).map(n=>n.headline||n.text||"").filter(Boolean);
-  const league=c.altGameNote||notes[0]||e.league&&e.league.name||e.season&&e.season.slug||"Futbol";
+  const league=e.league&&((e.league.name)||(e.league.abbreviation))||e.season&&((e.season.name)||(e.season.slug))||c.name||c.altGameNote||notes[0]||"Futbol";
   return {id:e.id,slug:String(e.id||""),home:home.team&&(home.team.displayName||home.team.name)||home.displayName||home.name||"Ev sahibi",away:away.team&&(away.team.displayName||away.team.name)||away.displayName||away.name||"Deplasman",home_score:home.score??null,away_score:away.score??null,competition:league,status:completed?"finished":"inprogress",status_text:display,minute,start_time:e.date||c.date||"",__feedStatus:completed?"finished":"live"};
  }).filter(Boolean);
 }
@@ -7731,7 +7746,7 @@ function finishedMatchesBuild(){
   if(!Number.isInteger(homeScore)||!Number.isInteger(awayScore)||homeScore<0||awayScore<0)continue;
   const date=String(m.date||"").slice(0,10);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-  const country=countryInfo(m),league=leagueTR(m.league)||String(m.league_name||"Lig bilgisi yok");
+  const country=countryInfo(m),league=finishedMatchesLeagueName(m);
   const leagueId=String(m.league_id||"NOID:"+country.name+":"+league);
   const key=country.name+"|"+league+"|"+leagueId;
   const htHome=m.ht_home,htAway=m.ht_away,halfValid=htHome!==null&&htHome!==undefined&&String(htHome).trim()!==""&&htAway!==null&&htAway!==undefined&&String(htAway).trim()!==""&&Number.isInteger(Number(htHome))&&Number.isInteger(Number(htAway))&&Number(htHome)>=0&&Number(htAway)>=0&&homeScore>=Number(htHome)&&awayScore>=Number(htAway);

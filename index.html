@@ -1625,7 +1625,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V629";
+const APP_VERSION = "V630";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2010,7 +2010,9 @@ function headToHeadGoalRates(home,away,date){
   awayGoals+=Number(homeIsListed?m.ft_away:m.ft_home)*weight;
   totalWeight+=weight;
  });
- const result=totalWeight?{home:homeGoals/totalWeight,away:awayGoals/totalWeight,samples:rows.length,weight:Math.min(.20,rows.length*.025)}:null;
+ let over35Count=0,totalGoals=0;
+ rows.forEach(m=>{const goals=Number(m.ft_home)+Number(m.ft_away);totalGoals+=goals;if(goals>=4)over35Count++;});
+ const result=totalWeight?{home:homeGoals/totalWeight,away:awayGoals/totalWeight,samples:rows.length,weight:Math.min(.20,rows.length*.025),over35Count,over35Rate:over35Count/rows.length,avgTotal:totalGoals/rows.length}:null;
  headToHeadGoalRateCache.set(cacheKey,result);
  return result;
 }
@@ -4842,11 +4844,18 @@ function goalMarketInfo(fixture,type){
  const selection=market.o.find(o=>keys.includes(iddaaNorm(o&&(o.n||o.name||o.no)||""))&&iddaaOdds(o));
  return selection?{state:"open",odd:iddaaOdds(selection)}:{state:"closed"};
 }
+function goalEvidenceStats(matches,team){
+ const rows=Array.isArray(matches)?matches:[];let over35=0,totalGoals=0;
+ rows.forEach(m=>{const home=sameTeamName(m.home,team),own=Number(home?m.ft_home:m.ft_away),opp=Number(home?m.ft_away:m.ft_home);if(!Number.isFinite(own)||!Number.isFinite(opp))return;totalGoals+=own+opp;if(own+opp>=4)over35++;});
+ return {samples:rows.length,over35,rate:rows.length?over35/rows.length:0,avgGoals:rows.length?totalGoals/rows.length:0};
+}
 function goalListPreviewRender(rows,cfg,area){
  if(!area||!rows.length)return;
  area.innerHTML=rows.map((x,i)=>{
   const m=x.m,t=x.t,marketLabel=x.market.state==="open"?"💹 ORAN AÇIK · "+x.market.odd.toFixed(2):x.market.state==="unknown"?"⏳ ORAN KONTROLÜ BEKLENİYOR":x.market.state==="not-listed"?"BÜLTENDE MAÇ EŞLEŞMEDİ":x.market.state==="model"?"İSTATİSTİKSEL MODEL · ORAN GÖSTERİLMİYOR":"PİYASADA İLGİLİ ORAN AÇIK DEĞİL",marketColor=x.market.state==="open"?"#7ee081":"#f5c400";
-  return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(x.probability*100).toFixed(1)+"</b></div><div class='small' style='margin-top:5px;color:"+marketColor+";font-weight:800'>"+marketLabel+"</div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>"+cfg.label+" model olasılığı · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+(cfg.needHalf?" · İlk yarı örneklemi: "+t.firstHalfSamples:"")+" · Veri kalitesi: "+liveEsc(t.quality)+"</div></article>";
+  const evidence=x.evidence;
+  const evidenceHtml=evidence?"<div class='small' style='margin-top:8px;padding:8px;background:#101010;border-radius:7px'><b>Gol geçmişi · Son 10 lig maçı</b><br>"+liveEsc(m.home)+": "+evidence.home.over35+"/"+evidence.home.samples+" maç 3,5 üst (%"+(evidence.home.rate*100).toFixed(0)+") · maç başı "+evidence.home.avgGoals.toFixed(2)+" gol<br>"+liveEsc(m.away)+": "+evidence.away.over35+"/"+evidence.away.samples+" maç 3,5 üst (%"+(evidence.away.rate*100).toFixed(0)+") · maç başı "+evidence.away.avgGoals.toFixed(2)+" gol<br>İkili rekabet: "+(evidence.h2h?evidence.h2h.over35Count+"/"+evidence.h2h.samples+" maç 3,5 üst (%"+(evidence.h2h.over35Rate*100).toFixed(0)+") · maç başı "+evidence.h2h.avgTotal.toFixed(2)+" gol":"Yeterli H2H verisi yok")+"<br>Modelin beklediği gol: "+t.expectedHome.toFixed(2)+" – "+t.expectedAway.toFixed(2)+" (toplam "+(t.expectedHome+t.expectedAway).toFixed(2)+")</div>":"";
+  return "<article class='panel' style='margin:10px 0;padding:12px;border:1px solid var(--line,#444)'><div style='display:flex;justify-content:space-between;gap:8px;align-items:flex-start'><b>"+(i+1)+". "+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><b style='white-space:nowrap'>%"+(x.probability*100).toFixed(1)+"</b></div><div class='small' style='margin-top:5px;color:"+marketColor+";font-weight:800'>"+marketLabel+"</div><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time)+" · "+liveEsc(m.league||"Lig bilgisi yok")+"</div><div class='small' style='margin-top:7px'>"+cfg.label+" model olasılığı · Ev/deplasman örneklemi: "+t.homeSamples+"/"+t.awaySamples+(cfg.needHalf?" · İlk yarı örneklemi: "+t.firstHalfSamples:"")+" · Veri kalitesi: "+liveEsc(t.quality)+"</div>"+evidenceHtml+"</article>";
  }).join("");
 }
 async function goalListRender(type){
@@ -4889,7 +4898,14 @@ async function goalListRender(type){
   if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=totalOver45(t.expectedHome,t.expectedAway);
   if(!Number.isFinite(probability)||probability<cfg.min)continue;
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5))continue;
-  picks.push({m,t,probability,market});
+  let evidence=null;
+  if(type==="over35"){
+   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10),h2h=headToHeadGoalRates(m.home,m.away,m.date);
+   evidence={home:goalEvidenceStats(homeRows,m.home),away:goalEvidenceStats(awayRows,m.away),h2h};
+   // Model %55+ derken hem iki takımın son formu hem de yeterli H2H geçmişi %15'in altındaysa çelişkili adayı listeleme.
+   if(probability>=.55&&evidence.home.samples>=5&&evidence.away.samples>=5&&evidence.home.rate<.15&&evidence.away.rate<.15&&h2h&&h2h.samples>=3&&h2h.over35Rate<.15)continue;
+  }
+  picks.push({m,t,probability,market,evidence});
 
  }
  if(activeTabName!=="golAnaliz"||activeGoalAnalysisType!==type||renderToken!==goalListRenderTokens[type])return;

@@ -1626,7 +1626,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V642";
+const APP_VERSION = "V643";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6719,7 +6719,12 @@ function detectiveArchiveClearFilters(){
  detectiveHistoryShown=40;
  detectiveArchiveRender();
 }
+let detectiveArchiveAutoLoading=false;
+let detectiveArchiveMoreObserver=null;
 function detectiveArchiveShowMore(){
+ if(detectiveArchiveAutoLoading)return;
+ detectiveArchiveAutoLoading=true;
+ if(detectiveArchiveMoreObserver){detectiveArchiveMoreObserver.disconnect();detectiveArchiveMoreObserver=null;}
  detectiveHistoryShown+=40;
  detectiveArchiveRender(false,true);
 }
@@ -6852,12 +6857,26 @@ async function detectiveArchiveRender(resetCount=true,appendOnly=false){
  }
  if(renderToken!==detectiveArchiveRenderToken)return;
  detectiveHistoryRendered=visible.length;
- const moreButton=$("detectiveArchiveMoreButton");
+ const oldMoreButton=$("detectiveArchiveMoreButton");
+ if(oldMoreButton)oldMoreButton.remove();
+ const oldSentinel=$("detectiveArchiveAutoSentinel");
+ if(oldSentinel)oldSentinel.remove();
+ detectiveArchiveAutoLoading=false;
  if(rows.length>visible.length){
-  const label="Daha fazla maç göster ("+visible.length+" / "+rows.length+")";
-  if(moreButton)moreButton.textContent=label;
-  else area.insertAdjacentHTML("beforeend","<button id='detectiveArchiveMoreButton' type='button' class='secondary' onclick='detectiveArchiveShowMore()'>"+label+"</button>");
- }else if(moreButton)moreButton.remove();
+  const sentinel=document.createElement("div");
+  sentinel.id="detectiveArchiveAutoSentinel";
+  sentinel.className="small";
+  sentinel.style.cssText="padding:16px;text-align:center;color:#aaa";
+  sentinel.textContent="Aşağı indikçe maçlar otomatik yüklenecek…";
+  area.appendChild(sentinel);
+  if(typeof IntersectionObserver==="function"){
+   if(detectiveArchiveMoreObserver)detectiveArchiveMoreObserver.disconnect();
+   detectiveArchiveMoreObserver=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting))detectiveArchiveShowMore();
+   },{rootMargin:"500px 0px"});
+   detectiveArchiveMoreObserver.observe(sentinel);
+  }
+ }
 }
 
 // Geçmiş maç ekranı açıkken 20 dakikada bir güncel skor arşivini ağdan yenile.

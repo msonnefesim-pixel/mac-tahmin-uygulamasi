@@ -1206,6 +1206,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <div class="analysis-drawer-group-title">GELİŞMİŞ ANALİZLER</div>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iddaa')"><b>💹 Piyasa Verileri</b><small>Açık bahis seçenekleri, oranlar ve piyasa olasılıkları</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('finishedMatches')"><b>🏁 Biten Maçlar</b><small>Tamamlanmış maçların doğrulanmış skorları · Ülke ve lig filtresi</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
@@ -1389,6 +1390,20 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button class="secondary" onclick="testleriHesapla(true)">↻ Merkezi raporu yenile</button>
   <div id="analizDurum" class="small"></div>
   <div id="donemAnalizleri"></div>
+ </div>
+</section>
+
+<section id="finishedMatchesBolumu" class="hidden">
+ <h2>🏁 BİTEN MAÇLAR</h2>
+ <div class="panel">
+  <p class="small">Arşivdeki tamamlanmış maçlar ve doğrulanmış gerçek skorlar. Ülke ve lig seçerek listeyi daraltabilirsin.</p>
+  <label for="finishedMatchesCountry" style="display:block;font-weight:700;margin:3px 0">🌍 Ülke seç</label>
+  <select id="finishedMatchesCountry" onchange="finishedMatchesCountryChange()"><option value="">🌍 Tüm ülkeler</option></select>
+  <label for="finishedMatchesLeague" style="display:block;font-weight:700;margin:8px 0 3px">🏆 Lig seç</label>
+  <select id="finishedMatchesLeague" onchange="finishedMatchesRender(true)"><option value="">Tüm ligler</option></select>
+  <div id="finishedMatchesStatus" class="small" aria-live="polite" style="margin-top:10px">Geçmiş maç verileri hazırlanıyor...</div>
+  <div id="finishedMatchesList"></div>
+  <button id="finishedMatchesMore" type="button" class="secondary" style="display:none;width:100%;margin-top:10px" onclick="finishedMatchesShowMore()">Daha fazla maç göster</button>
  </div>
 </section>
 
@@ -1626,7 +1641,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V645";
+const APP_VERSION = "V646";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4287,7 +4302,7 @@ function golAnalizAltSekme(name){
 }
 
 function sekmeAc(name,fromBack=false){
- const ids={futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
+ const ids={finishedMatches:"finishedMatchesBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -4306,6 +4321,7 @@ function sekmeAc(name,fromBack=false){
   if(activeTabName!==name)return;
   if(name==="halfBoth")halfBothRender();
   if(name==="highGoalExpectation")highGoalExpectationRender();
+  if(name==="finishedMatches")finishedMatchesRender(true);
   // İY/MS sekmesi her açıldığında sonuç takibini de görünür biçimde yenile.
   if(name==="iyms"){if(!iymsYuklendi&&!iymsLoading)iymsBaslat();else iymsHistoryRender();}
   if(name==="scoreCenter")scoreCenterRender();
@@ -7692,6 +7708,64 @@ async function footballOpenPossibilities(button){
 }
 document.addEventListener("keydown",function(event){if(event.key==="Escape")footballClosePossibilities()});
 
+
+/* V646 · Gelişmiş Analizler: doğrulanmış tamamlanmış maç arşivi */
+let finishedMatchesCatalog=[],finishedMatchesRows=[],finishedMatchesHistoryRef=null,finishedMatchesShown=50;
+function finishedMatchesBuild(){
+ if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesCatalog.length)return;
+ const catalog=new Map(),rows=[];
+ for(const m of HISTORY||[]){
+  if(!m||isIsraeliLeagueMatch(m))continue;
+  const hs=m.ft_home,as=m.ft_away;
+  if(hs===null||hs===undefined||String(hs).trim()===""||as===null||as===undefined||String(as).trim()==="")continue;
+  const homeScore=Number(hs),awayScore=Number(as);
+  if(!Number.isInteger(homeScore)||!Number.isInteger(awayScore)||homeScore<0||awayScore<0)continue;
+  const date=String(m.date||"").slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  const country=countryInfo(m),league=leagueTR(m.league)||String(m.league_name||"Lig bilgisi yok");
+  const leagueId=String(m.league_id||"NOID:"+country.name+":"+league);
+  const key=country.name+"|"+league+"|"+leagueId;
+  const row={date,time:String(m.time||""),home:String(m.home||"Ev sahibi"),away:String(m.away||"Deplasman"),homeScore,awayScore,country:country.name,flag:country.flag,league,leagueId,key};
+  rows.push(row);
+  if(!catalog.has(key))catalog.set(key,{key,country:country.name,flag:country.flag,league,leagueId});
+ }
+ rows.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
+ finishedMatchesRows=rows;
+ finishedMatchesCatalog=[...catalog.values()].sort((a,b)=>(a.country==="Türkiye"?-1:b.country==="Türkiye"?1:a.country.localeCompare(b.country,"tr"))||a.league.localeCompare(b.league,"tr"));
+ finishedMatchesHistoryRef=HISTORY;
+ const country=$("finishedMatchesCountry");
+ if(country){
+  const old=country.value,countries=[...new Map(finishedMatchesCatalog.map(x=>[x.country,{name:x.country,flag:x.flag}])).values()];
+  country.innerHTML='<option value="">🌍 Tüm ülkeler</option>'+countries.map(x=>'<option value="'+liveEsc(x.name)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
+  if(countries.some(x=>x.name===old))country.value=old;
+ }
+ finishedMatchesUpdateLeagues();
+}
+function finishedMatchesUpdateLeagues(){
+ const country=$("finishedMatchesCountry")?.value||"",select=$("finishedMatchesLeague");
+ if(!select)return;
+ const old=select.value,items=finishedMatchesCatalog.filter(x=>!country||x.country===country);
+ select.innerHTML='<option value="">🏆 Tüm ligler</option>'+items.map(x=>'<option value="'+liveEsc(x.key)+'">'+liveEsc(x.flag+" "+x.league)+'</option>').join("");
+ if(items.some(x=>x.key===old))select.value=old;
+}
+function finishedMatchesCountryChange(){finishedMatchesUpdateLeagues();finishedMatchesRender(true)}
+function finishedMatchesShowMore(){finishedMatchesShown+=50;finishedMatchesRender(false)}
+function finishedMatchesRender(reset=true){
+ const status=$("finishedMatchesStatus"),list=$("finishedMatchesList"),more=$("finishedMatchesMore");
+ if(!status||!list)return;
+ if(!Array.isArray(HISTORY)||!HISTORY.length){status.textContent="Geçmiş maç arşivi henüz yüklenmedi.";list.innerHTML="";if(more)more.style.display="none";return}
+ finishedMatchesBuild();
+ if(reset)finishedMatchesShown=50;
+ const country=$("finishedMatchesCountry")?.value||"",league=$("finishedMatchesLeague")?.value||"";
+ const rows=finishedMatchesRows.filter(x=>(!country||x.country===country)&&(!league||x.key===league));
+ const shown=rows.slice(0,finishedMatchesShown);
+ status.textContent=rows.length.toLocaleString("tr-TR")+" tamamlanmış maç bulundu · "+shown.length.toLocaleString("tr-TR")+" maç gösteriliyor";
+ list.innerHTML=shown.map(x=>{
+  const d=x.date.split("-").reverse().join(".");
+  return '<div class="panel" style="margin:8px 0;padding:10px;border-left:3px solid #c8102e"><div class="small" style="color:#b8c5d6">'+liveEsc(x.flag+" "+x.country+" · "+x.league)+' · '+liveEsc(d)+(x.time?' · '+liveEsc(x.time):'')+'</div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px"><b style="overflow-wrap:anywhere">'+liveEsc(x.home)+'</b><strong style="font-size:18px;color:#ff536b;white-space:nowrap">'+x.homeScore+' – '+x.awayScore+'</strong><b style="text-align:right;overflow-wrap:anywhere">'+liveEsc(x.away)+'</b></div></div>';
+ }).join("")||'<div class="small" style="padding:12px 0">Bu filtrede doğrulanmış bitmiş maç bulunamadı.</div>';
+ if(more)more.style.display=rows.length>finishedMatchesShown?"block":"none";
+}
 
 // V508 · Lig Radar: yalnızca doğrulanmış geçmiş maç kayıtlarından lig eğilimleri.
 // V509 · Lig Radar seçimlerinde tekrar tekrar tüm geçmişi tarama; katalog ve maç gruplarını önbellekle.

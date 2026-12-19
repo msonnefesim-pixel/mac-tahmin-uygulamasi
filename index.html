@@ -6437,7 +6437,7 @@ function detectiveArchiveBuildResultIndexes(){
  const relevantDates=[day,dateAdd(day,-1),dateAdd(day,1)];
  // Tarih indeksinin anahtar biçimine bağımlı kalma; HISTORY içindeki tarih alanını
  // YYYY-MM-DD olarak normalize ederek bugünün ve komşu günlerin gerçek skorlarını al.
- for(const m of [...(HISTORY||[]),...finishedMatchesReadExternal()]){
+ for(const m of HISTORY||[]){
   const date=String(m.date||"").slice(0,10);
   if(!relevantDates.includes(date))continue;
   if(!date||m.ft_home===null||m.ft_home===undefined||String(m.ft_home).trim()===""||m.ft_away===null||m.ft_away===undefined||String(m.ft_away).trim()===""||!Number.isFinite(Number(m.ft_home))||!Number.isFinite(Number(m.ft_away)))continue;
@@ -7723,7 +7723,7 @@ async function finishedMatchesLoadDate(){const input=$("finishedMatchesDate"),st
 function finishedMatchesBuild(){
  if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesCatalog.length)return;
  const catalog=new Map(),rows=[];
- for(const m of HISTORY||[]){
+ for(const m of [...(HISTORY||[]),...finishedMatchesReadExternal()]){
   if(!m||isIsraeliLeagueMatch(m))continue;
   const hs=m.ft_home,as=m.ft_away;
   if(hs===null||hs===undefined||String(hs).trim()===""||as===null||as===undefined||String(as).trim()==="")continue;

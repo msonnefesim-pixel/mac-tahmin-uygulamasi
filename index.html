@@ -1626,7 +1626,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V641";
+const APP_VERSION = "V642";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2375,7 +2375,7 @@ async function dailyEspnFetchLeague(code,date,ymd){
  }catch(e){return {ok:false,rows:[]}}
 }
 async function dailyEspnResults(date){
- if(DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
+ if(date!==today()&&DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
  const ymd=String(date).replace(/-/g,"");
  // Genel skor akışı + maçın kendi ligine göre kesin lig akışını birleştir.
  const globalFeedPromise=dailyEspnFetchLeague("all",date,ymd);
@@ -2434,8 +2434,10 @@ async function dailyEspnResults(date){
   finalRows._failedFeeds=failed.length;
   finalRows._totalFeeds=codes.length+1;
  }else{
-  DAILY_ESPN_CACHE.set(date,finalRows);
-  if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+  if(date!==today()){
+   DAILY_ESPN_CACHE.set(date,finalRows);
+   if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+  }
  }
  return finalRows;
 }
@@ -6401,6 +6403,7 @@ function detectiveSetTab(tab){
  }
 }
 let detectiveHistoryShown=40;
+let detectiveArchiveRenderToken=0;
 let detectiveArchivePreparedCache=null;
 let detectiveHistoryRendered=0;
 let detectiveExternalResults=new Map();
@@ -6720,7 +6723,7 @@ function detectiveArchiveShowMore(){
  detectiveHistoryShown+=40;
  detectiveArchiveRender(false,true);
 }
-function detectiveArchiveRender(resetCount=true,appendOnly=false){
+async function detectiveArchiveRender(resetCount=true,appendOnly=false){
  const status=$("detectiveHistoryStatus"),area=$("detectiveHistoryMatches"),leagueSelect=$("detectiveHistoryLeague");
  if(!status||!area)return;
  if(resetCount){detectiveHistoryShown=40;detectiveHistoryRendered=0;}
@@ -6787,7 +6790,7 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  const visible=rows.slice(0,detectiveHistoryShown);
  const renderStart=appendOnly?Math.min(detectiveHistoryRendered,visible.length):0;
  const rowsToRender=appendOnly?visible.slice(renderStart):visible;
- const cardsHtml=rowsToRender.map(x=>{
+ const renderArchiveCard=x=>{
   // Önce lig+tarih+takım tam eşleşmesini kullan. Kaynaklar takım adını farklı
   // yazdıysa, tekil ve yakın tarihli doğrulanmış eşleşmeyi kontrollü biçimde ara.
   let m=results.get(x.key)||resultsByTeams.get(detectiveResultTeamKey(x,x.date));
@@ -6832,10 +6835,22 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
   // Geçmiş listesinde eski, büyük tahmin HTML'sini yeniden kullanma; hafif kart üret.
   const card="<article class='match'><div class='match-top'><span class='kickoff'>"+liveEsc(dateLabel)+" · "+liveEsc(x.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</div><div class='meta'>"+liveEsc(leagueLabel)+"</div></article>";
   return card.replace("</article>",resultBar+"</article>");
- }).join("");
- if(appendOnly){
-  if(cardsHtml)area.insertAdjacentHTML("beforeend",cardsHtml);
- }else area.innerHTML=cardsHtml;
+ };
+ const renderToken=++detectiveArchiveRenderToken;
+ const moreButtonAtStart=$("detectiveArchiveMoreButton");
+ if(appendOnly&&moreButtonAtStart){moreButtonAtStart.disabled=true;moreButtonAtStart.textContent="⏳ Maçlar ekleniyor...";}
+ if(!appendOnly)area.innerHTML="";
+ for(let offset=0;offset<rowsToRender.length;offset+=8){
+  if(renderToken!==detectiveArchiveRenderToken)return;
+  const batchHtml=rowsToRender.slice(offset,offset+8).map(renderArchiveCard).join("");
+  if(batchHtml){
+   const moreButton=$("detectiveArchiveMoreButton");
+   if(appendOnly&&moreButton)moreButton.insertAdjacentHTML("beforebegin",batchHtml);
+   else area.insertAdjacentHTML("beforeend",batchHtml);
+  }
+  if(offset+8<rowsToRender.length)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(renderToken!==detectiveArchiveRenderToken)return;
  detectiveHistoryRendered=visible.length;
  const moreButton=$("detectiveArchiveMoreButton");
  if(rows.length>visible.length){

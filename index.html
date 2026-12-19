@@ -59,6 +59,8 @@ button.secondary,.tab-button{background:#292929;color:#fff;border:1px solid #555
 .day-title{background:#292000;color:var(--yellow);padding:9px;border-radius:8px;margin:12px 0 6px;font-weight:bold}
 .match{border-left-color:var(--yellow);padding:10px}
 .match-load-sentinel{padding:10px;text-align:center;color:#aaa;font-size:12px;min-height:34px}
+/* V638: Android'de uzun maç listelerinde ekran çizim yükünü azalt. */
+#maclar>.match.pro-match{content-visibility:auto;contain-intrinsic-size:auto 650px}
 .match-top,.meta-row{display:flex;justify-content:space-between;align-items:center;gap:7px}
 .teams{font-weight:bold;font-size:15px;line-height:1.35;color:#7ee081!important}
 .kickoff{background:var(--red);padding:5px 7px;border-radius:5px;font-size:12px;white-space:nowrap}
@@ -1625,7 +1627,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V637";
+const APP_VERSION = "V638";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

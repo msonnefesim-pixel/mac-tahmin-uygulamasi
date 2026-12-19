@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V649";
+const APP_VERSION = "V650";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1738,7 +1738,7 @@ function countryInfo(m){
   return {flag,name:iddaaCountryNames[cid]};
  }
  if(cid==="INT")return {flag:"🌐",name:"Uluslararası"};
- const raw=String(m.league_id||"").trim().toUpperCase();
+ const raw=String(m.league_id||"").trim().toUpperCase().replace(/^ESPN_/,"");
  const code=raw.split(/[_.:\/-]/)[0];
  const prefixAliases={IRE:"IRL",SAU:"KSA"};
  const archiveAliases={
@@ -2421,7 +2421,7 @@ async function dailyEspnResults(date){
   if(/super lig/.test(league))return "tur.1";
   return null;
  }).filter(Boolean);
- const codes=[...new Set([...mapped,...named,"tur.1"])]; // Türkiye Süper Ligini, o tarihte yerel fikstürde görünmese de ayrıca sorgula.
+ const codes=[...new Set([...mapped,...named,"tur.1","eng.1"])]; // Türkiye Süper Ligi ve İngiltere Premier Ligi, yerel fikstürde görünmese de ayrıca sorgula.
  let failed=[];
  // Genel akış, lig akışlarıyla aynı anda çalışsın; boş veya yavaş "all" yanıtı lig sonuçlarını bekletmesin.
  const globalFeed=await globalFeedPromise;

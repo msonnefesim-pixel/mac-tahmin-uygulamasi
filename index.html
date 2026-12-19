@@ -6722,6 +6722,7 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  const status=$("detectiveHistoryStatus"),area=$("detectiveHistoryMatches"),leagueSelect=$("detectiveHistoryLeague");
  if(!status||!area)return;
  if(resetCount){detectiveHistoryShown=40;detectiveHistoryRendered=0;}
+ const todayKey=today();
  let rows,results,resultsByTeams,todayHistoryCandidates;
  const selectedLeague=leagueSelect?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
  let savedRaw="";
@@ -6734,7 +6735,7 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  let saved=[];
   try{const parsed=JSON.parse(savedRaw);if(Array.isArray(parsed))saved=parsed;}catch(error){}
 
- const todayKey=today(),byKey=new Map();
+ const byKey=new Map();
  for(const x of saved){if(x&&x.key&&String(x.date||"").slice(0,10)===todayKey&&detectiveMatchStarted(x))byKey.set(x.key,x);}
  // V488: Uygulama maç başladıktan sonra açılmış olsa bile, güncel fikstürde
  // bulunan başlamış maçları cihaz arşivine al; tahmin kartı üretmeden sonuç uydurma.
@@ -6768,7 +6769,6 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
   if(leagueSelect.dataset.options!==markup){leagueSelect.innerHTML=markup;leagueSelect.dataset.options=markup;}
   if([...leagueSelect.options].some(o=>o.value===old))leagueSelect.value=old;
  }
- const selectedLeague=leagueSelect?.value||"",search=iddaaNorm($("detectiveHistorySearch")?.value||"");
  rows=started.filter(x=>{
   const date=String(x.date).slice(0,10),country=countryInfo(x),name=leagueTR(x.league)||"Lig bilgisi yok";
   const leagueKey=String(x.league_id||("NOID:"+country.name+":"+name));
@@ -6778,11 +6778,11 @@ function detectiveArchiveRender(resetCount=true,appendOnly=false){
  }).sort((a,b)=>(String(b.date)+String(b.time||"")).localeCompare(String(a.date)+String(a.time||"")));
  status.textContent="Bugün başlayan maçlar · "+rows.length.toLocaleString("tr-TR")+" maç.";
  if(!rows.length){detectiveHistoryRendered=0;area.innerHTML="<div class='panel'>Henüz başlamış maç bulunamadı. Güncel fikstürdeki başlayan maçlar ve doğrulanmış sonuçlar burada görünür.</div>";return;}
- const visible=rows.slice(0,detectiveHistoryShown);
  todayHistoryCandidates=[...(detectiveArchiveDateIndex.get(todayKey)||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,-1))||[]),...(detectiveArchiveDateIndex.get(dateAdd(todayKey,1))||[])];
 
   detectiveArchivePreparedCache={fixtures:FIXTURES,history:HISTORY,external:detectiveExternalResults,day:todayKey,league:selectedLeague,search,savedRaw,rows,results,resultsByTeams,todayHistoryCandidates};
  }
+ const visible=rows.slice(0,detectiveHistoryShown);
  const renderStart=appendOnly?Math.min(detectiveHistoryRendered,visible.length):0;
  const rowsToRender=appendOnly?visible.slice(renderStart):visible;
  const cardsHtml=rowsToRender.map(x=>{

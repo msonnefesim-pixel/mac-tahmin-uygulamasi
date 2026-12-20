@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V658";
+const APP_VERSION = "V659";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3997,7 +3997,10 @@ async function baslat(force=false){
   if(activeTabName==="sporToto"&&sporTotoData)sporTotoRender();
   try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set();}
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
-  fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();$("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
+  fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
+  // V659: Geçmiş maç sekmesi ana veri yüklemesi sürerken açılmışsa, arşiv hazır olunca yeniden çiz.
+  if(activeTabName==="finishedMatches"){finishedMatchesHistoryRef=null;finishedMatchesBuild();finishedMatchesRender(true);}
+  $("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
   renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});
   if(footballLoadPerf)footballLoadPerf.totalMs=performance.now()-footballLoadPerf.startedAt;
   $("sayilar").textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Güncelleme: "+(fixtureData.updated||historyData.updated||"bilinmiyor");

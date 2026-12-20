@@ -1558,7 +1558,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  </div>
 </section>
 
-<section id="predictionsBolumu" class="hidden"><h2>🎯 TAHMİNLER</h2><div class="panel small">Tarih ve tahmin türünü seç. Seçtiğin türe uyan maçlar listelenir; “Tüm tahminler” seçeneğinde her maçın en yüksek olasılıklı tek tahmini gösterilir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option><option value="result">Maç sonucu · 1 / X / 2</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">En fazla 100 maç gösterilir. Yüzdeler model tahminidir; kesin sonuç veya kazanç garantisi değildir. Yalnızca yeterli veri ve doğrulanmış resmî oranı bulunan maçlar gösterilir.</p></section>
+<section id="predictionsBolumu" class="hidden"><h2>🎯 TAHMİNLER</h2><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yalnızca yeterli model verisi ve doğrulanmış resmî oran bulunan seçimler listelenir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="corners">Korner tahminleri</option><option value="cards">Kart tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">En fazla 100 maç gösterilir. Model yüzdeleri garanti değildir. Korner ve kartlarda yeterli tarihsel model verisi bulunmadığından yalnızca doğrulanmış resmî oranlardan hesaplanan marjsız piyasa olasılığı gösterilir.</p></section>
 
 
 
@@ -1602,7 +1602,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V669";
+const APP_VERSION = "V670";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4224,7 +4224,39 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
 }
 
 /* V665 · Her maç için en yüksek olasılıklı tek ve oranı doğrulanmış seçim */
-async function tahminlerRender(){
+async function predictionMarketPick(m,aliases){
+ if(!m||!Array.isArray(m.o))return null;
+ const keys=aliases.map(iddaaNorm);
+ for(const o of m.o){
+  const labels=[o.n,o.name,o.no].filter(v=>v!==undefined&&v!==null).map(iddaaNorm);
+  if(labels.some(k=>keys.includes(k))){const odd=iddaaOdds(o);if(odd)return {odd,name:String(o.n||o.name||o.no||"Seçim")};}
+ }
+ return null;
+}
+function predictionLineMarket(event,type,subtype,line){
+ return iddaaMarkets(event).find(m=>String(m.t)===String(type)&&String(m.st)===String(subtype)&&String(m.sov??"").replace(",",".")===String(line));
+}
+function predictionOverProbability(home,away,line){
+ let below=0;
+ for(let h=0;h<line;h++)for(let a=0;a<line-h;a++)below+=poisson(h,home)*poisson(a,away);
+ return Math.max(0,Math.min(1,1-below));
+}
+function predictionDoubleChanceMarket(event,pick){
+ const aliases=pick==="1X"?["1X","1-X","1 / X","1 veya X","Ev sahibi veya beraberlik"]:pick==="X2"?["X2","X-2","X / 2","X veya 2","Beraberlik veya deplasman"]:["12","1-2","1 / 2","1 veya 2"];
+ for(const m of iddaaMarkets(event)){
+  const found=predictionMarketPick(m,aliases);
+  if(found)return {market:m,...found};
+ }
+ return null;
+}
+function predictionMarketImplied(m){
+ if(!m||!Array.isArray(m.o))return null;
+ const valid=m.o.map(o=>({o,odd:iddaaOdds(o)})).filter(x=>x.odd);
+ const sum=valid.reduce((n,x)=>n+1/x.odd,0);
+ if(valid.length<2||!Number.isFinite(sum)||sum<=0)return null;
+ return valid.map(x=>({name:String(x.o.n||x.o.name||x.o.no||"Seçim"),odd:x.odd,prob:(1/x.odd)/sum})).sort((a,b)=>b.prob-a.prob)[0];
+}
+function tahminlerRender(){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
  if(dateInput&&!dateInput.value)dateInput.value=today();
@@ -4233,20 +4265,69 @@ async function tahminlerRender(){
  if(!footballIndexesReady){status.textContent="Geçmiş maç verileri ve model indeksleri hazırlanıyor...";list.innerHTML="<div class='small'>Geçmiş veriler hazır olduğunda tahminler otomatik hesaplanacak.</div>";return}
  if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
- const rows=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0;
+ const rows=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
  for(let i=0;i<fixtures.length;i++){
   if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
   if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
-  const opts=[{type:"result",pick:"1",label:"1",market:"result",prob:Number(t.one)},{type:"result",pick:"X",label:"X",market:"result",prob:Number(t.draw)},{type:"result",pick:"2",label:"2",market:"result",prob:Number(t.two)},{type:"btts",pick:"KG Var",label:"KG VAR",market:"btts",prob:Number(t.btts)},{type:"over25",pick:"2,5 Üst",label:"2,5 ÜST",market:"over25",prob:Number(t.over25)},{type:"over35",pick:"3,5 Üst",label:"3,5 ÜST",market:"over35",prob:Number(t.over35)},{type:"six",pick:"6+ Gol",label:"+6 GOL",market:"six",prob:Number(t.six)}];
-  const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);let best=null,fixtureHasOdds=false;
-  for(const o of candidates){if(!Number.isFinite(o.prob)||o.prob<=0||o.prob>1)continue;const p=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(p.missing||!Number.isFinite(Number(p.odd))||Number(p.odd)<=1)continue;fixtureHasOdds=true;if(!best||o.prob>best.prob)best={...o,odd:Number(p.odd)}}
-  if(fixtureHasOdds)oddsMatched++;if(best)rows.push({m,best});if(i%15===14){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
+  const event=iddaaFindEventForFixture(m);if(!event)continue;
+  const opts=[];
+  const add=(market,pick,label,prob,odd,source="Model")=>{
+   if(!market||!Number.isFinite(prob)||prob<=0||prob>1||!odd||!Number.isFinite(Number(odd))||Number(odd)<=1)return;
+   opts.push({market,pick,label,prob,odd:Number(odd),source});
+  };
+  const resultMarket=iddaaMarket(event,1,1);
+  for(const x of [{pick:"1",label:"1 · Ev sahibi",prob:Number(t.one),aliases:["1","Ev sahibi","Home"]},{pick:"X",label:"X · Beraberlik",prob:Number(t.draw),aliases:["X","0","Beraberlik","Beraber","Draw"]},{pick:"2",label:"2 · Deplasman",prob:Number(t.two),aliases:["2","Deplasman","Away"]}]){
+   const o=predictionMarketPick(resultMarket,x.aliases);if(o)add("result",x.pick,x.label,x.prob,o.odd);
+  }
+  const dc=[{pick:"1X",label:"Çifte şans 1X",prob:Number(t.one)+Number(t.draw)},{pick:"X2",label:"Çifte şans X2",prob:Number(t.draw)+Number(t.two)},{pick:"12",label:"Çifte şans 12",prob:Number(t.one)+Number(t.two)}];
+  for(const x of dc){const o=predictionDoubleChanceMarket(event,x.pick);if(o)add("doubleChance",x.pick,x.label,x.prob,o.odd)}
+  const fullGoals=[{type:"under15",line:"1.5",pick:"Alt",label:"1,5 Alt",prob:1-predictionOverProbability(t.expectedHome,t.expectedAway,2)},{type:"over45",line:"4.5",pick:"Üst",label:"4,5 Üst",prob:predictionOverProbability(t.expectedHome,t.expectedAway,5)}];
+  for(const x of fullGoals){const mk=predictionLineMarket(event,2,101,x.line),o=predictionMarketPick(mk,x.pick==="Alt"?["Alt","Under","Alt 1,5","Under 1.5"]:["Üst","Over","Üst 4,5","Over 4.5"]);if(o)add(x.type,x.pick,x.label,x.prob,o.odd)}
+  for(const x of [{type:"btts",pick:"KG Var",label:"KG Var",prob:Number(t.btts),market:iddaaMarket(event,2,89),aliases:["Var","Evet","Yes","Karşılıklı Gol Var"]},{type:"over25",pick:"2,5 Üst",label:"2,5 Üst",prob:Number(t.over25),market:predictionLineMarket(event,2,101,"2.5"),aliases:["Üst","Over","Üst 2,5","Üst 2.5","Over 2.5"]},{type:"over35",pick:"3,5 Üst",label:"3,5 Üst",prob:Number(t.over35),market:predictionLineMarket(event,2,101,"3.5"),aliases:["Üst","Over","Üst 3,5","Üst 3.5","Over 3.5"]},{type:"six",pick:"6+ Gol",label:"+6 Gol",prob:Number(t.six),market:iddaaMarket(event,2,4),aliases:["6+","6 +","6+ Gol","6 ve üzeri","6 veya daha fazla"]}]){
+   const o=predictionMarketPick(x.market,x.aliases);if(o)add(x.type,x.pick,x.label,x.prob,o.odd);
+  }
+  // Takım golü: yalnızca kaynak marketinin ev/deplasman takım golü olduğunu açıkça belirttiği seçenekler.
+  const teamMarkets=iddaaMarkets(event).filter(m=>{const n=iddaaNorm(iddaaMarketRawName(m)+" "+iddaaMarketTitle(m));return /ev sahibi takim|home team|deplasman takim|away team|team total|takim toplam gol/.test(n)});
+  for(const mk of teamMarkets){
+   const n=iddaaNorm(iddaaMarketRawName(mk)+" "+iddaaMarketTitle(mk)),isHome=/ev sahibi|home team/.test(n),lambda=isHome?Number(t.expectedHome):Number(t.expectedAway);
+   const o=predictionMarketPick(mk,["0.5 Üst","0,5 Üst","Üst 0.5","Over 0.5","1+ Gol","1 veya daha fazla","Evet"]);
+   if(o)add("teamGoals",(isHome?"Ev sahibi":"Deplasman")+" 0.5 Üst",(isHome?"Ev sahibi":"Deplasman")+" 0,5 gol üstü",1-Math.exp(-lambda),o.odd);
+  }
+  // İlk yarı: yalnızca açıkça tanımlı ilk yarı sonucu / toplam gol marketleri.
+  const firstHalf=halfGoalLambdas(m.home,m.away,m,"first");
+  if(firstHalf){
+   const hm=iddaaMarket(event,2,88),hr=poissonResult(firstHalf.home,firstHalf.away);
+   for(const x of [{pick:"1",label:"İY 1",prob:hr.one,aliases:["1","Ev sahibi","Home"]},{pick:"X",label:"İY X",prob:hr.draw,aliases:["X","0","Beraberlik","Draw"]},{pick:"2",label:"İY 2",prob:hr.two,aliases:["2","Deplasman","Away"]}]){const o=predictionMarketPick(hm,x.aliases);if(o)add("firstHalf",x.pick,x.label,x.prob,o.odd)}
+   for(const line of ["0.5","1.5","2.5"]){const mk=predictionLineMarket(event,2,60,line),threshold=Number(line),prob=predictionOverProbability(firstHalf.home,firstHalf.away,Math.floor(threshold)+1),o=predictionMarketPick(mk,["Üst","Over","Üst "+line.replace(".",","),"Over "+line]);if(o)add("firstHalf","İY "+line+" Üst","İY "+line.replace(".",",")+" Üst",prob,o.odd)}
+  }
+  // İkinci yarı marketleri yalnızca kaynak adı dönemi açıkça belirtiyorsa eşleştirilir.
+  const secondHalf=halfGoalLambdas(m.home,m.away,m,"second");
+  if(secondHalf){
+   const secondMarkets=iddaaMarkets(event).filter(m=>/ikinci yari|2nd half|second half/.test(iddaaNorm(iddaaMarketRawName(m)+" "+iddaaMarketTitle(m)))&&/gol|goal|alt ust|over under/.test(iddaaNorm(iddaaMarketRawName(m)+" "+iddaaMarketTitle(m))));
+   for(const mk of secondMarkets){
+    const line=String(mk.sov??"").replace(",",".");if(!["0.5","1.5","2.5"].includes(line))continue;
+    const o=predictionMarketPick(mk,["Üst","Over","Üst "+line.replace(".",","),"Over "+line]);if(!o)continue;
+    const prob=predictionOverProbability(secondHalf.home,secondHalf.away,Math.floor(Number(line))+1);
+    add("secondHalf","2Y "+line+" Üst","2Y "+line.replace(".",",")+" Üst",prob,o.odd);
+   }
+  }
+  // Korner / kart için model tahmini uydurulmaz: yalnızca iki veya daha fazla doğrulanmış resmî sonuçtan marjsız piyasa olasılığı alınır.
+  for(const category of ["corners","cards"]){
+   for(const mk of iddaaMarkets(event).filter(x=>iddaaMarketCategory(x)===category)){
+    const best=predictionMarketImplied(mk);if(best)add(category,best.name,iddaaMarketTitle(mk)+" · "+best.name,best.prob,best.odd,"Resmî piyasa");
+   }
+  }
+  const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);
+  const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
+  if(opts.length)oddsMatched++;
+  if(best){if(best.source==="Resmî piyasa")marketOnly++;rows.push({m,best})}
+  if(i%12===11){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
  }
- if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;const shown=rows.slice(0,100);
- const marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
- status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing;
- list.innerHTML=shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli veriyle eşleşen, doğrulanmış oranı bulunan maç yok. Başka bir tarih veya tahmin türü seçebilirsin.</div>";
+ if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
+ const shown=rows.slice(0,100),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
+ status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
+ list.innerHTML=shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok. Kaynakta market bulunmuyorsa tahmin gösterilmez.</div>";
 }
 const SECTION_GUIDES={
  futbol:{title:"ⓘ Futbol · Olasılık ve analiz terimleri",html:"<p><b>Piyasa olasılığı:</b> Açık bahis oranlarından hesaplanan, marjı çıkarılmış yaklaşık ihtimaldir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takımların geçmiş performansları ve mevcut verilerle modelin hesapladığı tahmindir; bahis oranı değildir.</p><p><b>Marj:</b> Bahis şirketinin oranlara yansıyan payıdır. Marj çıkarılınca piyasa yüzdeleri yaklaşık %100'e normalize edilir.</p><p><b>Örneklem:</b> Analizde kullanılan geçmiş maç sayısıdır. Az örneklem daha fazla belirsizlik demektir.</p><p><b>Güven / veri kalitesi:</b> Verinin miktarı ve tutarlılığına dair göstergedir; tutma garantisi değildir.</p>"},

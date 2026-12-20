@@ -1602,7 +1602,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V670";
+const APP_VERSION = "V671";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4256,7 +4256,7 @@ function predictionMarketImplied(m){
  if(valid.length<2||!Number.isFinite(sum)||sum<=0)return null;
  return valid.map(x=>({name:String(x.o.n||x.o.name||x.o.no||"Seçim"),odd:x.odd,prob:(1/x.odd)/sum})).sort((a,b)=>b.prob-a.prob)[0];
 }
-function tahminlerRender(){
+async function tahminlerRender(){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
  if(dateInput&&!dateInput.value)dateInput.value=today();

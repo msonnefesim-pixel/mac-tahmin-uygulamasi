@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V654";
+const APP_VERSION = "V655";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -7772,7 +7772,7 @@ let finishedMatchesPendingDate="";
 async function finishedMatchesLoadDate(){const input=$("finishedMatchesDate"),status=$("finishedMatchesStatus");if(!input)return;if(!input.value)input.value=today();const date=input.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;if(finishedMatchesExternalBusy){finishedMatchesPendingDate=date;return;}finishedMatchesExternalBusy=true;if(status)status.textContent=dateText(date)+" sonuçları ESPN, SportScore ve SofaScore kaynaklarından kontrol ediliyor...";try{const rows=await dailyScoreFetchExternalResults(date);const saved=finishedMatchesSaveExternal(rows);finishedMatchesHistoryRef=null;finishedMatchesBuild();finishedMatchesRender(true);const count=saved.filter(x=>String(x.date).slice(0,10)===date).length;if(status)status.textContent=dateText(date)+" · Bu cihazda saklanan dış kaynak sonuçları: "+count+" · Bu kontrolde alınan: "+rows.length+(rows._incomplete?" · Bazı kaynaklar eksik yanıt verdi; tekrar denenebilir.":" · Kaynak kontrolü tamamlandı.");}catch(error){console.warn("Tarihli biten maç sonuçları alınamadı:",error);if(status)status.textContent="Dış kaynaklara ulaşılamadı. Cihazda kayıtlı ve ana arşivdeki sonuçlar gösteriliyor.";}finally{finishedMatchesExternalBusy=false;const pending=finishedMatchesPendingDate;finishedMatchesPendingDate="";if(pending&&pending!==date){input.value=pending;setTimeout(()=>finishedMatchesLoadDate(),0);}}}
 function finishedMatchesBuild(){
  if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesCatalog.length)return;
- const catalog=new Map(),rows=[],rowsByDate=new Map();
+ const catalog=new Map(),rows=[],seenFixtures=new Map();
  for(const m of [...(HISTORY||[]),...finishedMatchesReadExternal()]){
   if(!m||isIsraeliLeagueMatch(m))continue;
   const hs=m.ft_home,as=m.ft_away;
@@ -7786,10 +7786,12 @@ function finishedMatchesBuild(){
   const key=country.name+"|"+league+"|"+leagueId;
   const htHome=m.ht_home,htAway=m.ht_away,halfValid=htHome!==null&&htHome!==undefined&&String(htHome).trim()!==""&&htAway!==null&&htAway!==undefined&&String(htAway).trim()!==""&&Number.isInteger(Number(htHome))&&Number.isInteger(Number(htAway))&&Number(htHome)>=0&&Number(htAway)>=0&&homeScore>=Number(htHome)&&awayScore>=Number(htAway);
   const row={date,time:String(m.time||""),home:String(m.home||"Ev sahibi"),away:String(m.away||"Deplasman"),homeScore,awayScore,halfScore:halfValid?Number(htHome)+"-"+Number(htAway):"",country:country.name,flag:country.flag,league,leagueId,key};
-  const dayRows=rowsByDate.get(date)||[];
-  const same=finishedMatchesFindSameFixture({date,home:row.home,away:row.away},dayRows);
-  if(same){if(!same.halfScore&&row.halfScore)same.halfScore=row.halfScore;continue;}
-  rows.push(row);dayRows.push(row);rowsByDate.set(date,dayRows);
+  // Büyük HISTORY arşivinde aynı günün tüm maçlarını bulanık karşılaştırmak O(n²) maliyet oluşturup telefonu kilitliyordu.
+  // Ana arşivde sabit zamanlı anahtarla tek geçişte yinelenenleri ayıkla.
+  const fixtureKey=date+"|"+fixtureTeamNorm(row.home)+"|"+fixtureTeamNorm(row.away);
+  const existing=seenFixtures.get(fixtureKey);
+  if(existing){if(!existing.halfScore&&row.halfScore)existing.halfScore=row.halfScore;continue;}
+  rows.push(row);seenFixtures.set(fixtureKey,row);
   if(!catalog.has(key))catalog.set(key,{key,country:country.name,flag:country.flag,league,leagueId});
  }
  rows.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));

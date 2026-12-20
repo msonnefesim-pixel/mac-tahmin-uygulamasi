@@ -1292,10 +1292,8 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
      <button type="button" class="prediction-chip" data-filter="btts" onclick="tahminFiltresiSec('btts')">KG Var</button>
      <button type="button" class="prediction-chip" data-filter="first" onclick="tahminFiltresiSec('first')">İlk Yarı KG</button>
      <button type="button" class="prediction-chip" data-filter="second" onclick="tahminFiltresiSec('second')">İkinci Yarı KG</button>
-     <button type="button" class="prediction-chip" data-filter="cards" onclick="tahminFiltresiSec('cards')">🟨 Kart</button>
-     <button type="button" class="prediction-chip" data-filter="corners" onclick="tahminFiltresiSec('corners')">⚽ Korner</button>
     </div>
-    <select id="filtre" class="hidden" aria-hidden="true" tabindex="-1"><option value="all">Bütün maçlar</option><option value="strong">Öne çıkanlar</option><option value="one">1 - Ev sahibi</option><option value="draw">X - Beraberlik</option><option value="two">2 - Deplasman</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="firstOver15">İlk Yarı 1,5 Üst</option><option value="six">6+ Gol</option><option value="btts">KG Var</option><option value="first">İlk Yarı KG</option><option value="second">İkinci Yarı KG</option><option value="cards">Kart</option><option value="corners">Korner</option></select>
+    <select id="filtre" class="hidden" aria-hidden="true" tabindex="-1"><option value="all">Bütün maçlar</option><option value="strong">Öne çıkanlar</option><option value="one">1 - Ev sahibi</option><option value="draw">X - Beraberlik</option><option value="two">2 - Deplasman</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="firstOver15">İlk Yarı 1,5 Üst</option><option value="six">6+ Gol</option><option value="btts">KG Var</option><option value="first">İlk Yarı KG</option><option value="second">İkinci Yarı KG</option></select>
     <p class="filter-note">Seçtiğin filtreye uyan maçlar listelenir. Tahmin yüzdeleri garanti değildir.</p>
    </div>
   </details>
@@ -1602,7 +1600,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V671";
+const APP_VERSION = "V672";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2981,17 +2979,12 @@ function matchCard(m,t,past=false,rank=0,adjusted=null){
   <div class="pro-teams"><div class="pro-team pro-home"><span class="pro-team-name">${m.home}</span>${past?"":recentTeamPanel(m.home,m.league_id,m.date)}<span class="pro-team-side">EV SAHİBİ</span></div><div class="pro-vs">VS</div><div class="pro-team pro-away"><span class="pro-team-name">${m.away}</span>${past?"":recentTeamPanel(m.away,m.league_id,m.date)}<span class="pro-team-side">DEPLASMAN</span></div></div>
  <div class="pro-match-foot"><span class="pro-kickoff">🕒 ${m.time||"Saat açıklanmadı"}</span>${past?"":'<button type="button" class="match-possibility-button" onclick="footballOpenPossibilities(this)" data-match-home="'+encodeURIComponent(m.home||"")+'" data-match-away="'+encodeURIComponent(m.away||"")+'" data-match-date="'+(m.date||"")+'" data-match-time="'+(m.time||"")+'">☷ TÜM İHTİMALLER</button>'}${past?`<span class="pro-result">SONUÇ ${m.ft_home}-${m.ft_away}</span>`:""}</div>
  
- ${past?"":`<div class="pro-prediction"><div class="pro-prediction-title">⭐ ${mainTitle}</div><div class="pro-prediction-value"><span class="pro-main-pick">${mainLabel}</span>${useModelFallback&&footballModelFavorite(finalPrediction)?`<span class="pro-favorite-pick">⭐ YAPAYCİN TAHMİN<strong>${liveEsc(footballModelFavorite(finalPrediction).label)} (%${(footballModelFavorite(finalPrediction).prob*100).toFixed(1)})</strong></span>`:""}</div>${mainPercent?`<div class="pro-prediction-percent">${mainPercent} olasılık</div>`:"<div class='pro-prediction-percent'>Belirgin favori yok</div>"}${useModelFallback?"<small>Doğrulanmış açık piyasa seçeneği bulunamadı. Bu seçim, modelin hesapladığı geçerli olasılıklar içinden en yüksek olanıdır; güçlü seçim eşiğinin altında kalabilir ve Piyasa oranı değildir.</small>":!main?"<small>Piyasa seçeneği doğrulanamadı ve modelde kullanılabilir tahmin verisi yok.</small>":""}</div>${matchQuickMarkets(finalPrediction)}${matchIddaaSpecialMarkets(m)}
+ ${past?"":`<div class="pro-prediction"><div class="pro-prediction-title">⭐ ${mainTitle}</div><div class="pro-prediction-value"><span class="pro-main-pick">${mainLabel}</span>${useModelFallback&&footballModelFavorite(finalPrediction)?`<span class="pro-favorite-pick">⭐ YAPAYCİN TAHMİN<strong>${liveEsc(footballModelFavorite(finalPrediction).label)} (%${(footballModelFavorite(finalPrediction).prob*100).toFixed(1)})</strong></span>`:""}</div>${mainPercent?`<div class="pro-prediction-percent">${mainPercent} olasılık</div>`:"<div class='pro-prediction-percent'>Belirgin favori yok</div>"}${useModelFallback?"<small>Doğrulanmış açık piyasa seçeneği bulunamadı. Bu seçim, modelin hesapladığı geçerli olasılıklar içinden en yüksek olanıdır; güçlü seçim eşiğinin altında kalabilir ve Piyasa oranı değildir.</small>":!main?"<small>Piyasa seçeneği doğrulanamadı ve modelde kullanılabilir tahmin verisi yok.</small>":""}</div>${matchQuickMarkets(finalPrediction)}
  <details class="all-predictions"><summary>📊 TÜM TAHMİNLERİ VE OLASILIKLARI GÖSTER</summary>${predictionVisual(finalPrediction,m)}</details>${matchInsight(m,finalPrediction)}`}
  </article>`;
 }
 function filterMatch(t,f,fixture){
  if(f==="all")return true;
- if(f==="cards"||f==="corners"){
-  if(!fixture||!IDDAA_EVENTS.length)return false;
-  const event=iddaaFindEventForFixture(fixture);
-  return !!event&&iddaaReadableMarkets(event).some(m=>iddaaMarketCategory(m)===f);
- }
  if(!t)return false;
  const picks=footballPickCandidates(t),has=k=>picks.some(x=>x.key===k);
  if(f==="strong")return picks.length>0;
@@ -4311,14 +4304,7 @@ async function tahminlerRender(){
     const prob=predictionOverProbability(secondHalf.home,secondHalf.away,Math.floor(Number(line))+1);
     add("secondHalf","2Y "+line+" Üst","2Y "+line.replace(".",",")+" Üst",prob,o.odd);
    }
-  }
-  // Korner / kart için model tahmini uydurulmaz: yalnızca iki veya daha fazla doğrulanmış resmî sonuçtan marjsız piyasa olasılığı alınır.
-  for(const category of ["corners","cards"]){
-   for(const mk of iddaaMarkets(event).filter(x=>iddaaMarketCategory(x)===category)){
-    const best=predictionMarketImplied(mk);if(best)add(category,best.name,iddaaMarketTitle(mk)+" · "+best.name,best.prob,best.odd,"Resmî piyasa");
-   }
-  }
-  const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);
+  }  const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);
   const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
   if(opts.length)oddsMatched++;
   if(best){if(best.source==="Resmî piyasa")marketOnly++;rows.push({m,best})}

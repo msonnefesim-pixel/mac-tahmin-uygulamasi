@@ -1600,7 +1600,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V674";
+const APP_VERSION = "V675";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3720,7 +3720,8 @@ function scheduleBackgroundPreload(){
   async()=>{if(iddaaYuklendi)scoreCenterRender()},
   async()=>{ligRadarRender()},
   async()=>{istatistikDedektifiRender()},
-  async()=>{tahminlerRender()}
+  async()=>{tahminlerRender()},
+  async()=>{const saved=halfBothArchive();if(!saved||saved.exclusiveVersion!==15||saved.start!==today()||saved.iddaaUpdatedAt!==iddaaSourceUpdatedAt)await halfBothBuild(false,true)}
  ];
  backgroundPreloadIndex=0;
  backgroundPreloadNext();
@@ -7452,19 +7453,19 @@ function halfBothRender(){
   history.innerHTML=out;
  }
 }
-async function halfBothBuild(force){
+async function halfBothBuild(force,background=false){
  if(halfBothBuilding){if(force){halfBothForcePending=true;const status=$("halfBothStatus");if(status)status.textContent="Mevcut tarama bitince yenileme başlayacak...";}return;}
  const start=today(),end=dateAdd(start,7),saved=halfBothArchive();
  if(!FIXTURES.length){$("halfBothStatus").textContent="Futbol verileri yükleniyor; maçlar hazır olduğunda kuponlar oluşturulacak.";return}
  halfBothBuilding=true;const buildSeq=++halfBothBuildSeq;$("halfBothStatus").textContent="Türkiye Piyasa verileri ve ilk/ikinci yarı marketleri kontrol ediliyor...";
  try{
   if(iddaaLoading){
-   let wait=0;while(iddaaLoading&&wait<300&&buildSeq===halfBothBuildSeq&&activeTabName==="halfBoth"){await new Promise(resolve=>setTimeout(resolve,100));wait++}
+   let wait=0;while(iddaaLoading&&wait<300&&buildSeq===halfBothBuildSeq&&(background||activeTabName==="halfBoth")){await new Promise(resolve=>setTimeout(resolve,100));wait++}
   }
-  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
+  if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;
   // İddaa verisi daha önce yüklendiyse tekrar indirme; mevcut indeksleri kullan.
   if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat();
-  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
+  if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;
   if(!iddaaYuklendi||!IDDAA_EVENTS.length){
    $("halfBothStatus").textContent="Türkiye Piyasa verileri okunamadı. Bülten verisi gelmeden kupon oluşturulmadı; biraz sonra yeniden deneyebilirsin.";
    halfBothRender();return;
@@ -7477,10 +7478,10 @@ async function halfBothBuild(force){
   const pools={yes_yes:[],no_yes:[],yes_no:[]},seenFixtures=new Set();
   let scanned=0,bulletinMatches=0,qualifiedSelections=0,jointDataMatches=0,bothMarketsMatches=0,yesYesOddsMatches=0,yesYesThresholdMatches=0;
   for(let i=0;i<fixtures.length;i++){
-   if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
+   if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;
    const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
    scanned++;
-   if(seenFixtures.has(key)){if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;}continue}
+   if(seenFixtures.has(key)){if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;}continue}
    seenFixtures.add(key);
    let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
    if(t&&Number.isFinite(t.first)&&Number.isFinite(t.second)){
@@ -7529,16 +7530,16 @@ async function halfBothBuild(force){
      }
     }
    }
-   if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;}
+   if(i%3===2){const status=$("halfBothStatus");if(status)status.textContent="Evet/Evet analizi sürüyor: "+(i+1)+" / "+fixtures.length+" maç";await footballYield();if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;}
   }
-  if(buildSeq!==halfBothBuildSeq||activeTabName!=="halfBoth")return;
+  if(buildSeq!==halfBothBuildSeq||!(background||activeTabName==="halfBoth"))return;
   Object.keys(pools).forEach(k=>pools[k].sort((a,b)=>b.prob-a.prob));
   const chosen={};for(const k of Object.keys(pools))chosen[k]=pools[k].slice(0,5);
   const archive={exclusiveVersion:15,start,end,scanned,bulletinMatches,jointDataMatches,bothMarketsMatches,yesYesOddsMatches,yesYesThresholdMatches,qualifiedSelections,iddaaFiltered:true,iddaaUpdatedAt:iddaaSourceUpdatedAt,generatedAt:new Date().toISOString(),pools:chosen};
   halfBothSave(archive);halfBothRender();
   $("halfBothStatus").textContent="Hazır · "+start+" – "+end+" · "+scanned+" maç tarandı · "+bulletinMatches+" bülten eşleşmesi · "+jointDataMatches+" geçmiş veri · "+bothMarketsMatches+" iki market · "+yesYesOddsMatches+" Evet/Evet oranı · "+yesYesThresholdMatches+" eşiği geçen Evet/Evet · "+qualifiedSelections+" toplam seçim.";
  }catch(e){$("halfBothStatus").textContent="Kupon oluşturma hatası: "+e.message}
- finally{halfBothBuilding=false;if(halfBothForcePending){halfBothForcePending=false;if(activeTabName==="halfBoth"){const status=$("halfBothStatus");if(status)status.textContent="Yenileme başlatılıyor...";setTimeout(()=>halfBothBuild(true),0)}}}
+ finally{halfBothBuilding=false;if(halfBothForcePending){halfBothForcePending=false;if((background||activeTabName==="halfBoth")){const status=$("halfBothStatus");if(status)status.textContent="Yenileme başlatılıyor...";setTimeout(()=>halfBothBuild(true),0)}}}
 }
 function kuponlariGoster(){
  if(!$("couponCards"))return;const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{};let total=0,done=0,hits=0,html="";$("couponDate").textContent=date+" · 5 maçlık ve 3 maçlık kuponlar ayrı hazırlanır; eksik kupon tamamlanmaz.";

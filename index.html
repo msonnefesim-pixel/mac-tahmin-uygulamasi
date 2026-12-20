@@ -4241,8 +4241,8 @@ async function tahminlerRender(){
   if(!t)continue;if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
   const opts=[{type:"result",pick:"1",label:"1",market:"result",prob:Number(t.one)},{type:"result",pick:"X",label:"X",market:"result",prob:Number(t.draw)},{type:"result",pick:"2",label:"2",market:"result",prob:Number(t.two)},{type:"btts",pick:"KG Var",label:"KG VAR",market:"btts",prob:Number(t.btts)},{type:"over25",pick:"2,5 Üst",label:"2,5 ÜST",market:"over25",prob:Number(t.over25)},{type:"over35",pick:"3,5 Üst",label:"3,5 ÜST",market:"over35",prob:Number(t.over35)},{type:"six",pick:"6+ Gol",label:"+6 GOL",market:"six",prob:Number(t.six)}];
   const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);let best=null,fixtureHasOdds=false;
-  for(const o of candidates){if(!Number.isFinite(o.prob)||o.prob<=0||o.prob>1)continue;const p=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(p.missing||!Number.isFinite(Number(p.odd))||Number(p.odd)<=1)continue;if(!best||o.prob>best.prob)best={...o,odd:Number(p.odd)}}
-  if(best)rows.push({m,best});if(i%15===14){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
+  for(const o of candidates){if(!Number.isFinite(o.prob)||o.prob<=0||o.prob>1)continue;const p=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(p.missing||!Number.isFinite(Number(p.odd))||Number(p.odd)<=1)continue;fixtureHasOdds=true;if(!best||o.prob>best.prob)best={...o,odd:Number(p.odd)}}
+  if(fixtureHasOdds)oddsMatched++;if(best)rows.push({m,best});if(i%15===14){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
  }
  if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;const shown=rows.slice(0,100);
  const marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";

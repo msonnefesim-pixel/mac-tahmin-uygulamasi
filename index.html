@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V656";
+const APP_VERSION = "V657";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -7731,7 +7731,7 @@ document.addEventListener("keydown",function(event){if(event.key==="Escape")foot
 
 
 /* V646 · Gelişmiş Analizler: doğrulanmış tamamlanmış maç arşivi */
-let finishedMatchesCatalog=[],finishedMatchesRows=[],finishedMatchesHistoryRef=null,finishedMatchesShown=50,finishedMatchesExternalBusy=false;
+let finishedMatchesCatalog=[],finishedMatchesRows=[],finishedMatchesHistoryRef=null,finishedMatchesHistoryLength=-1,finishedMatchesExternalLength=-1,finishedMatchesShown=50,finishedMatchesExternalBusy=false;
 const FINISHED_MATCHES_EXTERNAL_KEY="yapaycinFinishedMatchesExternal_v1";
 function finishedMatchesReadExternal(){try{const rows=JSON.parse(localStorage.getItem(FINISHED_MATCHES_EXTERNAL_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return []}}
 // V653: Farklı veri kaynaklarının takım adlarını Dedektif'teki aynı eşleştirme motoruyla tanı.
@@ -7774,7 +7774,7 @@ async function finishedMatchesLoadDate(){
  if(!input)return;
  if(!input.value)input.value=today();
  const date=input.value;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
  // Önce cihazdaki arşivi göster; uzak kaynakların yanıtı ekranı bloke etmesin.
  finishedMatchesBuild();
  finishedMatchesRender(true);
@@ -7821,9 +7821,10 @@ async function finishedMatchesLoadDate(){
  }
 }
 function finishedMatchesBuild(){
- if(finishedMatchesHistoryRef===HISTORY)return;
+ const historyRows=Array.isArray(HISTORY)?HISTORY:[],externalRows=finishedMatchesReadExternal();
+ if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesHistoryLength===historyRows.length&&finishedMatchesExternalLength===externalRows.length)return;
  const catalog=new Map(),rows=[],seenFixtures=new Map();
- for(const m of [...(HISTORY||[]),...finishedMatchesReadExternal()]){
+ for(const m of [...historyRows,...externalRows]){
   if(!m||isIsraeliLeagueMatch(m))continue;
   const hs=m.ft_home,as=m.ft_away;
   if(hs===null||hs===undefined||String(hs).trim()===""||as===null||as===undefined||String(as).trim()==="")continue;
@@ -7847,7 +7848,7 @@ function finishedMatchesBuild(){
  rows.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
  finishedMatchesRows=rows;
  finishedMatchesCatalog=[...catalog.values()].sort((a,b)=>(a.country==="Türkiye"?-1:b.country==="Türkiye"?1:a.country.localeCompare(b.country,"tr"))||a.league.localeCompare(b.league,"tr"));
- finishedMatchesHistoryRef=HISTORY;
+ finishedMatchesHistoryRef=HISTORY;finishedMatchesHistoryLength=historyRows.length;finishedMatchesExternalLength=externalRows.length;
  const country=$("finishedMatchesCountry");
  if(country){
   const old=country.value,countries=[...new Map(finishedMatchesCatalog.map(x=>[x.country,{name:x.country,flag:x.flag}])).values()];

@@ -4230,7 +4230,7 @@ async function tahminlerRender(){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList");if(!status||!list)return;
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil.";list.innerHTML="<div class='small'>Maç verileri yüklendiğinde tahminler hazırlanacak.</div>";return}
  if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
- const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"");return d>=today()&&/^\\d{1,2}:\\d{2}$/.test(time)&&!macBasladiMi(m)}).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"");return d>=today()&&/^\d{1,2}:\d{2}$/.test(time)&&!macBasladiMi(m)}).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const rows=[];
  for(let i=0;i<fixtures.length;i++){
   if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;

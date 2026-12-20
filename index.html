@@ -1195,7 +1195,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <button id="halfBothButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('halfBoth')"><span class="tab-icon">⚽</span><span class="tab-label">Evet/Evet</span></button>
  <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">Maç Tahmin Merkezi</span></button>
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">⚽</span><span class="tab-label">Özel Skor Merkezi</span></button>
- <button id="surpriseButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('surprise')"><span class="tab-icon">🎯</span><span class="tab-label">Sürpriz Avcısı</span></button>
+ <button id="predictionsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('predictions')"><span class="tab-icon">🎯</span><span class="tab-label">Tahminler</span></button>
  <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
  <button id="ligRadarButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('ligRadar')"><span class="tab-icon">📊</span><span class="tab-label">Lig Radar</span></button>
 </nav>
@@ -1558,21 +1558,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  </div>
 </section>
 
-<section id="surpriseBolumu" class="hidden">
- <h2>🎯 SÜRPRİZ AVCISI</h2>
- <div class="panel surprise-warning">
-  <b>⚠️ Önemli Bilgilendirme</b>
-  <p>Bu bölümdeki tahminler istatistiksel veriler ve algoritmik analizler doğrultusunda oluşturulur. Kesin sonuç veya kazanç garantisi vermez. Bahis kararları kullanıcıya aittir. Uygulama ve geliştiricisi, yürürlükteki mevzuatın izin verdiği ölçüde, tahminlere dayanılarak alınan kararlardan doğabilecek maddi kayıplardan sorumlu tutulamaz.</p>
-  <details><summary>Bilgilendirmeyi oku</summary><p>Futbol karşılaşmalarının sonucu; sakatlık, kadro tercihi, oyun içi gelişmeler ve öngörülemeyen birçok etkene bağlıdır. Gösterilen oranlar ve olasılıklar değişebilir. Yalnızca kendi değerlendirmeni yaparak ve sorumlu davranarak karar ver.</p></details>
- </div>
- <div class="panel">
-  <div class="surprise-head"><b>🔎 Haftalık Sürpriz Bülteni</b><span class="small">Pazartesi 12:00 · Perşembe 22:00 yenileme</span></div>
-  <div id="surpriseRange" class="small">Haftalık bülten hazırlanıyor...</div>
-  <div id="surpriseStatus" class="small" aria-live="polite">Veriler hazırlanıyor...</div>
- </div>
- <div id="surpriseCards"></div>
- <p class="small">Yalnızca açık ve oranı doğrulanmış marketler değerlendirilir. En fazla 10 güçlü seçim listelenir; bülten pazartesi 12:00 ve perşembe 22:00’de yenilenir.</p>
-</section>
+<section id="predictionsBolumu" class="hidden"><h2>🎯 TAHMİNLER</h2><div class="panel small">Yaklaşan fikstürdeki maçlar analiz edilir. Her maç için desteklenen marketler arasından modelin en yüksek olasılık verdiği tek tahmin gösterilir. Yalnızca doğrulanmış resmî oranı bulunan ve yeterli geçmiş veriye sahip maçlar listelenir.</div><div class="panel"><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">En fazla 100 maç gösterilir. Yüzdeler model tahminidir; kesin sonuç veya kazanç garantisi değildir. Oran bulunmayan veya veri kalitesi yetersiz maçlar gösterilmez.</p></section>
 
 
 
@@ -1616,7 +1602,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V664";
+const APP_VERSION = "V665";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1654,7 +1640,7 @@ let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), 
 let footballIndexesReady=false;
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
-let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, goalListRenderTokens={};
+let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, goalListRenderTokens={};
 let liveFootballMatches=[];
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
 let iddaaBackgroundRefreshScheduled=false;
@@ -3737,7 +3723,7 @@ function scheduleBackgroundPreload(){
  backgroundPreloadTasks=[
   async()=>{if(activeTabName==="futbol")scoreCenterRender()},
   async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
-  async()=>{if(activeTabName==="futbol")surprizAvcisiRender()},
+  async()=>{},
   async()=>{if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat()},
   async()=>{if(activeTabName==="futbol"&&!halfBothBuilding)await halfBothBuild(false)},
   async()=>{
@@ -4085,7 +4071,7 @@ function surprizArsivSkor(rec){
 function surprizArsivHtml(){
  const rows=surprizArsivOku().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.time).localeCompare(String(a.time)));
  if(!rows.length)return "<div class='panel'><b>📋 SÜRPRİZ AVCISI · SONUÇ ARŞİVİ</b><p class='small'>Seçilen sürpriz maçlar burada saklanır; maçlar tamamlandıkça ilk yarı ve ikinci yarı skorları eklenir.</p></div>";
- if(!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="surprise")surprizAvcisiRender()}).catch(()=>{});
+ if(!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions")surprizAvcisiRender()}).catch(()=>{});
  let done=0,won=0,lost=0,firstDone=0,firstWon=0,fullDone=0,fullWon=0,html="<div class='panel'><b>📋 SÜRPRİZ AVCISI · MAÇ SONUÇLARI</b><p class='small'>İlk yarı ve maç sonu tahminleri ayrı başarı takibiyle değerlendirilir.</p>";
  for(const rec of rows.slice(0,100)){
   const score=surprizArsivSkor(rec),state=!score?"BEKLİYOR":score.won===null?"SONUÇLANDI":score.won?"TUTTU":"YATTI";
@@ -4137,7 +4123,7 @@ async function surprizAvcisiRender(force=false){
  if(!couponIYMSRows){
   status.textContent="İlk yarı / maç sonucu geçmiş verileri hazırlanıyor...";
   cards.innerHTML="<div class='surprise-empty'>İY/MS verileri yükleniyor...</div>";
-  cGetIYMS().then(()=>{if(activeTabName==="surprise")surprizAvcisiRender()}).catch(()=>{});
+  cGetIYMS().then(()=>{if(activeTabName==="predictions")surprizAvcisiRender()}).catch(()=>{});
   return;
  }
  const refreshNow=new Date(),todayDay=refreshNow.getDay();
@@ -4239,6 +4225,25 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
  cards.innerHTML=currentHtml+surprizArsivHtml();
 }
 
+/* V665 · Her maç için en yüksek olasılıklı tek ve oranı doğrulanmış seçim */
+async function tahminlerRender(){
+ const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList");if(!status||!list)return;
+ if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil.";list.innerHTML="<div class='small'>Maç verileri yüklendiğinde tahminler hazırlanacak.</div>";return}
+ if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
+ const fixtures=FIXTURES.filter(m=>{const d=String(m.date||"").slice(0,10),time=String(m.time||"");return d>=today()&&/^\\d{1,2}:\\d{2}$/.test(time)&&!macBasladiMi(m)}).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const rows=[];
+ for(let i=0;i<fixtures.length;i++){
+  if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
+  const m=fixtures[i],key=[m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
+  if(!t||t.fallbackModel||t.quality==="Sınırlı"||Number(t.homeSamples)<5||Number(t.awaySamples)<5)continue;
+  const opts=[{type:"result",pick:"1",label:"1",prob:Number(t.one)},{type:"result",pick:"X",label:"X",prob:Number(t.draw)},{type:"result",pick:"2",label:"2",prob:Number(t.two)},{type:"btts",pick:"KG Var",label:"KG VAR",prob:Number(t.btts)},{type:"over25",pick:"2,5 Üst",label:"2,5 ÜST",prob:Number(t.over25)},{type:"over35",pick:"3,5 Üst",label:"3,5 ÜST",prob:Number(t.over35)},{type:"six",pick:"6+ Gol",label:"+6 GOL",prob:Number(t.six)}];let best=null;
+  for(const o of opts){if(!Number.isFinite(o.prob)||o.prob<=0||o.prob>1)continue;const p=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(p.missing||!Number.isFinite(Number(p.odd))||Number(p.odd)<=1)continue;if(!best||o.prob>best.prob)best={...o,odd:Number(p.odd)}}
+  if(best)rows.push({m,best});if(i%15===14){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
+ }
+ if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;const shown=rows.slice(0,100);
+ status.textContent=fixtures.length+" yaklaşan maç tarandı · "+shown.length+" doğrulanmış tahmin gösteriliyor"+(rows.length>100?" · İlk 100 maç":"");
+ list.innerHTML=shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Yeterli veri ve doğrulanmış oran koşullarını sağlayan maç bulunamadı. Yeni fikstür veya oran geldiğinde liste otomatik hazırlanır.</div>";
+}
 const SECTION_GUIDES={
  futbol:{title:"ⓘ Futbol · Olasılık ve analiz terimleri",html:"<p><b>Piyasa olasılığı:</b> Açık bahis oranlarından hesaplanan, marjı çıkarılmış yaklaşık ihtimaldir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takımların geçmiş performansları ve mevcut verilerle modelin hesapladığı tahmindir; bahis oranı değildir.</p><p><b>Marj:</b> Bahis şirketinin oranlara yansıyan payıdır. Marj çıkarılınca piyasa yüzdeleri yaklaşık %100'e normalize edilir.</p><p><b>Örneklem:</b> Analizde kullanılan geçmiş maç sayısıdır. Az örneklem daha fazla belirsizlik demektir.</p><p><b>Güven / veri kalitesi:</b> Verinin miktarı ve tutarlılığına dair göstergedir; tutma garantisi değildir.</p>"},
  iyms:{title:"ⓘ İY/MS · Terimler",html:"<p><b>İY:</b> İlk yarı sonucu. <b>MS:</b> Maçın 90 dakika ve uzatma dakikaları sonundaki sonucu.</p><p><b>İY/MS:</b> İlk yarı ve maç sonu sonuçlarının birlikte tahminidir. Örneğin 1/2, ev sahibi ilk yarıyı önde bitirir, deplasman maçı kazanır demektir.</p><p><b>Olasılık:</b> Geçmiş sonuç dağılımından hesaplanan tahmini yüzdedir. <b>Örneklem</b> kullanılan geçmiş maç sayısıdır.</p>"},
@@ -4250,7 +4255,7 @@ const SECTION_GUIDES={
  iddaa:{title:"ⓘ Piyasa Verileri · Terimler",html:"<p><b>Bahis oranı:</b> İlgili seçeneğe sunulan katsayıdır.</p><p><b>Ham piyasa olasılığı:</b> 1 ÷ oran × 100 formülüyle bulunan, marjı içeren yüzdedir.</p><p><b>Marj:</b> Aynı marketteki ham olasılıkların toplamının %100'ü aşan kısmıdır. <b>Marjsız piyasa olasılığı</b>, bu pay çıkarılarak normalize edilir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takım verilerinden bağımsız hesaplanan model tahminidir. Her markette mevcut olmayabilir.</p><p><b>Fark:</b> Model olasılığı ile marjsız piyasa olasılığı arasındaki yüzde puan farkıdır.</p>"},
  scoreCenter:{title:"ⓘ Özel Skor Merkezi · Terimler",html:"<p><b>Maç sonu skoru:</b> 90 dakika ve uzatma dakikaları sonunda oluşabilecek skor tahminidir.</p><p><b>İlk yarı skoru:</b> Devre arasındaki skor için ayrı hesaplamadır.</p><p><b>İY/MS skor eşleşmesi:</b> İlk yarı skoru ile maç sonu skorunun birlikte tahminidir.</p><p><b>Örneklem:</b> Modelin kullandığı geçmiş maç kayıtlarının sayısıdır. Az örneklem daha fazla belirsizlik doğurur.</p>"},
  sixPlus:{title:"ⓘ +6 Gol Analizi · Terimler",html:"<p><b>+6 gol:</b> Maçta toplam en az 6 gol olmasıdır.</p><p><b>Model olasılığı:</b> Takımların geçmiş gol üretimi ve lig ortalamalarından hesaplanan tahmindir; garanti veya doğrulanmış başarı oranı değildir.</p><p><b>Geçmiş sıklık:</b> Takımların son 10 lig maçında toplam 6 veya daha fazla gol çıkan karşılaşmalarının oranıdır.</p>"},
-  surprise:{title:"ⓘ Sürpriz Avcısı · Terimler",html:"<p><b>Sürpriz adayı:</b> Piyasa veya model verilerinde daha düşük ihtimalli görünen alternatif sonuçtur.</p><p><b>Model-piyasa farkı:</b> Model tahmini ile marjsız piyasa olasılığı arasındaki farktır; tek başına değerli bahis veya kazanç anlamına gelmez.</p><p><b>Veri kalitesi:</b> Geçmiş maç sayısı ve verinin tutarlılığına göre değerlendirilir. Veri zayıfsa sonuç daha belirsizdir.</p>"},
+  predictions:{title:"ⓘ Tahminler · Terimler",html:"<p><b>En yüksek olasılıklı seçim:</b> Oranı doğrulanan destekli marketler arasından modelin en yüksek olasılık verdiği tek seçenektir.</p><p><b>Olasılık:</b> Geçmiş takım verileriyle hesaplanan tahmindir; garanti değildir.</p><p><b>Oran:</b> Yalnızca resmî piyasa bülteninde eşleşen seçenek gösterilir.</p>"},
  betTrends:{title:"ⓘ İstatistik Dedektifi · Terimler",html:"<p><b>Son maç formu:</b> Takımın geçmiş maçlarındaki galibiyet (G), beraberlik (B) ve mağlubiyet (M) sırasıdır.</p><p><b>Maç başı gol:</b> Takımın incelenen geçmiş maçlarda attığı veya yediği gollerin maç başına ortalamasıdır.</p><p><b>2,5 üst / KG geçmişi:</b> Geçmiş maçlarda en az 3 gol çıkan veya iki takımın da gol attığı maçların oranıdır. Gelecek maç olasılığı değildir.</p><p><b>Dedektif notu:</b> Yalnızca geçmiş verilerde görülen ortak eğilimleri özetler; tahmin veya bahis önerisi değildir.</p>"}
 };
 function sectionGuideUpdate(name){
@@ -4306,7 +4311,7 @@ function golAnalizAltSekme(name){
 }
 
 function sekmeAc(name,fromBack=false){
- const ids={finishedMatches:"finishedMatchesBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",surprise:"surpriseBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
+ const ids={finishedMatches:"finishedMatchesBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",predictions:"predictionsBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -4317,7 +4322,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",surprise:"surpriseButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
+ const tabButtons={futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",predictions:"predictionsButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{
@@ -4329,7 +4334,7 @@ function sekmeAc(name,fromBack=false){
   // İY/MS sekmesi her açıldığında sonuç takibini de görünür biçimde yenile.
   if(name==="iyms"){if(!iymsYuklendi&&!iymsLoading)iymsBaslat();else iymsHistoryRender();}
   if(name==="scoreCenter")scoreCenterRender();
-  if(name==="surprise")surprizAvcisiRender();
+  if(name==="predictions")tahminlerRender();
   if(name==="ligRadar")ligRadarRender();
   if(name==="coupons"){
    kuponlariGoster();
@@ -7089,7 +7094,7 @@ async function iddaaBaslat(force=false){
   }
   if($("couponsBolumu")&&!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
   // Oran bülteni futbol listesini yeniden başlatmaz; maç kartlarının yüklenmesi kesilmez.
-  if(activeTabName==="surprise")surprizAvcisiRender();
+  if(activeTabName==="predictions")tahminlerRender();
   if(activeTabName==="scoreCenter")scoreCenterRender();
   if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
  }catch(e){

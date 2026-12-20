@@ -9,7 +9,7 @@ on:
       - ".github/workflows/mac-verileri.yml"
   workflow_dispatch:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "*/10 * * * *"
 
 permissions:
   contents: write

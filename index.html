@@ -1351,10 +1351,6 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <h2>⚽ ÖZEL SKOR MERKEZİ</h2>
  <div class="panel">
   <div class="score-center-intro">İlk yarı, maç sonu ve İY/MS skorları aynı ortak senaryodan türetilir; böylece skorların birbiriyle çelişmesi önlenir. Buradaki skorlar YaPaYCiN model tahminidir, İddaa'nın açtığı resmî skor oranı değildir.</div>
-  <div class="score-inner-tabs" role="tablist" aria-label="Skor merkezi bölümleri" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
-   <button id="scorePredictionsTab" type="button" class="secondary" aria-selected="true" onclick="scoreCenterSubTab('predictions')" style="flex:1;min-width:130px;border:1px solid #d4af37">⚽ Skor Tahminleri</button>
-   <button id="dailyResultsTab" type="button" class="secondary" aria-selected="false" onclick="scoreCenterSubTab('daily')" style="flex:1;min-width:130px;border:1px solid #777">📅 Günlük Biten Maçlar</button>
-  </div>
   <div id="scorePredictionsPanel">
   <div class="analysis-box" style="margin:10px 0">
    <b>🔎 MAÇLARI FİLTRELE</b>
@@ -1368,17 +1364,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <div id="scoreCenterMatches"></div>
   <p class="small">Gösterilen skorlar YaPaYCiN model tahminidir; İddaa'nın açtığı resmî skor bahsi veya oranı değildir. İlk yarı, maç sonu ve İY/MS aynı senaryoya dayanır. Örneklem sayısı, kullanılan geçmiş kayıtları belirtir. Yeterli ve doğrulanmış veri yoksa skor tahmini üretilmez; hiçbir sonuç garanti değildir.</p>
   </div>
-  <div id="dailyResultsPanel" class="hidden">
-   <div class="analysis-box" style="margin:10px 0;border:1px solid #8a6b00">
-    <b>📅 GÜNLÜK BİTEN MAÇLAR</b>
-    <p class="small">Yalnızca seçtiğin tarihin maçları yüklenir. Maç öncesinde kaydedilmiş skor tahminleri gerçek sonuçlarla karşılaştırılır.</p>
-    <label for="dailyScoreDate" class="small" style="display:block">Tarih seç</label>
-    <input id="dailyScoreDate" type="date" value="" onchange="dailyScoreLoad()" style="margin:5px 0 8px;width:100%">
-    <button type="button" class="secondary" onclick="dailyScoreLoad()">📊 Seçili Günün Biten Maçlarını Göster</button>
-    <div id="dailyScoreStatus" class="small" style="margin-top:8px">Bir tarih seçip butona dokun.</div>
-    <div id="dailyScoreResults"></div>
-   </div>
-  </div>
+
  </div>
 </section>
 
@@ -1552,7 +1538,6 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <div class="panel">
   <div class="bet-trends-filters" style="margin:0 0 10px">
    <button type="button" id="detectiveUpcomingTab" onclick="detectiveSetTab('upcoming')" aria-pressed="true">⚽ Yaklaşan Maçlar</button>
-   <button type="button" id="detectiveHistoryTab" class="secondary" onclick="detectiveSetTab('history')" aria-pressed="false">📚 Geçmiş Maçlar</button>
   </div>
   <div id="detectiveUpcomingView">
    <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
@@ -1569,19 +1554,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
    <div id="detectiveSummary" class="summary"></div>
    <div id="detectiveMatches"><div class="panel">Maç istatistikleri hazırlanıyor...</div></div>
   </div>
-  <div id="detectiveHistoryView" class="hidden">
-   <div class="analysis-box" style="margin:10px 0">
-    <b>📚 GEÇMİŞ MAÇ FİLTRELERİ</b>
-    <label for="detectiveHistoryLeague" style="display:block;margin:10px 0 5px;font-weight:700">🌍 Ülke / Lig</label>
-    <select id="detectiveHistoryLeague" onchange="detectiveArchiveRender()" style="width:100%;min-height:44px"><option value="">🌍 Tüm ligler</option></select>
-date filters    <input id="detectiveHistorySearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveArchiveRender()" style="width:100%;margin-top:10px">
-    <button type="button" class="secondary" onclick="detectiveArchiveClearFilters()">↻ Filtreleri temizle</button>
-   </div>
-   <button id="detectiveArchiveRefreshButton" type="button" class="secondary" onclick="detectiveArchiveRefresh()" style="width:100%;margin:8px 0" aria-live="polite">↻ Gerçek sonuçları şimdi güncelle</button>
-   <div id="detectiveHistoryStatus" class="small">Gerçek maç geçmişi yükleniyor...</div>
-   <div class="small" style="margin:3px 0 8px">Ek sonuç kaynağı: <a href="https://sportscore.com/" rel="dofollow" target="_blank" style="color:#9ecbff">Powered by SportScore</a></div>
-   <div id="detectiveHistoryMatches"><div class="panel">Geçmiş analizler hazırlanıyor...</div></div>
-  </div>
+
  </div>
 </section>
 
@@ -1643,7 +1616,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V663";
+const APP_VERSION = "V664";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2810,7 +2783,6 @@ async function scoreCenterRender(){
    let t=predictionCache.get(key);
    if(!t){t=predictFootball(m);predictionCache.set(key,t)}
    const scores=scoreMarketAlgorithm(m,t);
-   dailyScoreStore(m,scores);
    const officialScoreMarket=iddaaScoreMarketForEvent(iddaaFindEventForFixture(m));
    const officialScoreNote=officialScoreMarket?"<div class='small' style='color:#7ee081;margin:6px 10px'>🇹🇷 Türkiye resmî skor bahsi açık · "+liveEsc(iddaaMarketTitle(officialScoreMarket))+"</div>":"";
    const panels=scores
@@ -7028,8 +7000,6 @@ function istatistikDedektifiRender(){
  });
  const upcomingCards=cards.filter((card,index)=>!detectiveMatchStarted(fixtures[index]));
  area.innerHTML=upcomingCards.length?upcomingCards.join(""):"<div class='panel'>Şu anda yaklaşan maç yok. Başlayan maçlar Geçmiş Maçlar sekmesine taşındı.</div>";
- detectiveArchiveSave(fixtures,cards);
- detectiveArchiveRender();
 }
 function iddaaListele(reset=true){
  if(reset)iddaaShown=20;

@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V660";
+const APP_VERSION = "V661";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3650,7 +3650,8 @@ function listele(){
  const list=[];
  let i=0;
  // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
- const firstPaintSize=past?100:1,prepareSize=past?100:4;
+ // V661: Android telefonda ilk ekrana 100 geçmiş kartı aynı anda çizme; küçük partilerle hızlı önizleme ver.
+ const firstPaintSize=past?12:1,prepareSize=past?30:4;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){

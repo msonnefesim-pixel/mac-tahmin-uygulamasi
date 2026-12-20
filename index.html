@@ -1600,7 +1600,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V672";
+const APP_VERSION = "V673";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4217,7 +4217,7 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
 }
 
 /* V665 · Her maç için en yüksek olasılıklı tek ve oranı doğrulanmış seçim */
-async function predictionMarketPick(m,aliases){
+function predictionMarketPick(m,aliases){
  if(!m||!Array.isArray(m.o))return null;
  const keys=aliases.map(iddaaNorm);
  for(const o of m.o){

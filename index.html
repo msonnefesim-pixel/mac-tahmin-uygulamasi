@@ -1602,7 +1602,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V668";
+const APP_VERSION = "V669";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3717,39 +3717,34 @@ let backgroundPreloadStarted=false;
 let backgroundPreloadTimer=null;
 let backgroundPreloadIndex=0;
 let backgroundPreloadTasks=[];
+// V669: Ana futbol verileri hazır olduktan sonra ortak sekme verilerini düşük öncelikle ısıt.
 function scheduleBackgroundPreload(){
- if(backgroundPreloadStarted||!footballIndexesReady)return;
+ if(backgroundPreloadStarted||!footballIndexesReady||footballRefreshBusy)return;
  backgroundPreloadStarted=true;
  backgroundPreloadTasks=[
-  async()=>{if(activeTabName==="futbol")scoreCenterRender()},
-  async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
-  async()=>{},
   async()=>{if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat()},
-  async()=>{if(activeTabName==="futbol"&&!halfBothBuilding)await halfBothBuild(false)},
-  async()=>{
-   if(activeTabName!=="futbol")return;
-   kuponlariGoster();
-   const date=$("couponTarih")?.value||today(),saved=cArchive()[date]||{};
-   const count=COUPON_TYPES.reduce((n,type)=>n+((saved[type[0]]||[]).length),0);
-   if((saved.version!==6||count===0)&&!couponBuildBusy)await kuponlariYenile();
-  }
+  async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
+  async()=>{if(iddaaYuklendi)scoreCenterRender()},
+  async()=>{ligRadarRender()},
+  async()=>{istatistikDedektifiRender()},
+  async()=>{tahminlerRender()}
  ];
  backgroundPreloadIndex=0;
  backgroundPreloadNext();
 }
 function backgroundPreloadNext(){
  if(backgroundPreloadIndex>=backgroundPreloadTasks.length){backgroundPreloadStarted=false;backgroundPreloadTimer=null;return}
- if(document.visibilityState==="hidden"||activeTabName!=="futbol"){
+ if(document.visibilityState==="hidden"||!footballIndexesReady||footballRefreshBusy){
   backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1800);return;
  }
  const run=async()=>{
   const task=backgroundPreloadTasks[backgroundPreloadIndex++];
   try{await task()}catch(error){console.warn("Arka plan sekme hazırlığı:",error)}
   await footballYield();
-  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1400);
+  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1800);
  };
- if("requestIdleCallback" in window)requestIdleCallback(()=>run(),{timeout:3500});
- else backgroundPreloadTimer=setTimeout(run,1800);
+ if("requestIdleCallback" in window)requestIdleCallback(()=>run(),{timeout:8000});
+ else backgroundPreloadTimer=setTimeout(run,2500);
 }
 async function makeDateIndexAsync(rows){
  const map=new Map();
@@ -3973,7 +3968,7 @@ async function baslat(force=false){
   const metrics=$("footballLoadMetrics");if(metrics){metrics.textContent=footballPerfText();metrics.style.display="block";}
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
-  refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
+  refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error)).finally(()=>scheduleBackgroundPreload());
   scheduleRecentHistoryAutoRefresh();
   if(activeTabName==="halfBoth")halfBothBuild(false);
  }catch(e){

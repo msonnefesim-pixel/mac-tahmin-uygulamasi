@@ -3999,7 +3999,7 @@ async function baslat(force=false){
   $("durum").textContent="Ligler hazırlanıyor...";await footballYield();
   fillLeagues();if(!$("couponsBolumu").classList.contains("hidden"))kuponlariGoster();
   // V659: Geçmiş maç sekmesi ana veri yüklemesi sürerken açılmışsa, arşiv hazır olunca yeniden çiz.
-  if(activeTabName==="finishedMatches"){finishedMatchesHistoryRef=null;finishedMatchesBuild();finishedMatchesRender(true);}
+  if(activeTabName==="finishedMatches"){finishedMatchesHistoryRef=null;await finishedMatchesRender(true);}
   $("durum").innerHTML="<span class='good'>Futbol verileri yüklendi</span>";
   renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});
   if(footballLoadPerf)footballLoadPerf.totalMs=performance.now()-footballLoadPerf.startedAt;
@@ -7782,8 +7782,8 @@ async function finishedMatchesLoadDate(){
  const date=input.value;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
  // Önce cihazdaki arşivi göster; uzak kaynakların yanıtı ekranı bloke etmesin.
- finishedMatchesBuild();
- finishedMatchesRender(true);
+ await finishedMatchesBuild();
+ await finishedMatchesRender(true);
  if(finishedMatchesExternalBusy){
   finishedMatchesPendingDate=date;
   if(status)status.textContent=dateText(date)+" · Kayıtlı sonuçlar gösteriliyor; kaynak kontrolü sırada.";
@@ -7807,9 +7807,9 @@ async function finishedMatchesLoadDate(){
   const rows=await request;
   const saved=finishedMatchesSaveExternal(rows);
   finishedMatchesHistoryRef=null;
-  finishedMatchesBuild();
+  await finishedMatchesBuild();
   if(input.value===date){
-   finishedMatchesRender(true);
+   await finishedMatchesRender(true);
    const count=saved.filter(x=>String(x.date).slice(0,10)===date).length;
    if(status)status.textContent=dateText(date)+" · Cihazda saklanan dış kaynak sonuçları: "+count+" · Bu kontrolde alınan: "+rows.length+(rows._incomplete?" · Bazı kaynaklar eksik yanıt verdi; tekrar denenebilir.":" · Kaynak kontrolü tamamlandı.");
   }
@@ -7826,42 +7826,47 @@ async function finishedMatchesLoadDate(){
   }
  }
 }
-function finishedMatchesBuild(){
+let finishedMatchesBuildPromise=null;
+async function finishedMatchesBuild(){
  const historyRows=Array.isArray(HISTORY)?HISTORY:[],externalRows=finishedMatchesReadExternal();
  if(finishedMatchesHistoryRef===HISTORY&&finishedMatchesHistoryLength===historyRows.length&&finishedMatchesExternalLength===externalRows.length)return;
- const catalog=new Map(),rows=[],seenFixtures=new Map();
- for(const m of [...historyRows,...externalRows]){
-  if(!m||isIsraeliLeagueMatch(m))continue;
-  const hs=m.ft_home,as=m.ft_away;
-  if(hs===null||hs===undefined||String(hs).trim()===""||as===null||as===undefined||String(as).trim()==="")continue;
-  const homeScore=Number(hs),awayScore=Number(as);
-  if(!Number.isInteger(homeScore)||!Number.isInteger(awayScore)||homeScore<0||awayScore<0)continue;
-  const date=String(m.date||"").slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-  const country=countryInfo(m),league=finishedMatchesLeagueName(m);
-  const leagueId=String(m.league_id||"NOID:"+country.name+":"+league);
-  const key=country.name+"|"+league+"|"+leagueId;
-  const htHome=m.ht_home,htAway=m.ht_away,halfValid=htHome!==null&&htHome!==undefined&&String(htHome).trim()!==""&&htAway!==null&&htAway!==undefined&&String(htAway).trim()!==""&&Number.isInteger(Number(htHome))&&Number.isInteger(Number(htAway))&&Number(htHome)>=0&&Number(htAway)>=0&&homeScore>=Number(htHome)&&awayScore>=Number(htAway);
-  const row={date,time:String(m.time||""),home:String(m.home||"Ev sahibi"),away:String(m.away||"Deplasman"),homeScore,awayScore,halfScore:halfValid?Number(htHome)+"-"+Number(htAway):"",country:country.name,flag:country.flag,league,leagueId,key};
-  // Büyük HISTORY arşivinde aynı günün tüm maçlarını bulanık karşılaştırmak O(n²) maliyet oluşturup telefonu kilitliyordu.
-  // Ana arşivde sabit zamanlı anahtarla tek geçişte yinelenenleri ayıkla.
-  const fixtureKey=date+"|"+fixtureTeamNorm(row.home)+"|"+fixtureTeamNorm(row.away);
-  const existing=seenFixtures.get(fixtureKey);
-  if(existing){if(!existing.halfScore&&row.halfScore)existing.halfScore=row.halfScore;continue;}
-  rows.push(row);seenFixtures.set(fixtureKey,row);
-  if(!catalog.has(key))catalog.set(key,{key,country:country.name,flag:country.flag,league,leagueId});
- }
- rows.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
- finishedMatchesRows=rows;
- finishedMatchesCatalog=[...catalog.values()].sort((a,b)=>(a.country==="Türkiye"?-1:b.country==="Türkiye"?1:a.country.localeCompare(b.country,"tr"))||a.league.localeCompare(b.league,"tr"));
- finishedMatchesHistoryRef=HISTORY;finishedMatchesHistoryLength=historyRows.length;finishedMatchesExternalLength=externalRows.length;
- const country=$("finishedMatchesCountry");
- if(country){
-  const old=country.value,countries=[...new Map(finishedMatchesCatalog.map(x=>[x.country,{name:x.country,flag:x.flag}])).values()];
-  country.innerHTML='<option value="">🌍 Tüm ülkeler</option>'+countries.map(x=>'<option value="'+liveEsc(x.name)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
-  if(countries.some(x=>x.name===old))country.value=old;
- }
- finishedMatchesUpdateLeagues();
+ if(finishedMatchesBuildPromise)return finishedMatchesBuildPromise;
+ finishedMatchesBuildPromise=(async()=>{
+  const catalog=new Map(),rows=[],seenFixtures=new Map(),sourceRows=[...historyRows,...externalRows];
+  for(let i=0;i<sourceRows.length;i++){
+   const m=sourceRows[i];
+   if(!m||isIsraeliLeagueMatch(m))continue;
+   const hs=m.ft_home,as=m.ft_away;
+   if(hs===null||hs===undefined||String(hs).trim()===""||as===null||as===undefined||String(as).trim()==="")continue;
+   const homeScore=Number(hs),awayScore=Number(as);
+   if(!Number.isInteger(homeScore)||!Number.isInteger(awayScore)||homeScore<0||awayScore<0)continue;
+   const date=String(m.date||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+   const country=countryInfo(m),league=finishedMatchesLeagueName(m);
+   const leagueId=String(m.league_id||"NOID:"+country.name+":"+league);
+   const key=country.name+"|"+league+"|"+leagueId;
+   const htHome=m.ht_home,htAway=m.ht_away,halfValid=htHome!==null&&htHome!==undefined&&String(htHome).trim()!==""&&htAway!==null&&htAway!==undefined&&String(htAway).trim()!==""&&Number.isInteger(Number(htHome))&&Number.isInteger(Number(htAway))&&Number(htHome)>=0&&Number(htAway)>=0&&homeScore>=Number(htHome)&&awayScore>=Number(htAway);
+   const row={date,time:String(m.time||""),home:String(m.home||"Ev sahibi"),away:String(m.away||"Deplasman"),homeScore,awayScore,halfScore:halfValid?Number(htHome)+"-"+Number(htAway):"",country:country.name,flag:country.flag,league,leagueId,key};
+   const fixtureKey=date+"|"+fixtureTeamNorm(row.home)+"|"+fixtureTeamNorm(row.away);
+   const existing=seenFixtures.get(fixtureKey);
+   if(existing){if(!existing.halfScore&&row.halfScore)existing.halfScore=row.halfScore;continue;}
+   rows.push(row);seenFixtures.set(fixtureKey,row);
+   if(!catalog.has(key))catalog.set(key,{key,country:country.name,flag:country.flag,league,leagueId});
+   if(i&&i%400===0)await footballYield();
+  }
+  rows.sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time));
+  finishedMatchesRows=rows;
+  finishedMatchesCatalog=[...catalog.values()].sort((a,b)=>(a.country==="Türkiye"?-1:b.country==="Türkiye"?1:a.country.localeCompare(b.country,"tr"))||a.league.localeCompare(b.league,"tr"));
+  finishedMatchesHistoryRef=HISTORY;finishedMatchesHistoryLength=historyRows.length;finishedMatchesExternalLength=externalRows.length;
+  const country=$("finishedMatchesCountry");
+  if(country){
+   const old=country.value,countries=[...new Map(finishedMatchesCatalog.map(x=>[x.country,{name:x.country,flag:x.flag}])).values()];
+   country.innerHTML='<option value="">🌍 Tüm ülkeler</option>'+countries.map(x=>'<option value="'+liveEsc(x.name)+'">'+liveEsc(x.flag+" "+x.name)+'</option>').join("");
+   if(countries.some(x=>x.name===old))country.value=old;
+  }
+  finishedMatchesUpdateLeagues();
+ })();
+ try{await finishedMatchesBuildPromise}finally{finishedMatchesBuildPromise=null}
 }
 function finishedMatchesUpdateLeagues(){
  const country=$("finishedMatchesCountry")?.value||"",select=$("finishedMatchesLeague");
@@ -7873,13 +7878,13 @@ function finishedMatchesUpdateLeagues(){
 function finishedMatchesCountryChange(){finishedMatchesUpdateLeagues();finishedMatchesRender(true)}
 function finishedMatchesShowMore(){finishedMatchesShown+=50;finishedMatchesRender(false)}
 let finishedMatchesRefreshBusy=false;
-function finishedMatchesRender(reset=true){
+async function finishedMatchesRender(reset=true){
  const status=$("finishedMatchesStatus"),list=$("finishedMatchesList"),more=$("finishedMatchesMore");
  if(!status||!list)return;
  const externalRows=finishedMatchesReadExternal();
  if((!Array.isArray(HISTORY)||!HISTORY.length)&&!externalRows.length){status.textContent="Geçmiş maç arşivi henüz yüklenmedi.";list.innerHTML="";if(more)more.style.display="none";return}
  // V652: Bu sekmenin tarihli yüklemesi kendi kaynak sorgusunu yönetir; ikinci arka plan taraması başlatılmaz.
- finishedMatchesBuild();
+ await finishedMatchesBuild();
  if(reset)finishedMatchesShown=50;
  const country=$("finishedMatchesCountry")?.value||"",league=$("finishedMatchesLeague")?.value||"";
  const selectedDate=$("finishedMatchesDate")?.value||"";

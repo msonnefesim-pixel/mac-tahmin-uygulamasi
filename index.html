@@ -3946,6 +3946,7 @@ async function baslat(force=false){
   await buildIndexesAsync();
   if(footballLoadPerf)footballLoadPerf.historyIndexMs=performance.now()-historyIndexStarted;
   footballIndexesReady=true;
+  if(activeTabName==="predictions")tahminlerRender();
   scheduleHighGoalExpectationPreload();
   if(activeTabName==="iyms"&&!iymsYuklendi&&!iymsLoading)iymsBaslat();
   if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
@@ -4232,6 +4233,7 @@ async function tahminlerRender(){
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil.";list.innerHTML="<div class='small'>Maç verileri yüklendiğinde tahminler hazırlanacak.</div>";return}
+ if(!footballIndexesReady){status.textContent="Geçmiş maç verileri ve model indeksleri hazırlanıyor...";list.innerHTML="<div class='small'>Geçmiş veriler hazır olduğunda tahminler otomatik hesaplanacak.</div>";return}
  if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const rows=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0;

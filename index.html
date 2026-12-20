@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V662";
+const APP_VERSION = "V663";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3053,9 +3053,10 @@ function fillLeagues(){
   if(!leagueCountry.has(league))leagueCountry.set(league,c);
  }
  const select=$("ligSec"),old=select.value;select.innerHTML='<option value="all">🌍 Bütün görünür ligler</option>';
+ const leagueSortTier=l=>{const n=String(l||"").toLowerCase();return /u[ -]?(21|20|19|18|17|16|15|14|13|12|11|10|23)|under[ -]?(21|20|19|18|17|16|15|14|13|12|11|10|23)|youth|junior|academy|reserve|primavera|development|b team|\bii\b/.test(n)?1:0};
  [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"tr")).forEach(c=>{
   const group=document.createElement("optgroup");group.label=c.flag+" "+c.name;
-  [...c.leagues].sort().forEach(l=>{if(hiddenLeagues.has(l))return;const o=document.createElement("option");o.value=encodeURIComponent(l);o.textContent=leagueTR(l);group.appendChild(o)});
+  [...c.leagues].sort((a,b)=>leagueSortTier(a)-leagueSortTier(b)||leagueTR(a).localeCompare(leagueTR(b),"tr")).forEach(l=>{if(hiddenLeagues.has(l))return;const o=document.createElement("option");o.value=encodeURIComponent(l);o.textContent=leagueTR(l);group.appendChild(o)});
   if(group.children.length)select.appendChild(group);
  });
  if([...select.options].some(o=>o.value===old))select.value=old;

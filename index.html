@@ -1643,7 +1643,7 @@ date filters    <input id="detectiveHistorySearch" type="search" placeholder="Ta
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V661";
+const APP_VERSION = "V662";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3973,6 +3973,9 @@ async function baslat(force=false){
   H2H_HISTORY=historyData.head_to_head||{};
   HISTORY_SOURCE_VERSION=sourceVersion;
   HISTORY_DATA_UPDATED=String(fixtureData.updated||historyData.updated||"");
+  // V662: Biten maç arşivini ana istatistik indeksleriyle eş zamanlı arka planda hazırla.
+  // Kullanıcı diğer sekmelerde dolaşırken tarama sürer; sekme açıldığında hazır önbellek gösterilir.
+  finishedMatchesBuild().catch(error=>console.warn("Biten maç arşivi arka plan hazırlığı:",error));
   couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
   $("durum").textContent=splitLoaded?"Fikstürler hazır; takım ve geçmiş maç indeksleri hazırlanıyor...":"Maç verileri alındı, geçmiş kayıtlar hazırlanıyor...";
   renderDataHealth({source:fixtureData.source||historyData.source,updated:fixtureData.updated||historyData.updated});

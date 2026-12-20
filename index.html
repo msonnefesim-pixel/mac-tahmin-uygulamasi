@@ -3944,6 +3944,8 @@ async function baslat(force=false){
   await footballYield();
   const historyIndexStarted=performance.now();
   await buildIndexesAsync();
+  // İndeks kurulurken başka sekmelerin oluşturmuş olabileceği boş geçmiş önbelleğini temizle.
+  previousLeagueMatchCache.clear();predictionCache.clear();
   if(footballLoadPerf)footballLoadPerf.historyIndexMs=performance.now()-historyIndexStarted;
   footballIndexesReady=true;
   if(activeTabName==="predictions")tahminlerRender();
@@ -4236,11 +4238,11 @@ async function tahminlerRender(){
  if(!footballIndexesReady){status.textContent="Geçmiş maç verileri ve model indeksleri hazırlanıyor...";list.innerHTML="<div class='small'>Geçmiş veriler hazır olduğunda tahminler otomatik hesaplanacak.</div>";return}
  if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
- const rows=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0;
+ const rows=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0;
  for(let i=0;i<fixtures.length;i++){
   if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
-  const m=fixtures[i],key=[m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
-  if(!t)continue;if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
+  const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
+  if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
   const opts=[{type:"result",pick:"1",label:"1",market:"result",prob:Number(t.one)},{type:"result",pick:"X",label:"X",market:"result",prob:Number(t.draw)},{type:"result",pick:"2",label:"2",market:"result",prob:Number(t.two)},{type:"btts",pick:"KG Var",label:"KG VAR",market:"btts",prob:Number(t.btts)},{type:"over25",pick:"2,5 Üst",label:"2,5 ÜST",market:"over25",prob:Number(t.over25)},{type:"over35",pick:"3,5 Üst",label:"3,5 ÜST",market:"over35",prob:Number(t.over35)},{type:"six",pick:"6+ Gol",label:"+6 GOL",market:"six",prob:Number(t.six)}];
   const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);let best=null,fixtureHasOdds=false;
   for(const o of candidates){if(!Number.isFinite(o.prob)||o.prob<=0||o.prob>1)continue;const p=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(p.missing||!Number.isFinite(Number(p.odd))||Number(p.odd)<=1)continue;fixtureHasOdds=true;if(!best||o.prob>best.prob)best={...o,odd:Number(p.odd)}}
@@ -4248,7 +4250,7 @@ async function tahminlerRender(){
  }
  if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;const shown=rows.slice(0,100);
  const marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
- status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected;
+ status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing;
  list.innerHTML=shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli veriyle eşleşen, doğrulanmış oranı bulunan maç yok. Başka bir tarih veya tahmin türü seçebilirsin.</div>";
 }
 const SECTION_GUIDES={

@@ -2364,7 +2364,8 @@ async function dailyEspnFetchLeague(code,date,ymd){
  }catch(e){return {ok:false,rows:[]}}
 }
 async function dailyEspnResults(date){
- if(date!==today()&&DAILY_ESPN_CACHE.has(date))return DAILY_ESPN_CACHE.get(date);
+ if(date!==today()&&DAILY_ESPN_CACHE.has(date)&&Date.now()-(DAILY_ESPN_CACHE_AT.get(date)||0)<15*60*1000)return DAILY_ESPN_CACHE.get(date);
+ if(date!==today()&&DAILY_ESPN_CACHE.has(date)){DAILY_ESPN_CACHE.delete(date);DAILY_ESPN_CACHE_AT.delete(date);}
  const ymd=String(date).replace(/-/g,"");
  // Genel skor akışı + maçın kendi ligine göre kesin lig akışını birleştir.
  const globalFeedPromise=dailyEspnFetchLeague("all",date,ymd);
@@ -2424,8 +2425,8 @@ async function dailyEspnResults(date){
   finalRows._totalFeeds=codes.length+1;
  }else{
   if(date!==today()){
-   DAILY_ESPN_CACHE.set(date,finalRows);
-   if(DAILY_ESPN_CACHE.size>12)DAILY_ESPN_CACHE.delete(DAILY_ESPN_CACHE.keys().next().value);
+   DAILY_ESPN_CACHE.set(date,finalRows);DAILY_ESPN_CACHE_AT.set(date,Date.now());
+   if(DAILY_ESPN_CACHE.size>12){const oldest=DAILY_ESPN_CACHE.keys().next().value;DAILY_ESPN_CACHE.delete(oldest);DAILY_ESPN_CACHE_AT.delete(oldest);}
   }
  }
  return finalRows;
@@ -2593,7 +2594,8 @@ function dailyScoreRender(date,completed,status,area,emptyMessage){
  area.innerHTML="<div class='success-grid'><div class='success-stat'><b>"+completed.length+"</b><span>Biten maç</span></div><div class='success-stat'><b>"+predictedCount+"</b><span>Ön tahmini kayıtlı maç</span></div><div class='success-stat'><b class='success-good'>"+fullHit+"/"+fullCount+"</b><span>Maç sonu tam skor</span></div><div class='success-stat'><b class='success-good'>"+firstHit+"/"+firstCount+"</b><span>İlk yarı tam skor</span></div><div class='success-stat'><b class='success-good'>"+pairHit+"/"+pairCount+"</b><span>İY / maç tam skor</span></div></div>"+html;
 }
 let dailyScoreLoadToken=0;
-const dailyScoreExternalCache=new Map();
+const dailyScoreExternalCache=new Map(),dailyScoreExternalCacheAt=new Map();
+const DAILY_ESPN_CACHE_AT=new Map();
 // V553: Günlük biten maçları üç bağımsız sonuç kaynağından birleştir.
 async function dailyScoreFetchExternalResults(date){
  const [espn,sportScore,sofaScore]=await Promise.all([
@@ -3963,6 +3965,7 @@ async function baslat(force=false){
   listele();
   refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error)).finally(()=>scheduleBackgroundPreload());
   scheduleRecentHistoryAutoRefresh();
+  scheduleFinishedMatchesAutoRefresh();
   if(activeTabName==="halfBoth")halfBothBuild(false);
  }catch(e){
   dataHealthError(e);
@@ -7851,7 +7854,17 @@ function finishedMatchesSaveExternal(rows){
  try{localStorage.setItem(FINISHED_MATCHES_EXTERNAL_KEY,JSON.stringify(combined))}catch(e){console.warn("Biten maç sonuçları cihazda saklanamadı:",e)}
  return combined;
 }
-let finishedMatchesPendingDate="";
+let finishedMatchesPendingDate="",finishedMatchesAutoRefreshTimer=null,finishedMatchesLastAutoRefresh=0;
+function scheduleFinishedMatchesAutoRefresh(){
+ if(finishedMatchesAutoRefreshTimer)return;
+ finishedMatchesAutoRefreshTimer=setInterval(()=>{
+  if(document.visibilityState!=="visible"||activeTabName!=="finishedMatches"||finishedMatchesExternalBusy||Date.now()-finishedMatchesLastAutoRefresh<15*60*1000)return;
+  finishedMatchesLastAutoRefresh=Date.now();
+  const date=$("finishedMatchesDate")?.value||today();
+  dailyScoreExternalCache.delete(date);dailyScoreExternalCacheAt.delete(date);
+  finishedMatchesLoadDate();
+ },5*60*1000);
+}
 async function finishedMatchesLoadDate(){
  const input=$("finishedMatchesDate"),status=$("finishedMatchesStatus");
  if(!input)return;
@@ -7870,16 +7883,17 @@ async function finishedMatchesLoadDate(){
  if(status)status.textContent=dateText(date)+" · Kayıtlı sonuçlar gösteriliyor; yeni sonuçlar arka planda kontrol ediliyor...";
  try{
   let request=dailyScoreExternalCache.get(date);
+  if(request&&Date.now()-(dailyScoreExternalCacheAt.get(date)||0)>=15*60*1000){dailyScoreExternalCache.delete(date);dailyScoreExternalCacheAt.delete(date);request=null;}
   if(!request){
    request=dailyScoreFetchExternalResults(date).then(external=>{
-    if(external.length&&!external._incomplete)dailyScoreExternalCache.set(date,Promise.resolve(external));
-    else dailyScoreExternalCache.delete(date);
+    if(external.length&&!external._incomplete){dailyScoreExternalCache.set(date,Promise.resolve(external));dailyScoreExternalCacheAt.set(date,Date.now());}
+    else{dailyScoreExternalCache.delete(date);dailyScoreExternalCacheAt.delete(date);}
     return external;
    }).catch(error=>{
     dailyScoreExternalCache.delete(date);
     throw error;
    });
-   dailyScoreExternalCache.set(date,request);
+   dailyScoreExternalCache.set(date,request);dailyScoreExternalCacheAt.set(date,Date.now());
   }
   const rows=await request;
   const saved=finishedMatchesSaveExternal(rows);

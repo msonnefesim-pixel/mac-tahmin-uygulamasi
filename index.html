@@ -1182,7 +1182,14 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .analysis-drawer-link:active{background:#2a1a22!important;border-color:#914052!important;border-left-color:#e0445c!important}
 #finishedMatchesMenuLink{background:#e0bd35!important;border-color:#e0bd35!important;border-left-color:#e0bd35!important;color:#171717!important;box-shadow:0 0 0 1px rgba(224,189,53,.25)!important}#finishedMatchesMenuLink b,#finishedMatchesMenuLink small{color:#171717!important}@media(max-width:380px){.analysis-drawer{width:min(88vw,340px)!important;padding:13px 10px!important}.analysis-drawer-link{padding:9px 10px!important;margin-bottom:5px!important}.analysis-drawer-link b{font-size:12px!important}.analysis-drawer-link small{font-size:9px!important}}
 
-\n/* V687 · Oran Radarı açıklama alanları */\n.odds-radar-explain{display:grid;gap:4px;margin:10px 0;padding:10px;background:#191216;border:1px solid #63303d;border-radius:9px}\n.odds-radar-explain b{color:#ff9aaa;font-size:10px;letter-spacing:.25px}\n.odds-radar-explain span{color:#ddd;font-size:11px;line-height:1.5;margin-bottom:5px}\n.odds-radar-value small{display:block;margin-top:5px;color:#aaa;font-size:9px;line-height:1.35}\n</style>
+\n/* V687 · Oran Radarı açıklama alanları */\n.odds-radar-explain{display:grid;gap:4px;margin:10px 0;padding:10px;background:#191216;border:1px solid #63303d;border-radius:9px}\n.odds-radar-explain b{color:#ff9aaa;font-size:10px;letter-spacing:.25px}\n.odds-radar-explain span{color:#ddd;font-size:11px;line-height:1.5;margin-bottom:5px}\n.odds-radar-value small{display:block;margin-top:5px;color:#aaa;font-size:9px;line-height:1.35}\n
+/* V691 · Oran Radarı diğer marketler penceresinde kapatma alanını sabitle */
+.odds-radar-modal-panel{max-height:88dvh!important;min-height:0!important}
+.odds-radar-modal-head{flex:0 0 auto!important}
+.odds-radar-modal-head button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;line-height:1!important;visibility:visible!important;opacity:1!important}
+.odds-radar-modal-content{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+.odds-radar-modal-done{display:block!important;flex:0 0 auto!important;width:calc(100% - 28px)!important;min-height:44px!important;margin:0 14px 14px!important;position:relative!important;z-index:1!important}
+</style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
 <body>
@@ -1608,7 +1615,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V690";
+const APP_VERSION = "V691";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

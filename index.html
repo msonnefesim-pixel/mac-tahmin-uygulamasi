@@ -749,14 +749,14 @@ body{padding:6px}
 .brand-analysis{margin:0 0 0 auto;padding-right:2px;font-size:9px;letter-spacing:2px;text-indent:0;white-space:nowrap}
 .brand-clock{position:absolute;top:3px;right:7px;font-size:8px!important;opacity:.72}
 
-/* V678 · Saat, Gelişmiş Analizler düğmesinin sağındaki boşluğa alınır; düğmenin yeri korunur. */
+/* V679 · Saat solda, Gelişmiş Analizler düğmesi sağda; aynı satır korunur. */
 .analysis-menu-row{justify-content:flex-start!important}
-.analysis-menu-row .analysis-menu-trigger{order:1!important}
 .analysis-menu-row .brand-clock{
  position:static!important;top:auto!important;right:auto!important;
- order:2!important;margin-left:auto!important;flex:0 0 auto!important;
+ order:1!important;margin-left:0!important;flex:0 0 auto!important;
  font-size:11px!important;opacity:1!important;
 }
+.analysis-menu-row .analysis-menu-trigger{order:2!important;margin-left:auto!important}
 #appVersion{position:absolute;right:7px;bottom:3px;margin:0!important;font-size:8px!important;letter-spacing:.4px!important;opacity:.8}
 .analysis-menu-row{margin:0 0 3px}
 .analysis-menu-trigger{min-height:32px!important;margin:0!important;padding:6px 10px!important;font-size:11px!important}
@@ -1608,7 +1608,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V678";
+const APP_VERSION = "V679";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

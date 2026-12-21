@@ -1199,6 +1199,12 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .odds-radar-values>.odds-radar-value.change.positive b{color:#75d99a!important}
 .odds-radar-meta{display:block!important;margin:7px 0 4px!important;color:#b9aeb2!important;font-size:10px!important;line-height:1.5!important}
 .odds-radar-meta span{color:#ff8797!important;padding:0 3px}
+
+/* V693 · Diğer marketler penceresinde alt KAPAT düğmesini daima görünür tut */
+.odds-radar-modal-panel{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;max-height:88dvh!important;min-height:0!important;overflow:hidden!important}
+.odds-radar-modal-head{display:flex!important;flex:none!important;min-height:72px!important}
+.odds-radar-modal-content{display:block!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+.odds-radar-modal-done{display:block!important;position:relative!important;inset:auto!important;grid-row:3!important;align-self:stretch!important;justify-self:stretch!important;width:calc(100% - 28px)!important;min-height:48px!important;margin:8px 14px 14px!important;padding:12px!important;visibility:visible!important;opacity:1!important;z-index:5!important}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1625,7 +1631,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V692";
+const APP_VERSION = "V693";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

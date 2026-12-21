@@ -1189,6 +1189,16 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .odds-radar-modal-head button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;line-height:1!important;visibility:visible!important;opacity:1!important}
 .odds-radar-modal-content{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
 .odds-radar-modal-done{display:block!important;flex:0 0 auto!important;width:calc(100% - 28px)!important;min-height:44px!important;margin:0 14px 14px!important;position:relative!important;z-index:1!important}
+
+/* V692 · Oran değişim yüzdesini ayrı ve görünür tut */
+.odds-radar-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important}
+.odds-radar-values>.odds-radar-value{display:block!important;min-width:0!important;visibility:visible!important;opacity:1!important}
+.odds-radar-values>.odds-radar-value.change{grid-column:auto!important}
+.odds-radar-values>.odds-radar-value.change span{display:block!important;color:#ff9aaa!important;font-size:8px!important;line-height:1.3!important}
+.odds-radar-values>.odds-radar-value.change b{display:block!important;font-size:16px!important;line-height:1.35!important;color:#ff6478!important}
+.odds-radar-values>.odds-radar-value.change.positive b{color:#75d99a!important}
+.odds-radar-meta{display:block!important;margin:7px 0 4px!important;color:#b9aeb2!important;font-size:10px!important;line-height:1.5!important}
+.odds-radar-meta span{color:#ff8797!important;padding:0 3px}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1615,7 +1625,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V691";
+const APP_VERSION = "V692";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5893,7 +5903,8 @@ function oddsRadarRender(){
   const title=iddaaMarketTitle(market),code=String(item.market_type||"?")+"/"+String(item.market_subtype||"?");
   const outcome=item.outcome||"Seçenek bilgisi yok";
   const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
-  return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(title)+"<br><span class='small'>Seçenek: "+iddaaEsc(outcome)+"</span><br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi: "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+ "\"><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
+  const displayTitle=title==="Özel bahis · türü belirtilmemiş"?"Market türü tanımlanamıyor":title;
+  return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(displayTitle)+"<br><span class='small'>Seçenek: "+iddaaEsc(outcome)+"</span><br><span class='small'>Market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi: "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK ORAN</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(down?"":"positive")+"'><span>ORAN DEĞİŞİMİ</span><b>"+change+"</b></div></div><div class='odds-radar-meta'>"+(points.length-1)+" değişim kaydı <span>·</span> Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
  };
  oddsRadarDetailGroups=[];
  list.innerHTML=matches.slice(0,60).map(group=>{

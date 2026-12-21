@@ -1608,7 +1608,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V687";
+const APP_VERSION = "V688";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5887,7 +5887,7 @@ function oddsRadarRender(){
   const description=title==="Özel bahis · türü belirtilmemiş"?"Kaynak, bu marketin hangi bahis türünü veya olayını ifade ettiğini açıklamıyor. Market kodundan hareketle tahmin yapılmadı.":iddaaMarketDescription(market);
   const outcome=item.outcome||"Seçenek bilgisi yok";
   const timeline=points.slice(-5).map(point=>"<span class='odds-radar-point'><small>"+oddsRadarTime(point.at)+"</small>"+Number(point.odd).toFixed(2)+"</span>").join("");
-  return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(title)+"<br><span class='small'>Seçenek: "+iddaaEsc(outcome)+"</span><br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi: "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-explain'><b>Bu market ne demek?</b><span>"+iddaaEsc(description)+"</span><b>Seçenek neyi gösteriyor?</b><span>"+(title==="Özel bahis · türü belirtilmemiş"?"\""+iddaaEsc(outcome)+"\" kaynakta yer alan seçenek adıdır; olayın ne olduğu doğrulanamadığı için anlamı kesinleştirilemez.":"\""+iddaaEsc(outcome)+"\" bu markette izlenen seçenektir.")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b><small>Sistemin ilk gördüğü oran</small></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b><small>En son kaydedilen oran</small></div><div class='odds-radar-value change "+(!down?"positive":"")+"'><span>DEĞİŞİM</span><b>"+change+"</b><small>İlk kayda göre fark</small></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
+  return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(title)+"<br><span class='small'>Seçenek: "+iddaaEsc(outcome)+"</span><br><span class='small'>Resmî market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi: "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK KAYIT</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(!down?"positive":"")+""><span>DEĞİŞİM</span><b>"+change+"</b></div></div><div class='small'>"+(points.length-1)+" değişim kaydı · Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
  };
  oddsRadarDetailGroups=[];
  list.innerHTML=matches.slice(0,60).map(group=>{

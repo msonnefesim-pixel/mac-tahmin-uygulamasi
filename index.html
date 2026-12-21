@@ -1608,7 +1608,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V679";
+const APP_VERSION = "V680";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4319,7 +4319,10 @@ async function tahminlerRender(){
     const prob=predictionOverProbability(secondHalf.home,secondHalf.away,Math.floor(Number(line))+1);
     add("secondHalf","2Y "+line+" Üst","2Y "+line.replace(".",",")+" Üst",prob,o.odd);
    }
-  }  const candidates=selectedMarket==="all"?opts:opts.filter(o=>o.market===selectedMarket);
+  }  // V680: Çifte şans iki sonucu kapsadığı için ham olasılığı doğal olarak yüksek görünür.
+  // "Tüm tahminler" sıralamasında tek-sonuçlu marketlerle adil olmayan karşılaştırmaya girmez;
+  // kullanıcı Çifte Şans filtresini seçerse 1X / X2 / 12 tahminleri aynen listelenir.
+  const candidates=selectedMarket==="all"?opts.filter(o=>o.market!=="doubleChance"):opts.filter(o=>o.market===selectedMarket);
   const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
   if(opts.length)oddsMatched++;
   if(best){if(best.source==="Resmî piyasa")marketOnly++;rows.push({m,best})}

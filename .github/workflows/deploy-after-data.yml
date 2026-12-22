@@ -1,5 +1,8 @@
 name: Veri Güncellemesi Sonrası Pages Yayını
 
+# Yeni push her zaman temiz bir Pages artifact'i üretir; aynı run içindeki failed-job retry
+# eski github-pages artifact'ini bırakarak deploy-pages aşamasında çift artifact hatası oluşturabilir.
+
 on:
   workflow_run:
     workflows: ["Mac Verilerini Getir"]

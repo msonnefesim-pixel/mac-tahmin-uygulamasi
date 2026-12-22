@@ -58,7 +58,7 @@ def euro_rows(payload, league, season):
             except Exception:return None
         hs=score(l.get("score",g.get("local_score")));aws=score(r.get("score",g.get("road_score")))
         st=str(g.get("gameStatus") or g.get("game_status") or "").lower()
-        played=g.get("played") is True or st=="result" or "finish" in st or (hs is not None and aws is not None)
+        played=g.get("played") is True or st in ("result","finished","final","completed") or "finish" in st or "final" in st or (hs is not None and aws is not None and (hs>0 or aws>0))
         clock=str(g.get("hour") or g.get("localTime") or g.get("local_time") or "")
         if not clock and "T" in raw:clock=raw.split("T",1)[1][:5]
         code=str(g.get("gameCode") or g.get("game_code") or g.get("identifier") or g.get("id") or "")

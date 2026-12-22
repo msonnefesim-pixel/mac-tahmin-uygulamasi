@@ -1226,6 +1226,8 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .odds-radar-modal-content{display:block!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important}
 .odds-radar-modal-done{display:block!important;position:relative!important;inset:auto!important;grid-row:3!important;align-self:stretch!important;justify-self:stretch!important;width:calc(100% - 28px)!important;min-height:48px!important;margin:8px 14px 14px!important;padding:12px!important;visibility:visible!important;opacity:1!important;z-index:5!important}
 .football-prediction-hero{position:relative;display:flex;align-items:center;gap:13px;min-height:112px;margin:0 0 12px;padding:16px 15px;overflow:hidden;border:1px solid #d94b35;border-left:5px solid #ff7043;border-radius:14px;background:radial-gradient(circle at 88% 20%,rgba(255,105,65,.22),transparent 36%),linear-gradient(125deg,#32120f 0%,#1d1717 55%,#111 100%);box-shadow:0 7px 22px rgba(170,42,24,.16)}.football-prediction-ball{z-index:1;display:flex;align-items:center;justify-content:center;flex:0 0 62px;width:62px;height:62px;border:1px solid rgba(255,145,110,.55);border-radius:50%;background:linear-gradient(145deg,#512018,#24100e);font-size:39px;box-shadow:0 0 20px rgba(255,92,55,.2)}.football-prediction-copy{z-index:1;min-width:0}.football-prediction-kicker{margin-bottom:5px;color:#ff9b7b;font-size:9px;font-weight:900;letter-spacing:1.1px}.football-prediction-copy h2{margin:0;color:#fff;font-size:19px;font-weight:950;letter-spacing:.2px}.football-prediction-copy p{margin:5px 0 0;color:#d9b8ae;font-size:10px;line-height:1.4}.football-prediction-mark{position:absolute;right:10px;bottom:-23px;color:rgba(255,255,255,.045);font-size:104px;transform:rotate(-18deg);pointer-events:none}@media(max-width:380px){.football-prediction-hero{gap:10px;min-height:100px;padding:12px}.football-prediction-ball{flex-basis:54px;width:54px;height:54px;font-size:33px}.football-prediction-copy h2{font-size:16px}.football-prediction-kicker{font-size:8px}}
+/* V714: Veri sağlığı bildirimi arka planda tutulur; kullanıcı ekranını meşgul etmez. */
+#dataHealthStatus{display:none!important}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1655,7 +1657,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V713";
+const APP_VERSION = "V714";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3665,7 +3667,7 @@ function listele(){
  let i=0;
  // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
  // V661: Android telefonda ilk ekrana 100 geçmiş kartı aynı anda çizme; küçük partilerle hızlı önizleme ver.
- const firstPaintSize=past?12:1,prepareSize=past?30:4;
+ const firstPaintSize=past?12:8,prepareSize=past?30:24;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
@@ -3870,7 +3872,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%400===0){progress(i,HISTORY.length);await footballYield()}
+  if(i&&i%1600===0){progress(i,HISTORY.length);await footballYield()}
  }
  progress(HISTORY.length,HISTORY.length);
 }

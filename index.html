@@ -1631,7 +1631,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V693";
+const APP_VERSION = "V694";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6041,7 +6041,15 @@ function iddaaTeamKey(value){
   "tottenham":"tottenham hotspur","spurs":"tottenham hotspur",
   "wolves":"wolverhampton wanderers","wolverhampton":"wolverhampton wanderers",
   "west ham":"west ham united","newcastle":"newcastle united",
-  "athletic bilbao":"athletic club","athletic club bilbao":"athletic club"
+  "athletic bilbao":"athletic club","athletic club bilbao":"athletic club",
+  "bangkok utd":"bangkok united","bangkok ut":"bangkok united","chiangrai utd":"chiangrai united","chiangrai ut":"chiangrai united",
+  "sheffield wed":"sheffield wednesday","peterborough u21":"peterborough united u21",
+  "bolton u21":"bolton wanderers u21","wigan u21":"wigan athletic u21",
+  "hull u21":"hull city u21","huddersfield u21":"huddersfield town u21",
+  "sporting lisbon b":"sporting cp b","atk mohun bagan":"mohun bagan super giant",
+  "abu qir semad":"abo qair semads","abou qir semad":"abo qair semads",
+  "national bank egypt":"national bank of egypt","al qanah":"alqana",
+  "arab contractors":"al mokawloon","academico":"academico de viseu","a de viseu":"academico de viseu"
  };
  return aliases[n]||n;
 }

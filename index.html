@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V705";
+const APP_VERSION = "V706";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4611,7 +4611,7 @@ async function basketballRender(force=false){
  try{
   const sourceResults=await Promise.all(selectedLeagues.map(async key=>{
    try{
-    if(key==="nba")return {key,rows:(await basketballLoad(date,force,token))?.rows||[],failed:(await Promise.resolve(0))};
+    if(key==="nba"){const result=await basketballLoad(date,force,token);return {key,rows:result?.rows||[],failed:result?.failed||0,errors:result?.errors||[]};}
     return {key,rows:await basketballFetchEuropean(key,date,force),failed:0};
    }catch(error){return {key,rows:[],failed:1,error:String(error?.message||error)}}
   }));

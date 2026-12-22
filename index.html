@@ -4490,7 +4490,7 @@ async function basketballFetchDay(date,force){
   if(!res.ok)throw Error("ESPN HTTP "+res.status+" ("+date+")");
   const data=await res.json();if(!Array.isArray(data?.events))throw Error("ESPN yanıtı doğrulanamadı ("+date+")");
   const rows=basketballEventRows(data,date);cache[date]={at:Date.now(),rows};
-  const keys=Object.keys(cache).filter(k=>/^\\d{4}-\\d{2}-\\d{2}$/.test(k)).sort();while(keys.length>35)delete cache[keys.shift()];
+  const keys=Object.keys(cache).filter(k=>k.length===10&&k[4]==="-"&&k[7]==="-").sort();while(keys.length>35)delete cache[keys.shift()];
   try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(cache))}catch(e){}
   return rows;
  }finally{clearTimeout(timer)}
@@ -4551,14 +4551,14 @@ function basketballEuroRows(payload,league,seasonCode){
   const away=String(rc.name||rc.clubName||g.road_club_name||g.roadClubName||"").trim();
   const rawDate=String(g.localDate||g.local_date||g.date||g.utcDate||g.utc_date||"").trim();
   let date=rawDate.slice(0,10);
-  if(/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(rawDate)){const p=rawDate.split("/");date=p[2]+"-"+p[1]+"-"+p[0];}
+  if(rawDate.includes("/")){const p=rawDate.split("/");if(p.length===3&&p[2].length===4)date=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
   const hsRaw=local.score??g.local_score,asRaw=road.score??g.road_score;
   const hs=hsRaw==null||hsRaw===""?null:Number(hsRaw),as=asRaw==null||asRaw===""?null:Number(asRaw);
   const code=String(g.gameCode||g.game_code||g.identifier||g.id||"");
   const status=String(g.gameStatus||g.game_status||"").toLowerCase();
   const played=g.played===true||status==="result"||status.includes("finish")||(Number.isFinite(hs)&&Number.isFinite(as));
   const rawTime=String(g.hour||g.localTime||g.local_time||"");
-  const time=rawTime||((rawDate.match(/T(\\d{2}:\\d{2})/)||[])[1]||"");
+  const time=rawTime||(rawDate.includes("T")?rawDate.split("T")[1].slice(0,5):"");
   return {id:league+"_"+seasonCode+"_"+code,date,time,home,away,homeId:league+"_"+String(lc.code||lc.clubCode||g.local_club_code||home),awayId:league+"_"+String(rc.code||rc.clubCode||g.road_club_code||away),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:played,state:played?"post":"pre",league:league==="euroleague"?"EuroLeague":"EuroCup",source:"EuroLeague Basketball"};
  }).filter(x=>x.home&&x.away&&x.date&&x.id);
 }

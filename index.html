@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V698";
+const APP_VERSION = "V699";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4471,12 +4471,13 @@ const BASKETBALL_URL="https://site.api.espn.com/apis/site/v2/sports/basketball/n
 const BASKETBALL_CACHE="yapaycinBasketballScoreCacheV1",BASKETBALL_ARCHIVE="yapaycinBasketballPredictionArchiveV1";
 function basketballCacheRead(){try{return JSON.parse(localStorage.getItem(BASKETBALL_CACHE)||"{}")||{}}catch(e){return {}}}
 function basketballArchiveRead(){try{const x=JSON.parse(localStorage.getItem(BASKETBALL_ARCHIVE)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+function basketballLocalDate(value,fallback){const d=new Date(value);if(!Number.isFinite(d.getTime()))return fallback;const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
 function basketballEventRows(data,date){
  return (Array.isArray(data?.events)?data.events:[]).map(e=>{
   const c=e.competitions?.[0],v=c?.competitors||[],h=v.find(x=>x.homeAway==="home"),a=v.find(x=>x.homeAway==="away"),st=e.status?.type||c?.status?.type||{};
   if(!h||!a)return null;
   const hs=h.score==null||h.score===""?null:Number(h.score),as=a.score==null||a.score===""?null:Number(a.score);
-  return {id:String(e.id||""),date:String(e.date||date).slice(0,10),time:e.date?new Date(e.date).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"",home:String(h.team?.displayName||h.team?.name||""),away:String(a.team?.displayName||a.team?.name||""),homeId:String(h.team?.id||""),awayId:String(a.team?.id||""),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:st.completed===true||st.state==="post",state:String(st.state||""),league:"NBA"};
+  const localDate=e.date?basketballLocalDate(e.date,date):date;return {id:String(e.id||""),date:localDate,time:e.date?new Date(e.date).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"",home:String(h.team?.displayName||h.team?.name||""),away:String(a.team?.displayName||a.team?.name||""),homeId:String(h.team?.id||""),awayId:String(a.team?.id||""),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:st.completed===true||st.state==="post",state:String(st.state||""),league:"NBA"};
  }).filter(x=>x&&x.id&&x.home&&x.away);
 }
 async function basketballFetchDay(date,force){

@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V700";
+const APP_VERSION = "V701";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4482,42 +4482,35 @@ function basketballEventRows(data,date){
 }
 async function basketballFetchDay(date,force){
  const cache=basketballCacheRead(),old=cache[date];
- if(!force&&old&&Date.now()-old.at<15*60*1000)return old.rows||[];
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+ if(!force&&old&&Date.now()-old.at<15*60*1000&&Array.isArray(old.rows))return old.rows;
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
  try{
-  const res=await fetch(BASKETBALL_URL+"?dates="+date.replace(/-/g,"")+"&limit=500",{cache:"no-store",signal:ctrl.signal});
-  if(!res.ok)throw Error("ESPN HTTP "+res.status);
-  const data=await res.json();if(!Array.isArray(data?.events))throw Error("ESPN yanıtı doğrulanamadı");
+  const url=BASKETBALL_URL+"?dates="+date.replace(/-/g,"")+"&limit=500&region=us&lang=en";
+  const res=await fetch(url,{cache:"no-store",signal:ctrl.signal});
+  if(!res.ok)throw Error("ESPN HTTP "+res.status+" ("+date+")");
+  const data=await res.json();if(!Array.isArray(data?.events))throw Error("ESPN yanıtı doğrulanamadı ("+date+")");
   const rows=basketballEventRows(data,date);cache[date]={at:Date.now(),rows};
-  const keys=Object.keys(cache).sort();while(keys.length>35)delete cache[keys.shift()];
+  const keys=Object.keys(cache).filter(k=>/^\\d{4}-\\d{2}-\\d{2}$/.test(k)).sort();while(keys.length>35)delete cache[keys.shift()];
   try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(cache))}catch(e){}
   return rows;
  }finally{clearTimeout(timer)}
 }
 async function basketballLoad(date,force,token){
- const from=dateAdd(date,-21),cache=basketballCacheRead(),rangeKey="RANGE_"+from+"_"+date,old=cache[rangeKey];
- if(!force&&old&&Date.now()-old.at<15*60*1000&&Array.isArray(old.rows))return {rows:old.rows,failed:0};
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
- try{
-  const url=BASKETBALL_URL+"?dates="+from.replace(/-/g,"")+"-"+date.replace(/-/g,"")+"&limit=500";
-  const res=await fetch(url,{cache:"no-store",signal:ctrl.signal});
-  if(!res.ok)throw Error("ESPN HTTP "+res.status);
-  const payload=await res.json();
-  if(!Array.isArray(payload?.events))throw Error("ESPN tarih aralığı yanıtı doğrulanamadı");
-  if(token!==basketballRenderToken)return null;
-  const rows=basketballEventRows(payload,date),next=basketballCacheRead();
-  next[rangeKey]={at:Date.now(),rows};
-  const keys=Object.keys(next).filter(k=>k.startsWith("RANGE_")).sort();while(keys.length>8)delete next[keys.shift()];
-  try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(next))}catch(e){}
-  return {rows,failed:0};
- }catch(e){
-  if(token!==basketballRenderToken)return null;
-  // Aralık akışı erişilemezse yalnızca seçilen gün ve bir önceki güne düş; 22 ayrı isteği başlatıp ekranı kilitleme.
-  try{
-   const fallback=await Promise.all([basketballFetchDay(date,force),basketballFetchDay(dateAdd(date,-1),force)]);
-   return {rows:fallback.flat(),failed:1};
-  }catch(fallbackError){throw e;}
- }finally{clearTimeout(timer)}
+ const from=dateAdd(date,-21),dates=[];
+ for(let d=from;d<=date;d=dateAdd(d,1))dates.push(d);
+ const rows=[],errors=[];let cursor=0;
+ async function worker(){
+  while(cursor<dates.length){
+   const index=cursor++,day=dates[index];
+   if(token!==basketballRenderToken)return;
+   try{rows.push(...await basketballFetchDay(day,force))}
+   catch(e){errors.push({date:day,message:String(e?.message||e)})}
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);
+ if(token!==basketballRenderToken)return null;
+ const unique=[...new Map(rows.map(x=>[x.id,x])).values()];
+ return {rows:unique,failed:errors.length,errors};
 }
 function basketballTeamForm(rows,id,venue){
  const all=rows.filter(x=>x.completed&&(x.homeId===id||x.awayId===id)&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).sort((a,b)=>b.date.localeCompare(a.date));
@@ -4554,18 +4547,23 @@ function basketballEuroRows(payload,league,seasonCode){
  const games=Array.isArray(payload?.data)?payload.data:[];
  return games.map(g=>{
   const local=g.local||{},road=g.road||{},lc=local.club||{},rc=road.club||{};
-  const home=String(lc.name||lc.clubName||g.localClubName||""),away=String(rc.name||rc.clubName||g.roadClubName||"");
-  const rawDate=String(g.localDate||g.date||g.utcDate||"").trim();
+  const home=String(lc.name||lc.clubName||g.local_club_name||g.localClubName||"").trim();
+  const away=String(rc.name||rc.clubName||g.road_club_name||g.roadClubName||"").trim();
+  const rawDate=String(g.localDate||g.local_date||g.date||g.utcDate||g.utc_date||"").trim();
   let date=rawDate.slice(0,10);
-  if(/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)){const p=rawDate.split("/");date=p[2]+"-"+p[1]+"-"+p[0];}
-  const hs=local.score==null||local.score===""?null:Number(local.score),as=road.score==null||road.score===""?null:Number(road.score);
+  if(/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(rawDate)){const p=rawDate.split("/");date=p[2]+"-"+p[1]+"-"+p[0];}
+  const hsRaw=local.score??g.local_score,asRaw=road.score??g.road_score;
+  const hs=hsRaw==null||hsRaw===""?null:Number(hsRaw),as=asRaw==null||asRaw===""?null:Number(asRaw);
   const code=String(g.gameCode||g.game_code||g.identifier||g.id||"");
-  const played=g.played===true||String(g.gameStatus||"").toLowerCase().includes("finish")||(Number.isFinite(hs)&&Number.isFinite(as));
-  return {id:league+"_"+seasonCode+"_"+code,date, time:String(g.hour||g.localTime||""),home,away,homeId:league+"_"+String(lc.code||lc.clubCode||home),awayId:league+"_"+String(rc.code||rc.clubCode||away),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:played, state:played?"post":"pre",league:league==="euroleague"?"EuroLeague":"EuroCup",source:"EuroLeague Basketball"};
+  const status=String(g.gameStatus||g.game_status||"").toLowerCase();
+  const played=g.played===true||status==="result"||status.includes("finish")||(Number.isFinite(hs)&&Number.isFinite(as));
+  const rawTime=String(g.hour||g.localTime||g.local_time||"");
+  const time=rawTime||((rawDate.match(/T(\\d{2}:\\d{2})/)||[])[1]||"");
+  return {id:league+"_"+seasonCode+"_"+code,date,time,home,away,homeId:league+"_"+String(lc.code||lc.clubCode||g.local_club_code||home),awayId:league+"_"+String(rc.code||rc.clubCode||g.road_club_code||away),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:played,state:played?"post":"pre",league:league==="euroleague"?"EuroLeague":"EuroCup",source:"EuroLeague Basketball"};
  }).filter(x=>x.home&&x.away&&x.date&&x.id);
 }
 async function basketballFetchEuropean(league,date,force){
- const seasonStart=basketballSeasonStart(date),seasonCode=(league==="euroleague"?"E":"U")+seasonStart,cache=basketballCacheRead(),key="EURO_"+seasonCode,old=cache[key];
+ const seasonStart=basketballSeasonStart(date),seasonCode=(league==="euroleague"?"E":"U")+seasonStart,cache=basketballCacheRead(),key="EURO_V2_"+seasonCode,old=cache[key];
  if(!force&&old&&Date.now()-old.at<30*60*1000)return old.rows||[];
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
  try{

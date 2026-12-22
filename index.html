@@ -1228,6 +1228,34 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .football-prediction-hero{position:relative;display:flex;align-items:center;gap:13px;min-height:112px;margin:0 0 12px;padding:16px 15px;overflow:hidden;border:1px solid #d94b35;border-left:5px solid #ff7043;border-radius:14px;background:radial-gradient(circle at 88% 20%,rgba(255,105,65,.22),transparent 36%),linear-gradient(125deg,#32120f 0%,#1d1717 55%,#111 100%);box-shadow:0 7px 22px rgba(170,42,24,.16)}.football-prediction-ball{z-index:1;display:flex;align-items:center;justify-content:center;flex:0 0 62px;width:62px;height:62px;border:1px solid rgba(255,145,110,.55);border-radius:50%;background:linear-gradient(145deg,#512018,#24100e);font-size:39px;box-shadow:0 0 20px rgba(255,92,55,.2)}.football-prediction-copy{z-index:1;min-width:0}.football-prediction-kicker{margin-bottom:5px;color:#ff9b7b;font-size:9px;font-weight:900;letter-spacing:1.1px}.football-prediction-copy h2{margin:0;color:#fff;font-size:19px;font-weight:950;letter-spacing:.2px}.football-prediction-copy p{margin:5px 0 0;color:#d9b8ae;font-size:10px;line-height:1.4}.football-prediction-mark{position:absolute;right:10px;bottom:-23px;color:rgba(255,255,255,.045);font-size:104px;transform:rotate(-18deg);pointer-events:none}@media(max-width:380px){.football-prediction-hero{gap:10px;min-height:100px;padding:12px}.football-prediction-ball{flex-basis:54px;width:54px;height:54px;font-size:33px}.football-prediction-copy h2{font-size:16px}.football-prediction-kicker{font-size:8px}}
 /* V714: Veri sağlığı bildirimi arka planda tutulur; kullanıcı ekranını meşgul etmez. */
 #dataHealthStatus{display:none!important}
+
+/* V715 · Gelişmiş analiz menüsü: Her sekmeye ayrı renkli, belirgin kart tasarımı.
+   Basketbol Arenası V712 tasarımı özellikle kapsam dışında bırakıldı. */
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink){
+ position:relative;isolation:isolate;min-height:68px;margin:10px 0;padding:12px 12px 12px 16px;
+ overflow:hidden;border:1px solid var(--menu-edge);border-left:4px solid var(--menu-accent);
+ border-radius:12px;background:linear-gradient(112deg,var(--menu-tint),#191b20 76%);
+ box-shadow:0 4px 13px #0005,inset 0 1px #ffffff0b;transition:transform .16s ease,border-color .16s ease,filter .16s ease;
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink)::after{
+ content:"";position:absolute;z-index:-1;right:-17px;top:-26px;width:88px;height:88px;
+ border:13px solid var(--menu-glow);border-radius:50%;opacity:.42;pointer-events:none;
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink) b{
+ color:var(--menu-accent);font-size:14px;font-weight:900;letter-spacing:.1px;line-height:1.35;
+ text-shadow:0 0 12px var(--menu-glow);
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink) small{
+ margin-top:5px;color:#d0d3dc;font-size:10.5px;line-height:1.45;
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink):active{transform:scale(.985);filter:brightness(1.2)}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iddaa')"]{--menu-accent:#45d8c5;--menu-edge:#247d78;--menu-tint:#102d2c;--menu-glow:#45d8c555}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('oddsRadar')"]{--menu-accent:#69b5ff;--menu-edge:#326da8;--menu-tint:#142a42;--menu-glow:#69b5ff55}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('finishedMatches')"]{--menu-accent:#ffd45e;--menu-edge:#9a7625;--menu-tint:#332a13;--menu-glow:#ffd45e55}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('periodAnalysis')"]{--menu-accent:#c2a0ff;--menu-edge:#7654ad;--menu-tint:#29203d;--menu-glow:#c2a0ff55}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('highGoalExpectation')"]{--menu-accent:#7cdda0;--menu-edge:#397d58;--menu-tint:#173326;--menu-glow:#7cdda055}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iyms')"]{--menu-accent:#ff91b5;--menu-edge:#a44d70;--menu-tint:#38202d;--menu-glow:#ff91b555}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1657,7 +1685,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V714";
+const APP_VERSION = "V715";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

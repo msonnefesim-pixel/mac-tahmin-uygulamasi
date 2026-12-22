@@ -1288,6 +1288,13 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .iddaa-sport-tabs button{min-height:48px;border:1px solid #48515d;border-radius:11px;background:#171d25;color:#dce5ef;font-weight:900;font-size:.95rem}
 .iddaa-sport-tabs button.active{background:linear-gradient(135deg,#7d171d,#351015);border:2px solid #ef555d;color:#fff;box-shadow:0 4px 14px #0006}
 .iddaa-sport-tabs button#iddaaBasketballTab.active{background:linear-gradient(135deg,#a64c16,#48200e);border-color:#ff9a45}
+
+/* V719: Oran Radarı spor ayrımı ve daha hafif kademeli liste çizimi */
+.odds-radar-sport-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.odds-radar-sport-tabs button{min-height:46px;margin:0;border:1px solid #48515d;border-radius:10px;background:#171d25;color:#dce5ef;font-weight:900}
+.odds-radar-sport-tabs button.active{background:linear-gradient(135deg,#7d171d,#351015);border:2px solid #ef555d;color:#fff;box-shadow:0 4px 14px #0006}
+.odds-radar-sport-tabs button#oddsRadarBasketballTab.active{background:linear-gradient(135deg,#a64c16,#48200e);border-color:#ff9a45}
+.odds-radar-show-more{width:100%;margin:10px 0;padding:12px;border:1px solid #7d2735;border-radius:10px;background:#231219;color:#fff;font-weight:900}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1638,6 +1645,10 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <h2>📡 ORAN RADARI</h2>
   <p>Resmî bültende kaydedilen ilk oran ile son oranı karşılaştır. Değişimleri zaman damgasıyla takip et.</p>
  </div>
+ <div class="odds-radar-sport-tabs" role="tablist" aria-label="Oran radarı spor seçimi">
+  <button type="button" id="oddsRadarFootballTab" class="active" role="tab" aria-selected="true" onclick="oddsRadarSportSet('football')">⚽ FUTBOL</button>
+  <button type="button" id="oddsRadarBasketballTab" role="tab" aria-selected="false" onclick="oddsRadarSportSet('basketball')">🏀 BASKETBOL</button>
+ </div>
  <div class="panel">
   <div class="odds-radar-stats">
    <div class="odds-radar-stat"><b id="oddsRadarTracked">—</b><span>TAKİP EDİLEN SEÇENEK</span></div>
@@ -1721,7 +1732,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V718";
+const APP_VERSION = "V719";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6250,14 +6261,29 @@ async function recordIddaaOddsMovement(events){
  try{localStorage.setItem("yapaycinOddsSnapshotV1",JSON.stringify({at:now,values:current}))}catch(e){}
  return compared;
 }
-let oddsRadarData=null,oddsRadarLoading=false,oddsRadarDetailGroups=[],oddsRadarModalPreviousOverflow='';
+let oddsRadarData=null,oddsRadarLoading=false,oddsRadarDetailGroups=[],oddsRadarModalPreviousOverflow='',oddsRadarSportFilter="football",oddsRadarShown=20;
+function oddsRadarIsBasketball(item){
+ const id=Number(item&&item.sport_id);
+ if(id===2)return true;
+ if(id===1)return false;
+ return /basketbol|basketball|euroleague|eurocup|polonya basket|cba|pro a|nbl|pba|lnb|bnxt|kolej basket|college basketball|basket lig/i.test(String(item&&item.league||""));
+}
+function oddsRadarSportSet(sport){
+ oddsRadarSportFilter=sport==="basketball"?"basketball":"football";
+ oddsRadarShown=20;
+ const f=$("oddsRadarFootballTab"),b=$("oddsRadarBasketballTab");
+ if(f){f.classList.toggle("active",oddsRadarSportFilter==="football");f.setAttribute("aria-selected",String(oddsRadarSportFilter==="football"));}
+ if(b){b.classList.toggle("active",oddsRadarSportFilter==="basketball");b.setAttribute("aria-selected",String(oddsRadarSportFilter==="basketball"));}
+ oddsRadarRender();
+}
+function oddsRadarShowMore(){oddsRadarShown+=20;oddsRadarRender()}
 function oddsRadarTime(value){
  const date=new Date(value);
  return Number.isFinite(date.getTime())?date.toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
 }
 function oddsRadarRender(){
  const list=$("oddsRadarList");if(!list)return;
- const data=oddsRadarData||{},items=Object.values(data.items||{});
+ const data=oddsRadarData||{},allItems=Object.values(data.items||{}),items=allItems.filter(item=>(oddsRadarSportFilter==="basketball")===oddsRadarIsBasketball(item));
  const now=Date.now();
  const active=items.filter(item=>{
   const kickoff=Date.parse(item.kickoff||"");
@@ -6294,7 +6320,7 @@ function oddsRadarRender(){
   return "<div class='odds-radar-detail'><div class='odds-radar-market'>"+iddaaEsc(displayTitle)+"<br><span class='small'>Seçenek: "+iddaaEsc(outcome)+"</span><br><span class='small'>Market kodu: "+iddaaEsc(code)+(item.line?" · Çizgi: "+iddaaEsc(item.line):"")+"</span></div><div class='odds-radar-values'><div class='odds-radar-value'><span>İLK ORAN</span><b>"+first.toFixed(2)+"</b></div><div class='odds-radar-value'><span>SON ORAN</span><b>"+last.toFixed(2)+"</b></div><div class='odds-radar-value change "+(down?"":"positive")+"'><span>ORAN DEĞİŞİMİ</span><b>"+change+"</b></div></div><div class='odds-radar-meta'>"+(points.length-1)+" değişim kaydı <span>·</span> Son hareket: "+oddsRadarTime(points[points.length-1].at)+"</div><div class='odds-radar-timeline'>"+timeline+"</div></div>";
  };
  oddsRadarDetailGroups=[];
- list.innerHTML=matches.slice(0,60).map(group=>{
+ list.innerHTML=matches.slice(0,oddsRadarShown).map(group=>{
   const valid=group.filter(item=>Number(item.points?.[0]?.odd)>1&&Number(item.points?.[item.points.length-1]?.odd)>1);
   if(!valid.length)return "";
   const down=valid.filter(item=>Number(item.points[ item.points.length-1].odd)<Number(item.points[0].odd));
@@ -6305,7 +6331,7 @@ function oddsRadarRender(){
   const chips=(down.length?"<span class='odds-radar-summary-chip down'>↘ "+down.length+" düşen oran</span>":"")+(up.length?"<span class='odds-radar-summary-chip up'>↗ "+up.length+" yükselen oran</span>":"");
   const detailIndex=oddsRadarDetailGroups.push(valid.map(detailHtml).join(""))-1;
   return "<article class='odds-radar-group'><div class='odds-radar-group-head'><div style='min-width:0'><span class='odds-radar-league'>"+iddaaEsc(league)+" · "+oddsRadarTime(latest.kickoff)+"</span><div class='odds-radar-match'>"+iddaaEsc(latest.home||"Ev sahibi")+" – "+iddaaEsc(latest.away||"Deplasman")+"</div></div><span class='odds-radar-direction "+(down.length>=up.length?"down":"up")+"'>"+valid.length+" HAREKET</span></div><div class='odds-radar-summary'>"+chips+"</div><button type='button' class='odds-radar-more-button' onclick='oddsRadarOpenMore("+detailIndex+")'>Diğer marketler <b>"+valid.length+"</b><span>Detayları aç　＋</span></button></article>";
- }).join("");
+ }).join("")+(matches.length>oddsRadarShown?"<button type='button' class='odds-radar-show-more' onclick='oddsRadarShowMore()'>⬇️ 20 MAÇ DAHA GÖSTER · "+Math.min(oddsRadarShown,matches.length)+" / "+matches.length+"</button>":"");
 }
 
 function oddsRadarOpenMore(index){
@@ -6323,6 +6349,7 @@ function oddsRadarCloseMore(){
 }
 async function oddsRadarLoad(force=false){
  if(oddsRadarLoading)return;
+ if(oddsRadarData&&!force){oddsRadarRender();return;}
  oddsRadarLoading=true;
  const status=$("oddsRadarStatus"),list=$("oddsRadarList");
  if(status)status.textContent="Merkezî oran geçmişi okunuyor...";
@@ -7515,6 +7542,7 @@ function istatistikDedektifiRender(){
 let iddaaSportFilter="football";
 function iddaaIsBasketballEvent(e){
  const c=IDDAA_COMPETITIONS.get(String(e?.ci??""))||{};
+ const sid=Number(e?.sid??c?.sid??0);if(sid===2)return true;if(sid===1)return false;
  const fields=[e?.sport,e?.sport_name,e?.sn,e?.category,e?.discipline,c?.sport,c?.sport_name,c?.sn,c?.n,c?.name,c?.category].filter(Boolean).join(" ");
  return /basket|nba|euroleague|eurocup|basketbol/.test(iddaaNorm(fields));
 }

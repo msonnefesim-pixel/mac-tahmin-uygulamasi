@@ -1240,6 +1240,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button id="finishedMatchesMenuLink" type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('finishedMatches')"><b>🏁 Biten Maçlar Skorları</b><small>Tarihe, ülkeye ve lige göre doğrulanmış sonuçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('basketball')"><b>🏀 Basketbol Tahmin</b><small>NBA maçları · Takım formu ve sayı beklentisi</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
  </aside>
 </div>
@@ -1542,6 +1543,8 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 
 
+<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero"><span class="odds-radar-kicker">YAPAYCİN · BASKETBOL VERİ & ANALİZ</span><h2>🏀 BASKETBOL TAHMİN</h2><p>NBA maçlarını doğrulanmış skor geçmişi, hücum-savunma performansı ve saha avantajıyla değerlendir.</p></div><div class="panel"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">NBA fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN skor akışında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. EuroLeague ve Türkiye Basketbol Süper Ligi, güvenilir veri akışları doğrulandıktan sonra eklenecek.</div></div></section>
+
 <section id="oddsRadarBolumu" class="hidden">
  <div class="odds-radar-hero">
   <span class="odds-radar-kicker">YAPAYCİN · PİYASA HAREKETLERİ</span>
@@ -1631,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V695";
+const APP_VERSION = "V696";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1671,6 +1674,7 @@ let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, goalListRenderTokens={};
 let liveFootballMatches=[];
+let basketballLoading=false,basketballRenderToken=0;
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
 let iddaaBackgroundRefreshScheduled=false;
 const $=id=>document.getElementById(id);
@@ -4419,6 +4423,7 @@ const SECTION_GUIDES={
  iddaa:{title:"ⓘ Piyasa Verileri · Terimler",html:"<p><b>Bahis oranı:</b> İlgili seçeneğe sunulan katsayıdır.</p><p><b>Ham piyasa olasılığı:</b> 1 ÷ oran × 100 formülüyle bulunan, marjı içeren yüzdedir.</p><p><b>Marj:</b> Aynı marketteki ham olasılıkların toplamının %100'ü aşan kısmıdır. <b>Marjsız piyasa olasılığı</b>, bu pay çıkarılarak normalize edilir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takım verilerinden bağımsız hesaplanan model tahminidir. Her markette mevcut olmayabilir.</p><p><b>Fark:</b> Model olasılığı ile marjsız piyasa olasılığı arasındaki yüzde puan farkıdır.</p>"},
  scoreCenter:{title:"ⓘ Özel Skor Merkezi · Terimler",html:"<p><b>Maç sonu skoru:</b> 90 dakika ve uzatma dakikaları sonunda oluşabilecek skor tahminidir.</p><p><b>İlk yarı skoru:</b> Devre arasındaki skor için ayrı hesaplamadır.</p><p><b>İY/MS skor eşleşmesi:</b> İlk yarı skoru ile maç sonu skorunun birlikte tahminidir.</p><p><b>Örneklem:</b> Modelin kullandığı geçmiş maç kayıtlarının sayısıdır. Az örneklem daha fazla belirsizlik doğurur.</p>"},
  sixPlus:{title:"ⓘ +6 Gol Analizi · Terimler",html:"<p><b>+6 gol:</b> Maçta toplam en az 6 gol olmasıdır.</p><p><b>Model olasılığı:</b> Takımların geçmiş gol üretimi ve lig ortalamalarından hesaplanan tahmindir; garanti veya doğrulanmış başarı oranı değildir.</p><p><b>Geçmiş sıklık:</b> Takımların son 10 lig maçında toplam 6 veya daha fazla gol çıkan karşılaşmalarının oranıdır.</p>"},
+  basketball:{title:"ⓘ Basketbol Tahmin · Terimler",html:"<p><b>Maç sonucu:</b> Ev sahibi veya deplasman galibiyetine ilişkin model olasılığıdır.</p><p><b>Beklenen sayı:</b> Takımların doğrulanmış son maçlarındaki sayı üretimi ve savunma performansından hesaplanır.</p><p><b>Örneklem:</b> Modelde kullanılan bitmiş maç sayısıdır. Yeterli geçmiş yoksa tahmin gösterilmez.</p>"},
   predictions:{title:"ⓘ Tahminler · Terimler",html:"<p><b>En yüksek olasılıklı seçim:</b> Oranı doğrulanan destekli marketler arasından modelin en yüksek olasılık verdiği tek seçenektir.</p><p><b>Olasılık:</b> Geçmiş takım verileriyle hesaplanan tahmindir; garanti değildir.</p><p><b>Oran:</b> Yalnızca resmî piyasa bülteninde eşleşen seçenek gösterilir.</p>"},
  betTrends:{title:"ⓘ İstatistik Dedektifi · Terimler",html:"<p><b>Son maç formu:</b> Takımın geçmiş maçlarındaki galibiyet (G), beraberlik (B) ve mağlubiyet (M) sırasıdır.</p><p><b>Maç başı gol:</b> Takımın incelenen geçmiş maçlarda attığı veya yediği gollerin maç başına ortalamasıdır.</p><p><b>2,5 üst / KG geçmişi:</b> Geçmiş maçlarda en az 3 gol çıkan veya iki takımın da gol attığı maçların oranıdır. Gelecek maç olasılığı değildir.</p><p><b>Dedektif notu:</b> Yalnızca geçmiş verilerde görülen ortak eğilimleri özetler; tahmin veya bahis önerisi değildir.</p>"}
 };
@@ -4460,6 +4465,91 @@ window.addEventListener("popstate",()=>{
  }
 });
 
+
+/* V696 · Bağımsız NBA tahmin motoru */
+const BASKETBALL_URL="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
+const BASKETBALL_CACHE="yapaycinBasketballScoreCacheV1",BASKETBALL_ARCHIVE="yapaycinBasketballPredictionArchiveV1";
+function basketballCacheRead(){try{return JSON.parse(localStorage.getItem(BASKETBALL_CACHE)||"{}")||{}}catch(e){return {}}}
+function basketballArchiveRead(){try{const x=JSON.parse(localStorage.getItem(BASKETBALL_ARCHIVE)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+function basketballEventRows(data,date){
+ return (Array.isArray(data?.events)?data.events:[]).map(e=>{
+  const c=e.competitions?.[0],v=c?.competitors||[],h=v.find(x=>x.homeAway==="home"),a=v.find(x=>x.homeAway==="away"),st=e.status?.type||c?.status?.type||{};
+  if(!h||!a)return null;
+  const hs=h.score==null||h.score===""?null:Number(h.score),as=a.score==null||a.score===""?null:Number(a.score);
+  return {id:String(e.id||""),date:String(e.date||date).slice(0,10),time:e.date?new Date(e.date).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}):"",home:String(h.team?.displayName||h.team?.name||""),away:String(a.team?.displayName||a.team?.name||""),homeId:String(h.team?.id||""),awayId:String(a.team?.id||""),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:st.completed===true||st.state==="post",state:String(st.state||""),league:"NBA"};
+ }).filter(x=>x&&x.id&&x.home&&x.away);
+}
+async function basketballFetchDay(date,force){
+ const cache=basketballCacheRead(),old=cache[date];
+ if(!force&&old&&Date.now()-old.at<15*60*1000)return old.rows||[];
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+ try{
+  const res=await fetch(BASKETBALL_URL+"?dates="+date.replace(/-/g,"")+"&limit=500",{cache:"no-store",signal:ctrl.signal});
+  if(!res.ok)throw Error("ESPN HTTP "+res.status);
+  const data=await res.json();if(!Array.isArray(data?.events))throw Error("ESPN yanıtı doğrulanamadı");
+  const rows=basketballEventRows(data,date);cache[date]={at:Date.now(),rows};
+  const keys=Object.keys(cache).sort();while(keys.length>35)delete cache[keys.shift()];
+  try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(cache))}catch(e){}
+  return rows;
+ }finally{clearTimeout(timer)}
+}
+async function basketballLoad(date,force,token){
+ const dates=[];for(let i=21;i>=0;i--)dates.push(dateAdd(date,-i));
+ const result=new Array(dates.length);let cursor=0,failed=0;
+ await Promise.all(Array.from({length:5},async()=>{while(cursor<dates.length){const i=cursor++;try{result[i]=await basketballFetchDay(dates[i],force)}catch(e){result[i]=[];failed++}if(token!==basketballRenderToken)return;}}));
+ if(token!==basketballRenderToken)return null;
+ const map=new Map();result.flat().forEach(x=>map.set(x.id,x));return {rows:[...map.values()],failed};
+}
+function basketballTeamForm(rows,id,venue){
+ const all=rows.filter(x=>x.completed&&(x.homeId===id||x.awayId===id)&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).sort((a,b)=>b.date.localeCompare(a.date));
+ const venueRows=all.filter(x=>(x.homeId===id)===(venue==="home")),use=venueRows.length>=2?venueRows:all;
+ let scored=0,allowed=0,weight=0;
+ use.slice(0,8).forEach((x,i)=>{const isHome=x.homeId===id,w=Math.pow(.92,i);scored+=(isHome?x.homeScore:x.awayScore)*w;allowed+=(isHome?x.awayScore:x.homeScore)*w;weight+=w;});
+ return {scored:weight?scored/weight:0,allowed:weight?allowed/weight:0,count:all.length,venueCount:venueRows.length};
+}
+function basketballLogistic(x,scale){return 1/(1+Math.exp(-x/scale))}
+function basketballPredict(match,history){
+ const h=basketballTeamForm(history,match.homeId,"home"),a=basketballTeamForm(history,match.awayId,"away"),ha=basketballTeamForm(history,match.homeId,"all"),aa=basketballTeamForm(history,match.awayId,"all");
+ if(ha.count<5||aa.count<5)return null;
+ const hFor=h.venueCount>=2?h.scored*.65+ha.scored*.35:ha.scored,hAgainst=h.venueCount>=2?h.allowed*.65+ha.allowed*.35:ha.allowed;
+ const aFor=a.venueCount>=2?a.scored*.65+aa.scored*.35:aa.scored,aAgainst=a.venueCount>=2?a.allowed*.65+aa.allowed*.35:aa.allowed;
+ const eh=Math.max(65,Math.min(145,(hFor+aAgainst)/2+2.2)),ea=Math.max(65,Math.min(145,(aFor+hAgainst)/2-2.2)),total=eh+ea,margin=eh-ea;
+ return {eh,ea,total,homeWin:basketballLogistic(margin,10.5),awayWin:1-basketballLogistic(margin,10.5),over210:basketballLogistic(total-210.5,18),over220:basketballLogistic(total-220.5,18),over230:basketballLogistic(total-230.5,18),homeN:ha.count,awayN:aa.count,confidence:Math.min(1,Math.min(ha.count,aa.count)/8)};
+}
+function basketballSavePicks(items){
+ const archive=basketballArchiveRead(),known=new Set(archive.map(x=>x.id));
+ items.forEach(x=>{if(x.model&&x.date>=today()&&!known.has(x.id)){archive.push({id:x.id,date:x.date,home:x.home,away:x.away,pick:x.model.homeWin>=.5?"home":"away",outcome:"pending",recordedAt:Date.now()});known.add(x.id);}});
+ try{localStorage.setItem(BASKETBALL_ARCHIVE,JSON.stringify(archive.slice(-1500)))}catch(e){}
+ return archive;
+}
+function basketballScorePicks(archive,rows){
+ const byId=new Map(rows.filter(x=>x.completed&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).map(x=>[x.id,x]));let changed=false;
+ archive.forEach(x=>{const r=byId.get(x.id);if(!r)return;const actual=r.homeScore===r.awayScore?"draw":r.homeScore>r.awayScore?"home":"away";const outcome=actual===x.pick?"won":"lost";if(x.outcome!==outcome){x.outcome=outcome;x.actual=r.homeScore+"-"+r.awayScore;changed=true;}});
+ if(changed)try{localStorage.setItem(BASKETBALL_ARCHIVE,JSON.stringify(archive.slice(-1500)))}catch(e){}
+ return archive;
+}
+async function basketballRender(force=false){
+ const token=++basketballRenderToken,status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate");if(!status||!list)return;
+ if(!dateInput.value)dateInput.value=today();const date=dateInput.value;
+ if(basketballLoading&&!force)return;basketballLoading=true;status.textContent="ESPN NBA fikstürü ve son 21 günlük skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
+ try{
+  const loaded=await basketballLoad(date,force,token);if(!loaded||token!==basketballRenderToken)return;
+  const history=loaded.rows.filter(x=>x.completed&&x.date<date),fixtures=loaded.rows.filter(x=>x.date===date&&!x.completed&&x.state!=="in").sort((a,b)=>a.time.localeCompare(b.time));
+  const items=fixtures.map(x=>({...x,model:basketballPredict(x,history)}));
+  let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,loaded.rows);
+  const won=archive.filter(x=>x.outcome==="won").length,lost=archive.filter(x=>x.outcome==="lost").length,pending=archive.filter(x=>x.outcome==="pending").length,done=won+lost;
+  $("basketballSummary").innerHTML="<div class='summary-item'><span class='summary-number'>"+won+"</span><span class='summary-label'>✅ Doğru</span></div><div class='summary-item'><span class='summary-number'>"+lost+"</span><span class='summary-label'>❌ Yanlış</span></div><div class='summary-item'><span class='summary-number'>"+pending+"</span><span class='summary-label'>⏳ Bekleyen</span></div><div class='small' style='grid-column:1/-1;text-align:right'>Başarı oranı: <b style='color:#ff8292'>%"+(done?(won/done*100).toFixed(1):"0.0")+"</b> · "+done+" sonuçlanan / "+archive.length+" kayıt</div>";
+  const eligible=items.filter(x=>x.model);status.textContent="NBA · "+fixtures.length+" maç bulundu · "+eligible.length+" tahmin üretildi"+(items.length-eligible.length?" · "+(items.length-eligible.length)+" maçta yeterli geçmiş veri yok":"")+(loaded.failed?" · "+loaded.failed+" tarih akışı alınamadı":" · ESPN kontrol edildi");
+  if(!fixtures.length){list.innerHTML="<div class='panel small'>Seçilen tarihte ESPN NBA fikstüründe maç bulunamadı.</div>";return;}
+  list.innerHTML=items.map(x=>{
+   const m=x.model;if(!m)return "<div class='match'><div class='meta'>🇺🇸 ABD · NBA · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
+   const home=m.homeWin>=m.awayWin,pct=Math.max(m.homeWin,m.awayWin)*100;
+   return "<div class='match nba-card'><div class='meta'>🇺🇸 ABD · NBA · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
+  }).join("");
+ }catch(e){if(token===basketballRenderToken){status.textContent="Basketbol verisi alınamadı: "+String(e?.message||e);list.innerHTML="<div class='panel small'>ESPN veri akışına ulaşılamadı. Yenileyerek tekrar deneyebilirsin.</div>";}}
+ finally{if(token===basketballRenderToken)basketballLoading=false;}
+}
+
 function golAnalizAltSekme(name){
  activeGoalAnalysisType=name;
  const sections={sixPlus:"sixPlusBolumu",firstHalf15:"firstHalf15Bolumu",over25:"over25Bolumu",over35:"over35Bolumu",over45:"over45Bolumu",firstHalfBtts:"firstHalfBttsBolumu",secondHalfBtts:"secondHalfBttsBolumu"};
@@ -4475,7 +4565,7 @@ function golAnalizAltSekme(name){
 }
 
 function sekmeAc(name,fromBack=false){
- const ids={finishedMatches:"finishedMatchesBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",predictions:"predictionsBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
+ const ids={finishedMatches:"finishedMatchesBolumu",basketball:"basketballBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",predictions:"predictionsBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};
  // Zaten acik olan sekmeye tekrar basildiysa pahali liste/analiz cizimini tekrarlama.
  if(activeTabName===name)return;
  if(!fromBack&&!appBackNavigation){
@@ -4517,6 +4607,7 @@ function sekmeAc(name,fromBack=false){
   if(name==="periodAnalysis")testleriHesapla();
    if(name==="golAnaliz")golAnalizAltSekme("sixPlus");
   if(name==="betTrends")istatistikDedektifiRender();
+  if(name==="basketball")basketballRender(false);
  },0);
  });
 }

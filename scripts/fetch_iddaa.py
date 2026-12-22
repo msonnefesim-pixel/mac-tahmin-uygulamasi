@@ -9,10 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 BASE = "https://sportsbookv2.iddaa.com/sportsbook"
-URLS = {
-    "events": BASE + "/events?st=1&type=0&version=0",
-    "competitions": BASE + "/competitions?st=1",
-}
+# İddaa spor kimlikleri: 1=futbol, 2=basketbol.
+SPORTS = (1, 2)
+
 HEADERS = {
     "Accept": "application/json, text/plain, */*",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
@@ -75,16 +74,39 @@ def fetch_event_detail(event):
     return event, False
 
 def main():
-    events_payload = get_json(URLS["events"])
-    comps_payload = get_json(URLS["competitions"])
-    events = extract(events_payload, ("events",))
-    competitions = extract(comps_payload, ("competitions",))
+    events = []
+    competitions = []
+    sport_counts = {}
+    # Her spor dalını ayrı endpoint çağrısıyla al; yalnızca st=1 kullanmak
+    # basketbol bültenini tamamen dışarıda bırakıyordu.
+    for sport_id in SPORTS:
+        events_url = f"{BASE}/events?st={sport_id}&type=0&version=0"
+        competitions_url = f"{BASE}/competitions?st={sport_id}"
+        events_payload = get_json(events_url)
+        comps_payload = get_json(competitions_url)
+        sport_events = extract(events_payload, ("events",))
+        sport_competitions = extract(comps_payload, ("competitions",))
+        if not isinstance(sport_events, list):
+            raise RuntimeError(f"İddaa spor {sport_id} etkinlik yanıtı geçersiz; mevcut dosya korunacak.")
+        recognizable = [event for event in sport_events if isinstance(event, dict) and event.get("hn") and event.get("an")]
+        if sport_events and not recognizable:
+            raise RuntimeError(f"İddaa spor {sport_id} bülteninde takım adı bulunamadı; mevcut dosya korunacak.")
+        for event in recognizable:
+            event["sid"] = sport_id
+        for competition in sport_competitions:
+            if isinstance(competition, dict):
+                competition["sid"] = sport_id
+        events.extend(recognizable)
+        competitions.extend(x for x in sport_competitions if isinstance(x, dict))
+        sport_counts[str(sport_id)] = len(recognizable)
+        print(f"İddaa spor {sport_id}: {len(recognizable)} etkinlik, {len(sport_competitions)} lig kaydı.")
+
     if not events:
         raise RuntimeError("İddaa etkinlik listesi boş; mevcut dosya korunacak.")
-    # Sanity check: the feed should contain at least some recognizable event records.
-    recognizable = sum(1 for event in events if isinstance(event, dict) and event.get("hn") and event.get("an"))
-    if recognizable == 0:
-        raise RuntimeError("Bültende takım adı olan etkinlik bulunamadı; mevcut dosya korunacak.")
+    unique = {}
+    for event in events:
+        unique[(str(event.get("sid", "")), str(event.get("i", "")))] = event
+    events = list(unique.values())
     detailed_count = 0
     with ThreadPoolExecutor(max_workers=12) as pool:
         for event, detailed in pool.map(fetch_event_detail, events):
@@ -97,6 +119,7 @@ def main():
         "events": events,
         "competitions": competitions,
         "event_count": len(events),
+        "sport_event_counts": sport_counts,
     }
     temp = "iddaa.json.tmp"
     with open(temp, "w", encoding="utf-8") as file:

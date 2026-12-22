@@ -6261,7 +6261,7 @@ async function recordIddaaOddsMovement(events){
  try{localStorage.setItem("yapaycinOddsSnapshotV1",JSON.stringify({at:now,values:current}))}catch(e){}
  return compared;
 }
-let oddsRadarData=null,oddsRadarLoading=false,oddsRadarDetailGroups=[],oddsRadarModalPreviousOverflow='',oddsRadarSportFilter="football",oddsRadarShown=20;
+let oddsRadarData=null,oddsRadarLoading=false,oddsRadarDetailGroups=[],oddsRadarModalPreviousOverflow='',oddsRadarSportFilter="football",oddsRadarShown=20,oddsRadarPrepared=null;
 function oddsRadarIsBasketball(item){
  const id=Number(item&&item.sport_id);
  if(id===2)return true;
@@ -6283,24 +6283,28 @@ function oddsRadarTime(value){
 }
 function oddsRadarRender(){
  const list=$("oddsRadarList");if(!list)return;
- const data=oddsRadarData||{},allItems=Object.values(data.items||{}),items=allItems.filter(item=>(oddsRadarSportFilter==="basketball")===oddsRadarIsBasketball(item));
- const now=Date.now();
- const active=items.filter(item=>{
-  const kickoff=Date.parse(item.kickoff||"");
-  return Array.isArray(item.points)&&item.points.length>1&&(!Number.isFinite(kickoff)||kickoff>=now-60*60*1000);
- });
- const groups=new Map();
- active.forEach(item=>{
-  const key=[item.country||"",item.league||"",item.kickoff||"",item.home||"",item.away||""].join("|");
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(item);
- });
- const matches=[...groups.values()].sort((a,b)=>{
-  const latest=x=>Math.max(...x.map(i=>Date.parse(i.points[i.points.length-1].at)||0));
-  return latest(b)-latest(a);
- });
+ const data=oddsRadarData||{};
+ if(!oddsRadarPrepared){
+  const bySport={football:new Map(),basketball:new Map()},counts={football:0,basketball:0};
+  const now=Date.now();
+  Object.values(data.items||{}).forEach(item=>{
+   const sport=oddsRadarIsBasketball(item)?"basketball":"football";
+   counts[sport]++;
+   const kickoff=Date.parse(item.kickoff||"");
+   if(!Array.isArray(item.points)||item.points.length<2||(Number.isFinite(kickoff)&&kickoff<now-60*60*1000))return;
+   const key=[item.country||"",item.league||"",item.kickoff||"",item.home||"",item.away||""].join("|");
+   if(!bySport[sport].has(key))bySport[sport].set(key,[]);
+   bySport[sport].get(key).push(item);
+  });
+  const sortGroups=map=>[...map.values()].sort((a,b)=>{
+   const latest=x=>Math.max(...x.map(i=>Date.parse(i.points[i.points.length-1].at)||0));
+   return latest(b)-latest(a);
+  });
+  oddsRadarPrepared={counts,matches:{football:sortGroups(bySport.football),basketball:sortGroups(bySport.basketball)}};
+ }
+ const sport=oddsRadarSportFilter,itemsCount=oddsRadarPrepared.counts[sport],matches=oddsRadarPrepared.matches[sport];
  const tracked=$("oddsRadarTracked"),moved=$("oddsRadarMoved"),updated=$("oddsRadarUpdated"),status=$("oddsRadarStatus");
- if(tracked)tracked.textContent=items.length.toLocaleString("tr-TR");
+ if(tracked)tracked.textContent=itemsCount.toLocaleString("tr-TR");
  if(moved)moved.textContent=matches.length.toLocaleString("tr-TR");
  if(updated)updated.textContent=data.updated_at?oddsRadarTime(data.updated_at):"—";
  if(status)status.textContent="Merkezî arşiv · "+(data.source||"Resmî bülten")+(data.updated_at?" · Son kayıt: "+oddsRadarTime(data.updated_at):"");
@@ -6358,7 +6362,7 @@ async function oddsRadarLoad(force=false){
   if(!response.ok)throw new Error("Merkezî arşiv henüz hazırlanmadı ("+response.status+").");
   const data=await response.json();
   if(!data||data.schemaVersion!==1||!data.items||typeof data.items!=="object")throw new Error("Oran arşivinin biçimi doğrulanamadı.");
-  oddsRadarData=data;
+  oddsRadarData=data;oddsRadarPrepared=null;
   oddsRadarRender();
  }catch(error){
   if(status)status.textContent=String(error.message||error);

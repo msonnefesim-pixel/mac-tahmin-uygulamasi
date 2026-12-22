@@ -4502,7 +4502,7 @@ async function basketballLoad(date,force,token){
 }
 function basketballTeamForm(rows,id,venue){
  const all=rows.filter(x=>x.completed&&(x.homeId===id||x.awayId===id)&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).sort((a,b)=>b.date.localeCompare(a.date));
- const venueRows=all.filter(x=>(x.homeId===id)===(venue==="home")),use=venueRows.length>=2?venueRows:all;
+ const venueRows=venue==="all"?all:all.filter(x=>(x.homeId===id)===(venue==="home")),use=venueRows.length>=2?venueRows:all;
  let scored=0,allowed=0,weight=0;
  use.slice(0,8).forEach((x,i)=>{const isHome=x.homeId===id,w=Math.pow(.92,i);scored+=(isHome?x.homeScore:x.awayScore)*w;allowed+=(isHome?x.awayScore:x.homeScore)*w;weight+=w;});
  return {scored:weight?scored/weight:0,allowed:weight?allowed/weight:0,count:all.length,venueCount:venueRows.length};
@@ -4529,9 +4529,11 @@ function basketballScorePicks(archive,rows){
  return archive;
 }
 async function basketballRender(force=false){
- const token=++basketballRenderToken,status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate");if(!status||!list)return;
+ const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate");if(!status||!list)return;
+ if(basketballLoading&&!force)return;
+ const token=++basketballRenderToken;
  if(!dateInput.value)dateInput.value=today();const date=dateInput.value;
- if(basketballLoading&&!force)return;basketballLoading=true;status.textContent="ESPN NBA fikstürü ve son 21 günlük skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
+ basketballLoading=true;status.textContent="ESPN NBA fikstürü ve son 21 günlük skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
  try{
   const loaded=await basketballLoad(date,force,token);if(!loaded||token!==basketballRenderToken)return;
   const history=loaded.rows.filter(x=>x.completed&&x.date<date),fixtures=loaded.rows.filter(x=>x.date===date&&!x.completed&&x.state!=="in").sort((a,b)=>a.time.localeCompare(b.time));

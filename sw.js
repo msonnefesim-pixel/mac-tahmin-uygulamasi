@@ -14,7 +14,7 @@ self.addEventListener("activate", event => {
       if(key===CACHE_NAME)continue;
       try{
         const old=await caches.open(key);
-        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz"]){
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz"]){
           const request=new Request(new URL(path,self.registration.scope).href);
           if(!await current.match(request)){
             const response=await old.match(request);
@@ -98,6 +98,21 @@ self.addEventListener("fetch", event => {
   }
 
   if (url.pathname.endsWith("/popular-bets.json")) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const baseRequest=new Request(url.origin+url.pathname);
+      try{
+        const fresh=await fetch(event.request,{cache:"no-store"});
+        if(fresh.ok)await cache.put(baseRequest,fresh.clone());
+        return fresh;
+      }catch(error){
+        return (await cache.match(baseRequest))||Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (url.pathname.endsWith("/basketball.json")) {
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
       const baseRequest=new Request(url.origin+url.pathname);

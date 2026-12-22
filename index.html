@@ -4594,8 +4594,12 @@ async function basketballEnsureIddaa(token){
  return basketballIddaaHasEvents();
 }
 function basketballFindIddaaEvent(fixture){
- const event=iddaaFindEventForFixture(fixture);
- return event&&String(event.sid??event.sport_id??"")==="2"?event:null;
+ const date=iddaaFixtureDateKey(fixture),home=iddaaTeamKey(fixture.home),away=iddaaTeamKey(fixture.away);
+ const basketballEvents=IDDAA_EVENTS.filter(e=>String(e.sid??e.sport_id??"")==="2");
+ const exact=basketballEvents.find(e=>iddaaEventKey(iddaaDateKey(e),e.hn,e.an)===iddaaEventKey(date,home,away));
+ if(exact)return exact;
+ const near=[-1,0,1].flatMap(n=>IDDAA_BY_DATE.get(iddaaShiftDate(date,n))||[]).filter(e=>String(e.sid??e.sport_id??"")==="2");
+ return iddaaBestMatch("basketball",date,home,away,iddaaFixtureTimestamp(fixture),near,iddaaDateKey,e=>e.hn,e=>e.an,iddaaEventTimestamp);
 }
 async function basketballRender(force=false){
  const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate"),leagueInput=$("basketballLeague");if(!status||!list)return;

@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V699";
+const APP_VERSION = "V700";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4495,11 +4495,29 @@ async function basketballFetchDay(date,force){
  }finally{clearTimeout(timer)}
 }
 async function basketballLoad(date,force,token){
- const dates=[];for(let i=21;i>=0;i--)dates.push(dateAdd(date,-i));
- const result=new Array(dates.length);let cursor=0,failed=0;
- await Promise.all(Array.from({length:5},async()=>{while(cursor<dates.length){const i=cursor++;try{result[i]=await basketballFetchDay(dates[i],force)}catch(e){result[i]=[];failed++}if(token!==basketballRenderToken)return;}}));
- if(token!==basketballRenderToken)return null;
- const map=new Map();result.flat().forEach(x=>map.set(x.id,x));return {rows:[...map.values()],failed};
+ const from=dateAdd(date,-21),cache=basketballCacheRead(),rangeKey="RANGE_"+from+"_"+date,old=cache[rangeKey];
+ if(!force&&old&&Date.now()-old.at<15*60*1000&&Array.isArray(old.rows))return {rows:old.rows,failed:0};
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
+ try{
+  const url=BASKETBALL_URL+"?dates="+from.replace(/-/g,"")+"-"+date.replace(/-/g,"")+"&limit=500";
+  const res=await fetch(url,{cache:"no-store",signal:ctrl.signal});
+  if(!res.ok)throw Error("ESPN HTTP "+res.status);
+  const payload=await res.json();
+  if(!Array.isArray(payload?.events))throw Error("ESPN tarih aralığı yanıtı doğrulanamadı");
+  if(token!==basketballRenderToken)return null;
+  const rows=basketballEventRows(payload,date),next=basketballCacheRead();
+  next[rangeKey]={at:Date.now(),rows};
+  const keys=Object.keys(next).filter(k=>k.startsWith("RANGE_")).sort();while(keys.length>8)delete next[keys.shift()];
+  try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(next))}catch(e){}
+  return {rows,failed:0};
+ }catch(e){
+  if(token!==basketballRenderToken)return null;
+  // Aralık akışı erişilemezse yalnızca seçilen gün ve bir önceki güne düş; 22 ayrı isteği başlatıp ekranı kilitleme.
+  try{
+   const fallback=await Promise.all([basketballFetchDay(date,force),basketballFetchDay(dateAdd(date,-1),force)]);
+   return {rows:fallback.flat(),failed:1};
+  }catch(fallbackError){throw e;}
+ }finally{clearTimeout(timer)}
 }
 function basketballTeamForm(rows,id,venue){
  const all=rows.filter(x=>x.completed&&(x.homeId===id||x.awayId===id)&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).sort((a,b)=>b.date.localeCompare(a.date));

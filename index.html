@@ -1732,7 +1732,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V721";
+const APP_VERSION = "V722";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6047,17 +6047,21 @@ async function testleriHesaplaLegacy(force=false){
 }
 
 /* V581 · Geçmiş Model Testi merkezi olarak hazırlanır; kullanıcı cihazında ağır hesaplama çalıştırılmaz. */
+/* V722: Aynı rapor aynı sekme oturumunda tekrar tekrar indirilip çizilmez. */
+let periodAnalysisLoadedKey="";
 async function testleriHesapla(force=false){
  if(analysisRunning)return;
- analysisRunning=true;
  const status=$("analizDurum"),area=$("donemAnalizleri");
+ const loadKey=APP_VERSION+"|"+String(HISTORY_DATA_UPDATED||"");
+ if(!force&&area?.dataset.loadedKey===loadKey&&area.innerHTML)return;
+ analysisRunning=true;
  status.textContent="Merkezi geçmiş model raporu yükleniyor...";
  try{
   const response=await fetch("./period-analysis.json"+(force?"?v="+Date.now():""),{cache:force?"no-store":"default"});
   if(!response.ok)throw new Error("Merkezi rapor henüz yayımlanmadı ("+response.status+")");
   const report=await response.json();
   if(!report||!report.html||report.appVersion!==APP_VERSION||String(report.dataUpdated||"")!==String(HISTORY_DATA_UPDATED||"")){
-   area.innerHTML="<div class='analysis-box'>Geçmiş model raporu yeni veri için merkezi olarak hazırlanıyor. Hazır olduğunda bu bölüm otomatik açılabilecek.</div>";
+   area.innerHTML="<div class='analysis-box'>Geçmiş model raporu yeni veri için merkezi olarak hazırlanıyor. Hazır olduğunda bu bölüm otomatik açılabilecek.</div>";area.dataset.loadedKey=loadKey;
    status.textContent="Merkezi rapor güncelleniyor. Telefonunda uzun hesaplama yapılmayacak.";
    return;
   }

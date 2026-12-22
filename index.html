@@ -1543,7 +1543,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 
 
-<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero"><span class="odds-radar-kicker">YAPAYCİN · BASKETBOL VERİ & ANALİZ</span><h2>🏀 BASKETBOL TAHMİN</h2><p>NBA maçlarını doğrulanmış skor geçmişi, hücum-savunma performansı ve saha avantajıyla değerlendir.</p></div><div class="panel"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">NBA fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN skor akışında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. EuroLeague ve Türkiye Basketbol Süper Ligi, güvenilir veri akışları doğrulandıktan sonra eklenecek.</div></div></section>
+<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero"><span class="odds-radar-kicker">YAPAYCİN · BASKETBOL VERİ & ANALİZ</span><h2>🏀 BASKETBOL TAHMİN</h2><p>NBA, EuroLeague ve EuroCup maçlarını doğrulanmış skor geçmişi, hücum-savunma performansı ve saha avantajıyla değerlendir.</p></div><div class="panel"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">Seçilen ligin fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN ve EuroLeague Basketball veri akışlarında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. Türkiye Basketbol Süper Ligi ve FIBA Şampiyonlar Ligi veri bağlantıları doğrulama aşamasındadır.</div></div></section>
 
 <section id="oddsRadarBolumu" class="hidden">
  <div class="odds-radar-hero">
@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V696";
+const APP_VERSION = "V697";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4528,27 +4528,65 @@ function basketballScorePicks(archive,rows){
  if(changed)try{localStorage.setItem(BASKETBALL_ARCHIVE,JSON.stringify(archive.slice(-1500)))}catch(e){}
  return archive;
 }
+
+const BASKETBALL_EURO_BASE="https://api-live.euroleague.net/v2/competitions/";
+function basketballSeasonStart(date){const d=new Date(date+"T12:00:00Z");return d.getUTCMonth()>=6?d.getUTCFullYear():d.getUTCFullYear()-1;}
+function basketballEuroRows(payload,league,seasonCode){
+ const games=Array.isArray(payload?.data)?payload.data:[];
+ return games.map(g=>{
+  const local=g.local||{},road=g.road||{},lc=local.club||{},rc=road.club||{};
+  const home=String(lc.name||lc.clubName||g.localClubName||""),away=String(rc.name||rc.clubName||g.roadClubName||"");
+  const rawDate=String(g.localDate||g.date||g.utcDate||"").trim();
+  let date=rawDate.slice(0,10);
+  if(/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)){const p=rawDate.split("/");date=p[2]+"-"+p[1]+"-"+p[0];}
+  const hs=local.score==null||local.score===""?null:Number(local.score),as=road.score==null||road.score===""?null:Number(road.score);
+  const code=String(g.gameCode||g.game_code||g.identifier||g.id||"");
+  const played=g.played===true||String(g.gameStatus||"").toLowerCase().includes("finish")||(Number.isFinite(hs)&&Number.isFinite(as));
+  return {id:league+"_"+seasonCode+"_"+code,date, time:String(g.hour||g.localTime||""),home,away,homeId:league+"_"+String(lc.code||lc.clubCode||home),awayId:league+"_"+String(rc.code||rc.clubCode||away),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:played, state:played?"post":"pre",league:league==="euroleague"?"EuroLeague":"EuroCup",source:"EuroLeague Basketball"};
+ }).filter(x=>x.home&&x.away&&x.date&&x.id);
+}
+async function basketballFetchEuropean(league,date,force){
+ const seasonStart=basketballSeasonStart(date),seasonCode=(league==="euroleague"?"E":"U")+seasonStart,cache=basketballCacheRead(),key="EURO_"+seasonCode,old=cache[key];
+ if(!force&&old&&Date.now()-old.at<30*60*1000)return old.rows||[];
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ try{
+  const url=BASKETBALL_EURO_BASE+(league==="euroleague"?"E":"U")+"/seasons/"+seasonCode+"/games?limit=500&offset=0";
+  const res=await fetch(url,{cache:"no-store",signal:ctrl.signal});
+  if(!res.ok)throw Error("EuroLeague veri servisi HTTP "+res.status);
+  const payload=await res.json();if(!Array.isArray(payload?.data))throw Error("EuroLeague yanıt biçimi doğrulanamadı");
+  const rows=basketballEuroRows(payload,league,seasonCode);
+  cache[key]={at:Date.now(),rows};
+  const keys=Object.keys(cache).sort();while(keys.length>40)delete cache[keys.shift()];
+  try{localStorage.setItem(BASKETBALL_CACHE,JSON.stringify(cache))}catch(e){}
+  return rows;
+ }finally{clearTimeout(timer)}
+}
+
 async function basketballRender(force=false){
- const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate");if(!status||!list)return;
+ const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate"),leagueInput=$("basketballLeague");if(!status||!list)return;
  if(basketballLoading&&!force)return;
  const token=++basketballRenderToken;
- if(!dateInput.value)dateInput.value=today();const date=dateInput.value;
- basketballLoading=true;status.textContent="ESPN NBA fikstürü ve son 21 günlük skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
+ if(!dateInput.value)dateInput.value=today();const date=dateInput.value,league=leagueInput?.value||"nba";
+ basketballLoading=true;status.textContent="Seçilen lig için fikstür ve geçmiş skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
  try{
-  const loaded=await basketballLoad(date,force,token);if(!loaded||token!==basketballRenderToken)return;
-  const history=loaded.rows.filter(x=>x.completed&&x.date<date),fixtures=loaded.rows.filter(x=>x.date===date&&!x.completed&&x.state!=="in").sort((a,b)=>a.time.localeCompare(b.time));
+  let loaded;
+  if(league==="nba")loaded=await basketballLoad(date,force,token);
+  else {const rows=await basketballFetchEuropean(league,date,force);loaded={rows,failed:0};}
+  if(!loaded||token!==basketballRenderToken)return;
+  const history=loaded.rows.filter(x=>x.completed&&x.date<date),fixtures=loaded.rows.filter(x=>x.date===date&&!x.completed).sort((a,b)=>a.time.localeCompare(b.time));
   const items=fixtures.map(x=>({...x,model:basketballPredict(x,history)}));
   let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,loaded.rows);
   const won=archive.filter(x=>x.outcome==="won").length,lost=archive.filter(x=>x.outcome==="lost").length,pending=archive.filter(x=>x.outcome==="pending").length,done=won+lost;
   $("basketballSummary").innerHTML="<div class='summary-item'><span class='summary-number'>"+won+"</span><span class='summary-label'>✅ Doğru</span></div><div class='summary-item'><span class='summary-number'>"+lost+"</span><span class='summary-label'>❌ Yanlış</span></div><div class='summary-item'><span class='summary-number'>"+pending+"</span><span class='summary-label'>⏳ Bekleyen</span></div><div class='small' style='grid-column:1/-1;text-align:right'>Başarı oranı: <b style='color:#ff8292'>%"+(done?(won/done*100).toFixed(1):"0.0")+"</b> · "+done+" sonuçlanan / "+archive.length+" kayıt</div>";
-  const eligible=items.filter(x=>x.model);status.textContent="NBA · "+fixtures.length+" maç bulundu · "+eligible.length+" tahmin üretildi"+(items.length-eligible.length?" · "+(items.length-eligible.length)+" maçta yeterli geçmiş veri yok":"")+(loaded.failed?" · "+loaded.failed+" tarih akışı alınamadı":" · ESPN kontrol edildi");
-  if(!fixtures.length){list.innerHTML="<div class='panel small'>Seçilen tarihte ESPN NBA fikstüründe maç bulunamadı.</div>";return;}
+  const eligible=items.filter(x=>x.model),leagueLabel=league==="nba"?"NBA":league==="euroleague"?"EuroLeague":"EuroCup";
+  status.textContent=leagueLabel+" · "+fixtures.length+" maç bulundu · "+eligible.length+" tahmin üretildi"+(items.length-eligible.length?" · "+(items.length-eligible.length)+" maçta yeterli geçmiş veri yok":"")+(loaded.failed?" · "+loaded.failed+" tarih akışı alınamadı":" · Veri kaynağı kontrol edildi");
+  if(!fixtures.length){list.innerHTML="<div class='panel small'>"+leagueLabel+" fikstüründe seçilen tarihte maç bulunamadı.</div>";return;}
   list.innerHTML=items.map(x=>{
-   const m=x.model;if(!m)return "<div class='match'><div class='meta'>🇺🇸 ABD · NBA · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
+   const m=x.model;if(!m)return "<div class='match'><div class='meta'>"+(x.league==="NBA"?"🇺🇸 ABD":"🇪🇺 AVRUPA")+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
    const home=m.homeWin>=m.awayWin,pct=Math.max(m.homeWin,m.awayWin)*100;
-   return "<div class='match nba-card'><div class='meta'>🇺🇸 ABD · NBA · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
+   return "<div class='match nba-card'><div class='meta'>"+(x.league==="NBA"?"🇺🇸 ABD":"🇪🇺 AVRUPA")+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
   }).join("");
- }catch(e){if(token===basketballRenderToken){status.textContent="Basketbol verisi alınamadı: "+String(e?.message||e);list.innerHTML="<div class='panel small'>ESPN veri akışına ulaşılamadı. Yenileyerek tekrar deneyebilirsin.</div>";}}
+ }catch(e){if(token===basketballRenderToken){status.textContent="Basketbol verisi alınamadı: "+String(e?.message||e);list.innerHTML="<div class='panel small'>Seçilen ligin veri akışına ulaşılamadı. Yenileyerek tekrar deneyebilirsin.</div>";}}
  finally{if(token===basketballRenderToken)basketballLoading=false;}
 }
 

@@ -900,6 +900,19 @@ option{background:#141015!important;color:#f5f5f5!important}
 
 /* V582 · Oran Radarı */
 .odds-radar-hero{position:relative;overflow:hidden;padding:16px 14px;margin:8px 0 12px;border:1px solid #67202d;border-radius:14px;background:radial-gradient(circle at 95% 0%,#65132455,transparent 42%),linear-gradient(135deg,#241016,#111113 72%);box-shadow:0 8px 22px #0007}
+/* V711 · Basketbol bölümüne özel saha/arena görünümü */
+.basketball-hero{min-height:190px;padding:17px 15px 15px;border:1px solid #a94320;background:radial-gradient(circle at 88% 38%,#e66a2738,transparent 34%),radial-gradient(circle at 8% 100%,#9d102b55,transparent 45%),linear-gradient(135deg,#260d12 0%,#171114 58%,#090909 100%);box-shadow:0 10px 28px #0009,inset 0 1px #ffffff18}
+.basketball-hero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 29px,#fff 30px 31px),linear-gradient(90deg,transparent 49.7%,#fff 50%,transparent 50.3%)}
+.basketball-hero h2{position:relative;margin:8px 0 5px;font-size:25px;letter-spacing:1px;text-shadow:0 2px 12px #ff542c66}
+.basketball-hero p{position:relative;max-width:78%;color:#ead8d3;font-size:12px}
+.basketball-hero .odds-radar-kicker{color:#ff9b63;letter-spacing:2.2px}
+.basketball-hero-tag{position:relative;display:inline-block;margin-top:8px;padding:5px 8px;border:1px solid #a94320;border-radius:20px;background:#581b1dcc;color:#ffc09c;font-size:9px;font-weight:900;letter-spacing:.8px}
+.basketball-league-pills{position:relative;display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+.basketball-league-pills span{padding:5px 7px;border:1px solid #74402f;border-radius:7px;background:#1b1414;color:#ffe0d0;font-size:9px;font-weight:900;letter-spacing:.4px}
+.basketball-orb{position:absolute;right:13px;top:54px;width:76px;height:76px;display:grid;place-items:center;border:2px solid #ff9a57;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffbd7d,#e66a27 55%,#8d2b12);box-shadow:0 0 0 7px #e66a2718,0 0 28px #f06a2d66;font-size:43px;transform:rotate(-12deg)}
+.basketball-controls{border:1px solid #6c3026;border-left:4px solid #e66a27;background:linear-gradient(145deg,#211719,#151313);box-shadow:0 5px 18px #0006}
+.basketball-controls button.secondary{background:linear-gradient(135deg,#8f172b,#50101d);border:1px solid #c84a45;color:#fff;box-shadow:inset 0 1px #ffffff22}
+.basketball-controls input:focus,.basketball-controls select:focus{outline:2px solid #e66a27;border-color:#ff9b63}
 .odds-radar-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#ff6478}
 .odds-radar-hero h2{margin:5px 0 4px;color:#fff;font-size:22px;letter-spacing:.5px}
 .odds-radar-hero p{margin:0;color:#c6b9bc;font-size:11px;line-height:1.5}
@@ -1543,7 +1556,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 
 
-<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero"><span class="odds-radar-kicker">YAPAYCİN · BASKETBOL VERİ & ANALİZ</span><h2>🏀 BASKETBOL TAHMİN</h2><p>NBA, EuroLeague ve EuroCup maçlarını doğrulanmış skor geçmişi, hücum-savunma performansı ve saha avantajıyla değerlendir.</p></div><div class="panel"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><label for="basketballLeague" style="display:block;font-weight:800;margin:12px 0 5px">🏆 Lig seçimi</label><select id="basketballLeague" onchange="basketballRender(false)"><option value="all">🌍 Hepsi</option><option value="nba">🇺🇸 NBA</option><option value="euroleague">🇪🇺 EuroLeague</option><option value="eurocup">🇪🇺 EuroCup</option></select><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">Seçilen ligin fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN ve EuroLeague Basketball veri akışlarında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. Türkiye Basketbol Süper Ligi ve FIBA Şampiyonlar Ligi veri bağlantıları doğrulama aşamasındadır.</div></div></section>
+<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero basketball-hero"><span class="odds-radar-kicker">🏀 YAPAYCİN · COURTSIDE ANALİZ</span><div class="basketball-hero-tag">CANLI VERİ AKIŞI · İSTATİSTİKSEL MODEL</div><h2>🏀 BASKETBOL ARENASI</h2><p>NBA · EuroLeague · EuroCup<br>Takım formu, hücum gücü, savunma direnci ve saha avantajıyla sayı tahminleri.</p><div class="basketball-league-pills"><span>🇺🇸 NBA</span><span>🇪🇺 EUROLEAGUE</span><span>🏆 EUROCUP</span></div><div class="basketball-orb" aria-hidden="true">🏀</div></div><div class="panel basketball-controls"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><label for="basketballLeague" style="display:block;font-weight:800;margin:12px 0 5px">🏆 Lig seçimi</label><select id="basketballLeague" onchange="basketballRender(false)"><option value="all">🌍 Hepsi</option><option value="nba">🇺🇸 NBA</option><option value="euroleague">🇪🇺 EuroLeague</option><option value="eurocup">🇪🇺 EuroCup</option></select><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">Seçilen ligin fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN ve EuroLeague Basketball veri akışlarında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. Türkiye Basketbol Süper Ligi ve FIBA Şampiyonlar Ligi veri bağlantıları doğrulama aşamasındadır.</div></div></section>
 
 <section id="oddsRadarBolumu" class="hidden">
  <div class="odds-radar-hero">
@@ -1634,7 +1647,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V710";
+const APP_VERSION = "V711";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

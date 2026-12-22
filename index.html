@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V702";
+const APP_VERSION = "V703";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4497,7 +4497,7 @@ async function basketballFetchDay(date,force){
 }
 async function basketballLoad(date,force,token){
  const from=dateAdd(date,-21),dates=[];
- for(let d=from;d<=date;d=dateAdd(d,1))dates.push(d);
+ const through=dateAdd(date,1);for(let d=from;d<=through;d=dateAdd(d,1))dates.push(d);
  const rows=[],errors=[];let cursor=0;
  async function worker(){
   while(cursor<dates.length){

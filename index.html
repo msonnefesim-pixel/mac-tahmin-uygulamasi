@@ -1282,6 +1282,12 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 /* V717: Teknik yükleme ölçümü yalnızca dahili performans takibinde kalsın; menüde gösterilmesin. */
 #footballLoadMetrics{display:none!important}
+
+/* V718: Piyasa verilerini aynı sekmede futbol ve basketbol olarak ayır. */
+.iddaa-sport-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 14px}
+.iddaa-sport-tabs button{min-height:48px;border:1px solid #48515d;border-radius:11px;background:#171d25;color:#dce5ef;font-weight:900;font-size:.95rem}
+.iddaa-sport-tabs button.active{background:linear-gradient(135deg,#7d171d,#351015);border:2px solid #ef555d;color:#fff;box-shadow:0 4px 14px #0006}
+.iddaa-sport-tabs button#iddaaBasketballTab.active{background:linear-gradient(135deg,#a64c16,#48200e);border-color:#ff9a45}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1583,6 +1589,10 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 </section>
  <section id="iddaaBolumu" class="hidden">
  <h2>💹 PİYASA VERİLERİ</h2>
+ <div class="iddaa-sport-tabs" role="tablist" aria-label="Piyasa verisi spor seçimi">
+  <button type="button" id="iddaaFootballTab" class="active" role="tab" aria-selected="true" onclick="iddaaSportSet('football')">⚽ FUTBOL</button>
+  <button type="button" id="iddaaBasketballTab" role="tab" aria-selected="false" onclick="iddaaSportSet('basketball')">🏀 BASKETBOL</button>
+ </div>
  <div class="panel">
   <div class="analysis-box" style="border-left:3px solid #d4af37;background:#211d0b;margin-bottom:12px;padding:11px 12px">
    <b style="color:#f5d45b">📌 Bu yüzdeler ne anlama geliyor?</b>
@@ -1711,7 +1721,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V717";
+const APP_VERSION = "V718";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6381,13 +6391,14 @@ function iddaaLigSecimHazirla(){
  const select=$("iddaaLigSecim");if(!select)return;
  const current=select.value||"all",items=new Map();
  IDDAA_EVENTS.forEach(e=>{
+  if((iddaaSportFilter==="basketball")!==iddaaIsBasketballEvent(e))return;
   const id=String(e.ci??"");if(!id||items.has(id))return;
   const c=IDDAA_COMPETITIONS.get(id);if(!c)return;
   const country=countryInfo(c),name=leagueTR(c.n||c.sn||c.name||"");
   items.set(id,{label:country.flag+" "+country.name+" · "+name,sort:country.name+" "+name});
  });
  const options=[...items.entries()].sort((a,b)=>a[1].sort.localeCompare(b[1].sort,"tr"));
- select.innerHTML="<option value='all'>🌍 TÜM LİGLER ("+IDDAA_EVENTS.length+" maç havuzu)</option>"+
+ select.innerHTML="<option value='all'>🌍 TÜM LİGLER ("+items.size+" lig)</option>"+
   options.map(([id,x])=>"<option value='"+iddaaEsc(id)+"'>"+iddaaEsc(x.label)+"</option>").join("");
  select.value=items.has(current)?current:"all";
 }
@@ -6821,7 +6832,7 @@ function iddaaDateLabel(key){
 }
 function iddaaTarihleriHazirla(){
  const area=$("iddaaTarihSecim");if(!area)return;
- const dates=[...new Set(IDDAA_EVENTS.map(iddaaDateKey).filter(Boolean))].sort();
+ const dates=[...new Set(IDDAA_EVENTS.filter(e=>(iddaaSportFilter==="basketball")===iddaaIsBasketballEvent(e)).map(iddaaDateKey).filter(Boolean))].sort();
  area.innerHTML=dates.length?dates.map(d=>"<label style='display:inline-flex;width:auto;align-items:center;gap:5px;background:#292929;padding:8px;margin:3px;border-radius:7px'><input type='checkbox' class='iddaa-date' value='"+d+"' style='width:auto;margin:0'>"+iddaaDateLabel(d)+"</label>").join(""):"<span class='small'>Tarih bilgisi bulunamadı.</span>";
  area.querySelectorAll(".iddaa-date").forEach(x=>x.addEventListener("change",()=>iddaaListele()));
 }
@@ -7501,6 +7512,22 @@ function istatistikDedektifiRender(){
  const upcomingCards=cards.filter((card,index)=>!detectiveMatchStarted(fixtures[index]));
  area.innerHTML=upcomingCards.length?upcomingCards.join(""):"<div class='panel'>Şu anda yaklaşan maç yok. Başlayan maçlar Geçmiş Maçlar sekmesine taşındı.</div>";
 }
+let iddaaSportFilter="football";
+function iddaaIsBasketballEvent(e){
+ const c=IDDAA_COMPETITIONS.get(String(e?.ci??""))||{};
+ const fields=[e?.sport,e?.sport_name,e?.sn,e?.category,e?.discipline,c?.sport,c?.sport_name,c?.sn,c?.n,c?.name,c?.category].filter(Boolean).join(" ");
+ return /basket|nba|euroleague|eurocup|basketbol/.test(iddaaNorm(fields));
+}
+function iddaaSportSet(sport){
+ iddaaSportFilter=sport==="basketball"?"basketball":"football";
+ const f=$("iddaaFootballTab"),b=$("iddaaBasketballTab");
+ if(f){f.classList.toggle("active",iddaaSportFilter==="football");f.setAttribute("aria-selected",String(iddaaSportFilter==="football"));}
+ if(b){b.classList.toggle("active",iddaaSportFilter==="basketball");b.setAttribute("aria-selected",String(iddaaSportFilter==="basketball"));}
+ const search=$("iddaaArama");if(search)search.value="";
+ const dates=$("iddaaTarihSecim");if(dates)dates.querySelectorAll(".iddaa-date").forEach(x=>x.checked=false);
+ const league=$("iddaaLigSecim");if(league)league.value="all";
+ iddaaShown=20;iddaaLigSecimHazirla();iddaaTarihleriHazirla();iddaaListele();
+}
 function iddaaListele(reset=true){
  if(reset)iddaaShown=20;
  const q=iddaaNorm($("iddaaArama")?.value||"");
@@ -7508,6 +7535,7 @@ function iddaaListele(reset=true){
  const selectedMarket=$("iddaaMarketSecim")?.value||"all";
  const selectedLeague=$("iddaaLigSecim")?.value||"all";
  const rows=IDDAA_EVENTS.filter(e=>{
+  if((iddaaSportFilter==="basketball")!==iddaaIsBasketballEvent(e))return false;
   const name=iddaaNorm((e.hn||"")+" "+(e.an||"")+" "+iddaaCompetition(e));
   const date=iddaaDateKey(e);
   const hasMarket=selectedMarket==="all"?iddaaMarkets(e).length>0:selectedMarket==="category:corners"?iddaaReadableMarkets(e).some(m=>iddaaMarketCategory(m)==="corners"):selectedMarket==="category:cards"?iddaaReadableMarkets(e).some(m=>iddaaMarketCategory(m)==="cards"):iddaaReadableMarkets(e).some(m=>iddaaMarketKey(m)===selectedMarket);

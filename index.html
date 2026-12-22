@@ -1279,6 +1279,9 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('periodAnalysis')"]{--menu-accent:#d2b4ff;--menu-edge:#9b6be0;--menu-tint:#422b68;--menu-glow:#d2b4ff88}
 .analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('highGoalExpectation')"]{--menu-accent:#9af5b7;--menu-edge:#42b875;--menu-tint:#1b5135;--menu-glow:#9af5b788}
 .analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iyms')"]{--menu-accent:#ffabc8;--menu-edge:#db6794;--menu-tint:#5b2940;--menu-glow:#ffabc888}
+
+/* V717: Teknik yükleme ölçümü yalnızca dahili performans takibinde kalsın; menüde gösterilmesin. */
+#footballLoadMetrics{display:none!important}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1708,7 +1711,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V716";
+const APP_VERSION = "V717";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

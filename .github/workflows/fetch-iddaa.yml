@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - "scripts/fetch_iddaa.py"
+      - "scripts/fetch_basketball.py"
       - "scripts/update_odds_history.py"
       - ".github/workflows/fetch-iddaa.yml"
 permissions:
@@ -17,18 +18,20 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Fetch Iddaa bulletin
         run: python scripts/fetch_iddaa.py
+      - name: Fetch basketball schedules server-side
+        run: python scripts/fetch_basketball.py
       - name: Build shared odds history
         run: python scripts/update_odds_history.py
       - name: Commit updated bulletin and odds history
         run: |
-          if [ ! -s iddaa.json ] || [ ! -s odds-history.json ]; then
-            echo "Iddaa bulletin or odds history file is missing or empty."
+          if [ ! -s iddaa.json ] || [ ! -s odds-history.json ] || [ ! -s basketball.json ]; then
+            echo "Iddaa bulletin, odds history, or basketball data file is missing or empty."
             exit 1
           fi
           git config user.name "github-actions[bot]"
@@ -38,8 +41,8 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --mixed origin/main
-            git add iddaa.json odds-history.json
-            if git diff --cached --quiet -- iddaa.json odds-history.json; then
+            git add iddaa.json odds-history.json basketball.json
+            if git diff --cached --quiet -- iddaa.json odds-history.json basketball.json; then
               echo "Iddaa bulletin unchanged."
               exit 0
             fi

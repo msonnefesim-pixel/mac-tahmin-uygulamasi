@@ -55,6 +55,16 @@ def main():
     added = 0
     changed = 0
     inspected = 0
+    # Preserve the official source sport identifier (1=football, 2=basketball)
+    # on every archived odds row, including records collected before this update.
+    sport_by_event = {}
+    for event in bulletin["events"]:
+        if isinstance(event, dict) and event.get("i") is not None:
+            sport_by_event[str(event.get("i"))] = int(event.get("sid") or 1)
+
+    for row in items.values():
+        if isinstance(row, dict):
+            row["sport_id"] = sport_by_event.get(str(row.get("event_id") or ""), int(row.get("sport_id") or 1))
 
     for event in bulletin["events"]:
         if not isinstance(event, dict):
@@ -97,6 +107,7 @@ def main():
                 if not isinstance(row, dict):
                     row = {
                         "event_id": str(event_id),
+                        "sport_id": int(event.get("sid") or 1),
                         "kickoff": kickoff.isoformat(),
                         "home": home,
                         "away": away,
@@ -111,6 +122,7 @@ def main():
                     }
                     items[key] = row
                 row.update({
+                    "sport_id": int(event.get("sid") or 1),
                     "kickoff": kickoff.isoformat(),
                     "home": home,
                     "away": away,

@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V703";
+const APP_VERSION = "V704";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4579,25 +4579,44 @@ async function basketballFetchEuropean(league,date,force){
  }finally{clearTimeout(timer)}
 }
 
+async function basketballEnsureIddaa(token){
+ if(!iddaaYuklendi){
+  if(!iddaaLoading)await iddaaBaslat();
+  const until=Date.now()+45000;
+  while(iddaaLoading&&Date.now()<until){
+   if(token!==basketballRenderToken)return false;
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+ }
+ return iddaaYuklendi&&Array.isArray(IDDAA_EVENTS)&&IDDAA_EVENTS.length>0;
+}
 async function basketballRender(force=false){
  const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate"),leagueInput=$("basketballLeague");if(!status||!list)return;
  if(basketballLoading&&!force)return;
  const token=++basketballRenderToken;
  if(!dateInput.value)dateInput.value=today();const date=dateInput.value,league=leagueInput?.value||"nba";
- basketballLoading=true;status.textContent="Seçilen lig için fikstür ve geçmiş skorlar kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri hazırlanıyor...</div>";
+ basketballLoading=true;status.textContent="Seçilen lig için fikstür, geçmiş skorlar ve İddaa bülteni kontrol ediliyor...";list.innerHTML="<div class='panel'>Takım geçmişleri ve resmî bülten eşleştiriliyor...</div>";
  try{
   let loaded;
   if(league==="nba")loaded=await basketballLoad(date,force,token);
   else {const rows=await basketballFetchEuropean(league,date,force);loaded={rows,failed:0};}
   if(!loaded||token!==basketballRenderToken)return;
-  const history=loaded.rows.filter(x=>x.completed&&x.date<date),fixtures=loaded.rows.filter(x=>x.date===date&&!x.completed).sort((a,b)=>a.time.localeCompare(b.time));
+  const history=loaded.rows.filter(x=>x.completed&&x.date<date);
+  const sourceFixtures=loaded.rows.filter(x=>x.date===date&&!x.completed).sort((a,b)=>a.time.localeCompare(b.time));
+  const iddaaReady=await basketballEnsureIddaa(token);
+  if(!iddaaReady){
+   if(token===basketballRenderToken){status.textContent="İddaa'nın güncel resmî bülteni doğrulanamadı; güvenli eşleştirme yapılamadığı için tahmin gösterilmiyor.";list.innerHTML="<div class='panel'>İddaa bülteni alınamadı. İddaa'da bulunduğu doğrulanmayan basketbol maçları tahminlere eklenmedi.</div>";}
+   return;
+  }
+  const fixtures=sourceFixtures.filter(x=>!!iddaaFindEventForFixture({date:x.date,home:x.home,away:x.away,time:x.time}));
+  const excluded=sourceFixtures.length-fixtures.length;
   const items=fixtures.map(x=>({...x,model:basketballPredict(x,history)}));
   let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,loaded.rows);
   const won=archive.filter(x=>x.outcome==="won").length,lost=archive.filter(x=>x.outcome==="lost").length,pending=archive.filter(x=>x.outcome==="pending").length,done=won+lost;
   $("basketballSummary").innerHTML="<div class='summary-item'><span class='summary-number'>"+won+"</span><span class='summary-label'>✅ Doğru</span></div><div class='summary-item'><span class='summary-number'>"+lost+"</span><span class='summary-label'>❌ Yanlış</span></div><div class='summary-item'><span class='summary-number'>"+pending+"</span><span class='summary-label'>⏳ Bekleyen</span></div><div class='small' style='grid-column:1/-1;text-align:right'>Başarı oranı: <b style='color:#ff8292'>%"+(done?(won/done*100).toFixed(1):"0.0")+"</b> · "+done+" sonuçlanan / "+archive.length+" kayıt</div>";
   const eligible=items.filter(x=>x.model),leagueLabel=league==="nba"?"NBA":league==="euroleague"?"EuroLeague":"EuroCup";
-  status.textContent=leagueLabel+" · "+fixtures.length+" maç bulundu · "+eligible.length+" tahmin üretildi"+(items.length-eligible.length?" · "+(items.length-eligible.length)+" maçta yeterli geçmiş veri yok":"")+(loaded.failed?" · "+loaded.failed+" tarih akışı alınamadı":" · Veri kaynağı kontrol edildi");
-  if(!fixtures.length){list.innerHTML="<div class='panel small'>"+leagueLabel+" fikstüründe seçilen tarihte maç bulunamadı.</div>";return;}
+  status.textContent=leagueLabel+" · İddaa bülteninde "+fixtures.length+" maç eşleşti · "+eligible.length+" tahmin üretildi"+(excluded?" · "+excluded+" maç İddaa'da bulunmadığı için elendi":"")+(items.length-eligible.length?" · "+(items.length-eligible.length)+" maçta yeterli geçmiş veri yok":"")+(loaded.failed?" · "+loaded.failed+" tarih akışı alınamadı":" · Veri kaynakları kontrol edildi");
+  if(!fixtures.length){list.innerHTML="<div class='panel small'>"+(sourceFixtures.length?leagueLabel+" maçları bulundu ancak hiçbiri İddaa'nın güncel bülteninde eşleşmedi. Bu nedenle tahmin üretilmedi.":leagueLabel+" fikstüründe seçilen tarihte maç bulunamadı.")+"</div>";return;}
   list.innerHTML=items.map(x=>{
    const m=x.model;if(!m)return "<div class='match'><div class='meta'>"+(x.league==="NBA"?"🇺🇸 ABD":"🇪🇺 AVRUPA")+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
    const home=m.homeWin>=m.awayWin,pct=Math.max(m.homeWin,m.awayWin)*100;

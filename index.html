@@ -1256,6 +1256,29 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('highGoalExpectation')"]{--menu-accent:#7cdda0;--menu-edge:#397d58;--menu-tint:#173326;--menu-glow:#7cdda055}
 .analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iyms')"]{--menu-accent:#ff91b5;--menu-edge:#a44d70;--menu-tint:#38202d;--menu-glow:#ff91b555}
 
+
+/* V716: V715 menü renkleri telefonda yeterince belirgin görünmedi; daha güçlü kart kontrastı. */
+.analysis-drawer aside .analysis-drawer-link:not(#basketballMenuLink),
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink){
+ min-height:76px!important;padding:14px 12px 14px 17px!important;margin:11px 0!important;
+ border:1px solid var(--menu-edge)!important;border-left:7px solid var(--menu-accent)!important;
+ border-radius:13px!important;background-color:var(--menu-tint)!important;
+ background-image:linear-gradient(105deg,var(--menu-tint) 0%,#20232b 100%)!important;
+ box-shadow:0 0 0 1px var(--menu-edge),0 5px 16px #0009,inset 0 1px 0 #ffffff18!important;
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink) b{
+ color:var(--menu-accent)!important;font-size:15px!important;font-weight:900!important;
+ text-shadow:0 0 10px var(--menu-glow)!important;
+}
+.analysis-drawer .analysis-drawer-link:not(#basketballMenuLink) small{
+ color:#f0f2f7!important;font-size:11px!important;
+}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iddaa')"]{--menu-accent:#42f0dc;--menu-edge:#1bb9a8;--menu-tint:#104b49;--menu-glow:#42f0dc88}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('oddsRadar')"]{--menu-accent:#83c7ff;--menu-edge:#398ee0;--menu-tint:#173e67;--menu-glow:#83c7ff88}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('finishedMatches')"]{--menu-accent:#ffe17a;--menu-edge:#d5a62b;--menu-tint:#55400f;--menu-glow:#ffe17a88}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('periodAnalysis')"]{--menu-accent:#d2b4ff;--menu-edge:#9b6be0;--menu-tint:#422b68;--menu-glow:#d2b4ff88}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('highGoalExpectation')"]{--menu-accent:#9af5b7;--menu-edge:#42b875;--menu-tint:#1b5135;--menu-glow:#9af5b788}
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('iyms')"]{--menu-accent:#ffabc8;--menu-edge:#db6794;--menu-tint:#5b2940;--menu-glow:#ffabc888}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1685,7 +1708,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V715";
+const APP_VERSION = "V716";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

@@ -162,6 +162,75 @@ jobs:
                       except (ValueError, KeyError):
                           continue
 
+          # Resmi bültendeki Türkiye ve İngiltere kupa fikstürlerini tamamlayıcı kaynak olarak al.
+          # Lig fikstür kaynağında bulunmayan kupa maçları böylece kaybolmaz; tahmin modeli
+          # yeterli geçmiş örnek yoksa bu maçları yine güvenlik nedeniyle yayımlamaz.
+          odds_path = Path("iddaa.json")
+          if odds_path.is_file():
+              try:
+                  odds_data = json.loads(odds_path.read_text(encoding="utf-8"))
+                  odds_updated = datetime.fromisoformat(str(odds_data.get("updated_at", "")).replace("Z", "+00:00"))
+                  if odds_updated.tzinfo is None or (now.astimezone(ZoneInfo("UTC")) - odds_updated).total_seconds() > 24 * 3600:
+                      raise ValueError("Resmi oran bülteni güncel değil.")
+                  competitions = {
+                      str(item.get("i")): item
+                      for item in odds_data.get("competitions", [])
+                      if isinstance(item, dict) and item.get("i") is not None
+                  }
+                  existing_fixture_keys = {
+                      (item["date"], re.sub(r"[^a-z0-9]+", " ", item["home"].casefold()).strip(),
+                       re.sub(r"[^a-z0-9]+", " ", item["away"].casefold()).strip())
+                      for item in fixtures
+                  }
+                  added_cup_fixtures = 0
+                  for event in odds_data.get("events", []):
+                      if not isinstance(event, dict) or not event.get("hn") or not event.get("an"):
+                          continue
+                      competition = competitions.get(str(event.get("ci")), {})
+                      country = str(competition.get("cid", "")).upper()
+                      competition_name = str(competition.get("n") or competition.get("sn") or "").strip()
+                      normalized_competition = competition_name.casefold()
+                      if country not in ("TR", "GB"):
+                          continue
+                      if not re.search(r"kupa|\bcup\b", normalized_competition):
+                          continue
+                      if re.search(r"u\s*21|under\s*21|youth|genç", normalized_competition):
+                          continue
+                      try:
+                          kickoff = datetime.fromtimestamp(float(event.get("d")), ZoneInfo("Europe/Istanbul"))
+                      except (TypeError, ValueError, OSError, OverflowError):
+                          continue
+                      if kickoff <= now or not today <= kickoff.date() <= end_date:
+                          continue
+                      home_name, away_name = str(event["hn"]).strip(), str(event["an"]).strip()
+                      fixture_key = (
+                          kickoff.strftime("%Y-%m-%d"),
+                          re.sub(r"[^a-z0-9]+", " ", home_name.casefold()).strip(),
+                          re.sub(r"[^a-z0-9]+", " ", away_name.casefold()).strip()
+                      )
+                      if fixture_key in existing_fixture_keys:
+                          continue
+                      country_prefix = "TUR" if country == "TR" else "ENG"
+                      competition_id = str(event.get("ci"))
+                      fixtures.append({
+                          "league_id": f"{country_prefix}_CUP_{competition_id}",
+                          "league": competition_name,
+                          "date": kickoff.strftime("%Y-%m-%d"),
+                          "time": kickoff.strftime("%H:%M"),
+                          "home": home_name,
+                          "away": away_name,
+                          "fixture_source": "official_odds_bulletin",
+                          "official_event_id": str(event.get("i", "")),
+                          "official_competition_id": competition_id
+                      })
+                      existing_fixture_keys.add(fixture_key)
+                      added_cup_fixtures += 1
+                  print("Resmi bültenden eklenen TR/İngiltere kupa fikstürü:", added_cup_fixtures)
+              except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+                  print("Resmi kupa fikstürü tamamlayıcısı atlandı:", error)
+          else:
+              print("iddaa.json bulunamadı; kupa fikstürü tamamlayıcısı atlandı.")
+
           fixtures.sort(key=lambda x: (x["date"], x["time"]))
           history.sort(key=lambda x: x["date"])
 

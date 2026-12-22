@@ -1634,7 +1634,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V706";
+const APP_VERSION = "V707";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4469,6 +4469,20 @@ window.addEventListener("popstate",()=>{
 /* V696 · Bağımsız NBA tahmin motoru */
 const BASKETBALL_URL="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
 const BASKETBALL_CACHE="yapaycinBasketballScoreCacheV1",BASKETBALL_ARCHIVE="yapaycinBasketballPredictionArchiveV1";
+let basketballSnapshotPromise=null;
+async function basketballReadSnapshot(force=false){
+ if(force)basketballSnapshotPromise=null;
+ if(!basketballSnapshotPromise){
+  basketballSnapshotPromise=(async()=>{
+   const response=await fetch("./basketball.json?v="+encodeURIComponent(APP_VERSION),{cache:"no-store"});
+   if(!response.ok)throw Error("Sunucu basketbol veri dosyası hazır değil (HTTP "+response.status+"). Veri güncellemesi bekleniyor.");
+   const data=await response.json();
+   if(!data||!Array.isArray(data.nba)||!Array.isArray(data.euroleague)||!Array.isArray(data.eurocup))throw Error("Sunucu basketbol veri dosyasının biçimi geçersiz.");
+   return data;
+  })().catch(error=>{basketballSnapshotPromise=null;throw error;});
+ }
+ return basketballSnapshotPromise;
+}
 function basketballCacheRead(){try{return JSON.parse(localStorage.getItem(BASKETBALL_CACHE)||"{}")||{}}catch(e){return {}}}
 function basketballArchiveRead(){try{const x=JSON.parse(localStorage.getItem(BASKETBALL_ARCHIVE)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
 function basketballLocalDate(value,fallback){const d=new Date(value);if(!Number.isFinite(d.getTime()))return fallback;const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
@@ -4613,12 +4627,12 @@ async function basketballRender(force=false){
  status.textContent="Seçilen liglerin fikstürleri ve basketbol İddaa bülteni kontrol ediliyor...";
  list.innerHTML="<div class='panel'>NBA, EuroLeague ve EuroCup verileri güvenli biçimde eşleştiriliyor...</div>";
  try{
-  const sourceResults=await Promise.all(selectedLeagues.map(async key=>{
-   try{
-    if(key==="nba"){const result=await basketballLoad(date,force,token);return {key,rows:result?.rows||[],failed:result?.failed||0,errors:result?.errors||[]};}
-    return {key,rows:await basketballFetchEuropean(key,date,force),failed:0};
-   }catch(error){return {key,rows:[],failed:1,error:String(error?.message||error)}}
-  }));
+  const snapshot=await basketballReadSnapshot(force);
+  if(token!==basketballRenderToken)return;
+  const sourceResults=selectedLeagues.map(key=>{
+   const sourceErrors=(snapshot.source_errors||[]).filter(e=>key==="nba"?String(e.source||"").includes("NBA"):e.source===key);
+   return {key,rows:Array.isArray(snapshot[key])?snapshot[key]:[],failed:key==="nba"?Number(snapshot.nba_days_failed||0):sourceErrors.length,errors:sourceErrors};
+  });
   if(token!==basketballRenderToken)return;
   const loadedRows=sourceResults.flatMap(x=>x.rows||[]);
   const failed=sourceResults.reduce((n,x)=>n+(x.failed||0),0);

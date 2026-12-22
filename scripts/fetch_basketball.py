@@ -57,8 +57,16 @@ def euro_rows(payload, league, season):
             try:return float(v) if v not in (None,"") else None
             except Exception:return None
         hs=score(l.get("score",g.get("local_score")));aws=score(r.get("score",g.get("road_score")))
-        st=str(g.get("gameStatus") or g.get("game_status") or "").lower()
-        played=g.get("played") is True or st in ("result","finished","final","completed") or "finish" in st or "final" in st or (hs is not None and aws is not None and (hs>0 or aws>0))
+        st=str(g.get("gameStatus") or g.get("game_status") or "").strip().lower()
+        # The EuroLeague feed sometimes marks scheduled 0-0 games as "played".
+        # Never treat an empty 0-0 scoreboard as a completed result.
+        final_status=(
+            st in ("result","finished","finish","final","ended","completed","played","post","ft")
+            or any(word in st for word in ("finish","final","result","ended","completed"))
+        )
+        has_real_score=hs is not None and aws is not None and (hs>0 or aws>0)
+        before_today=bool(d) and d < datetime.now(TR).date().isoformat()
+        played=has_real_score and (g.get("played") is True or final_status or before_today)
         clock=str(g.get("hour") or g.get("localTime") or g.get("local_time") or "")
         if not clock and "T" in raw:clock=raw.split("T",1)[1][:5]
         code=str(g.get("gameCode") or g.get("game_code") or g.get("identifier") or g.get("id") or "")

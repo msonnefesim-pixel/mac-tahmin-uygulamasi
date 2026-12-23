@@ -4679,7 +4679,7 @@ function basketballEuroRows(payload,league,seasonCode){
   const away=String(rc.name||rc.clubName||g.road_club_name||g.roadClubName||"").trim();
   // V724: Saat damgası içeren UTC alanları varsa tarihi ve saati Türkiye saatine birlikte çevir.
   const utcRaw=String(g.utcDate||g.utc_date||g.date||"").trim();
-  const hasUtcStamp=/T.*(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(utcRaw);
+  const hasUtcStamp=/T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(utcRaw);
   const rawDate=String(g.localDate||g.local_date||g.date||g.utcDate||g.utc_date||"").trim();
   let date=rawDate.slice(0,10),time=String(g.hour||g.localTime||g.local_time||"").trim();
   if(hasUtcStamp){

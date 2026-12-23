@@ -21,9 +21,13 @@ input,select{background:#101010;color:#fff;border:1px solid #666}
 #ligSec{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;position:relative;z-index:5}
 button{background:var(--yellow);color:#171000;border:0;font-weight:bold}
 button.secondary,.tab-button{background:#292929;color:#fff;border:1px solid #555}
-.tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
-.tab-button{padding:9px 3px;font-weight:bold;font-size:13px;line-height:1.2}
-.tab-button.active{background:var(--yellow);color:#171000;border-color:var(--yellow)}
+.tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+/* V723 - Ana ekran sekmelerinde hafif kırmızı neon kenar ışığı */
+.tab-button{position:relative;padding:9px 3px;font-weight:bold;font-size:13px;line-height:1.2;background:linear-gradient(145deg,#211316,#171717);color:#f4e9eb;border:1px solid #8e2638;border-radius:9px;box-shadow:inset 0 0 7px #c8102e18,0 0 5px #c8102e55;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.tab-button.active{background:linear-gradient(145deg,#741326,#300b13);color:#fff;border-color:#ff536e;box-shadow:inset 0 0 9px #ff536e55,0 0 5px #ff304f,0 0 13px #c8102eaa,0 0 22px #c8102e55;text-shadow:0 0 7px #ff9aaa}
+.tab-button:active{transform:translateY(1px)}
+.tab-button:focus-visible{outline:2px solid #ff8295;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.tab-button.active{animation:mainTabNeon 3.2s ease-in-out infinite alternate}@keyframes mainTabNeon{from{box-shadow:inset 0 0 7px #ff536e44,0 0 4px #ff304f,0 0 10px #c8102e77}to{box-shadow:inset 0 0 11px #ff536e66,0 0 7px #ff304f,0 0 17px #c8102eaa}}}
 .hidden{display:none!important}
 /* V616 - Gol Analiz Merkezi secim butonlari */
 #golAnalizAltMenu button[data-goal-tab]{
@@ -1732,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V722";
+const APP_VERSION = "V723";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

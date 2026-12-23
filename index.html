@@ -1736,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V723";
+const APP_VERSION = "V724";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4400,11 +4400,22 @@ function predictionRecordStore(m,best){
 }
 function predictionRecordOutcome(rec,market){
  const id=successFixtureId(rec);let score=successIYMSIndex&&successIYMSIndex.get(id);
- if(!score){const h=cFindNear(HISTORY,rec,"home","away");if(h){
-  const get=keys=>{for(const k of keys){const v=h[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v)}return null};
-  const fh=get(["ft_home","home_ft","home_score"]),fa=get(["ft_away","away_ft","away_score"]),hh=get(["ht_home","home_ht","halftime_home"]),ha=get(["ht_away","away_ht","halftime_away"]);
-  if(fh!==null&&fa!==null)score={ftHome:fh,ftAway:fa,htHome:hh,htAway:ha};
- }}
+ if(!score){
+  // V724: İlk açılışta sonuç indeksi henüz kurulmamışsa eski negatif eşleşme önbelleğine takılma.
+  let h=cFindNear(HISTORY,rec,"home","away");
+  if(!h){
+   const targetDate=String(rec.date||"").slice(0,10),homeKey=successNorm(rec.home),awayKey=successNorm(rec.away);
+   for(const candidate of HISTORY){
+    if(cDateDistance(candidate.date,targetDate)>1)continue;
+    if(cTeamSimilarity(successNorm(candidate.home),homeKey)>=.82&&cTeamSimilarity(successNorm(candidate.away),awayKey)>=.82){h=candidate;break;}
+   }
+  }
+  if(h){
+   const get=keys=>{for(const k of keys){const v=h[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v)}return null};
+   const fh=get(["ft_home","home_ft","home_score"]),fa=get(["ft_away","away_ft","away_score"]),hh=get(["ht_home","home_ht","halftime_home"]),ha=get(["ht_away","away_ht","halftime_away"]);
+   if(fh!==null&&fa!==null)score={ftHome:fh,ftAway:fa,htHome:hh,htAway:ha};
+  }
+ }
  if(!score)return null;
  const h=Number(score.ftHome),a=Number(score.ftAway),hh=Number(score.htHome),ha=Number(score.htAway);
  if(![h,a].every(Number.isFinite))return null;
@@ -4414,15 +4425,16 @@ function predictionRecordOutcome(rec,market){
  if(key==="doubleChance")return pick==="1X"?(result==="1"||result==="X"):pick==="X2"?(result==="X"||result==="2"):(result==="1"||result==="2");
  if(key==="under15")return total<=1;
  if(key==="over45")return total>=5;
- if(key==="over25")return pick==="Alt"?total<=2:total>=3;
- if(key==="over35")return pick==="Alt"?total<=3:total>=4;
- if(key==="six")return pick==="6+ Gol"?total>=6:total<6;
- if(key==="btts")return pick==="KG Var"?(h>0&&a>0):(h===0||a===0);
+ if(key==="over25")return /alt/i.test(pick)?total<=2:total>=3;
+ if(key==="over35")return /alt/i.test(pick)?total<=3:total>=4;
+ if(key==="six")return /yok|no|alt/i.test(pick)?total<6:total>=6;
+ if(key==="btts"||key==="bttsYes"||key==="bttsNo")return key==="bttsNo"||pick==="KG Yok"||pick==="no"?(h===0||a===0):(h>0&&a>0);
  if(key==="teamGoals")return /ev sahibi/i.test(pick)?h>=1:a>=1;
  if(key==="firstHalf"){
   if(![hh,ha].every(Number.isFinite))return null;
   if(pick==="İY 1")return hh>ha;if(pick==="İY X")return hh===ha;if(pick==="İY 2")return hh<ha;
-  if(/1,5 Üst/.test(pick))return hh+ha>=2;
+  if(/1[,.]5 Üst/.test(pick))return hh+ha>=2;
+  if(/0[,.]5 Üst/.test(pick))return hh+ha>=1;
   return null;
  }
  if(key==="secondHalf"){
@@ -4665,16 +4677,31 @@ function basketballEuroRows(payload,league,seasonCode){
   const local=g.local||{},road=g.road||{},lc=local.club||{},rc=road.club||{};
   const home=String(lc.name||lc.clubName||g.local_club_name||g.localClubName||"").trim();
   const away=String(rc.name||rc.clubName||g.road_club_name||g.roadClubName||"").trim();
+  // V724: Saat damgası içeren UTC alanları varsa tarihi ve saati Türkiye saatine birlikte çevir.
+  const utcRaw=String(g.utcDate||g.utc_date||g.date||"").trim();
+  const hasUtcStamp=/T.*(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(utcRaw);
   const rawDate=String(g.localDate||g.local_date||g.date||g.utcDate||g.utc_date||"").trim();
-  let date=rawDate.slice(0,10);
-  if(rawDate.includes("/")){const p=rawDate.split("/");if(p.length===3&&p[2].length===4)date=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
+  let date=rawDate.slice(0,10),time=String(g.hour||g.localTime||g.local_time||"").trim();
+  if(hasUtcStamp){
+   const stamp=new Date(utcRaw);
+   if(Number.isFinite(stamp.getTime())){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(stamp);
+    const part=t=>parts.find(x=>x.type===t)?.value||"";
+    date=part("year")+"-"+part("month")+"-"+part("day");time=part("hour")+":"+part("minute");
+   }
+  }else if(rawDate.includes("T")){
+   const stamp=new Date(rawDate);
+   if(Number.isFinite(stamp.getTime())){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(stamp);
+    const part=t=>parts.find(x=>x.type===t)?.value||"";
+    date=part("year")+"-"+part("month")+"-"+part("day");time=part("hour")+":"+part("minute");
+   }
+  }else if(rawDate.includes("/")){const p=rawDate.split("/");if(p.length===3&&p[2].length===4)date=p[2]+"-"+p[1].padStart(2,"0")+"-"+p[0].padStart(2,"0");}
   const hsRaw=local.score??g.local_score,asRaw=road.score??g.road_score;
   const hs=hsRaw==null||hsRaw===""?null:Number(hsRaw),as=asRaw==null||asRaw===""?null:Number(asRaw);
   const code=String(g.gameCode||g.game_code||g.identifier||g.id||"");
   const status=String(g.gameStatus||g.game_status||"").toLowerCase();
   const played=g.played===true||status==="result"||status.includes("finish")||(Number.isFinite(hs)&&Number.isFinite(as));
-  const rawTime=String(g.hour||g.localTime||g.local_time||"");
-  const time=rawTime||(rawDate.includes("T")?rawDate.split("T")[1].slice(0,5):"");
   return {id:league+"_"+seasonCode+"_"+code,date,time,home,away,homeId:league+"_"+String(lc.code||lc.clubCode||g.local_club_code||home),awayId:league+"_"+String(rc.code||rc.clubCode||g.road_club_code||away),homeScore:Number.isFinite(hs)?hs:null,awayScore:Number.isFinite(as)?as:null,completed:played,state:played?"post":"pre",league:league==="euroleague"?"EuroLeague":"EuroCup",source:"EuroLeague Basketball"};
  }).filter(x=>x.home&&x.away&&x.date&&x.id);
 }

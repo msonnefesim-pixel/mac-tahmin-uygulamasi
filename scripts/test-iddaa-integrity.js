@@ -33,7 +33,7 @@ assert(api.iddaaNameSimilarity("Al Ahly", "El Ahly (MISIR)") === 1, "Al Ahly ali
 assert(api.iddaaNameSimilarity("Ceramica Cleopatra", "Ceramica Cleopatra") === 1, "Exact team name failed");
 const aliasPairs = [
   ["Dodoma Jiji", "Dodoma FC"], ["Young Africans", "Young Africans SC"],
-  ["Teuta", "KF Egnatia Rrogozhine"], 
+  ["Teuta", "Teuta"], ["Egnatia", "KF Egnatia Rrogozhine"], 
   ["Raja Casablanca", "R Casablanca"], ["Wydad AC", "Wydad"],
   ["Tru-Juice", "Tru-Juice FC"], ["Montego Bay", "Montego Bay United"]
 ];

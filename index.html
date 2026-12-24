@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V767";
+const APP_VERSION = "V768";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5092,6 +5092,7 @@ function sporTotoAltSekme(name){
 let sporTotoData=null;
 let sporTotoRenderedData=null;
 let sporTotoPicks={};
+let sporTotoManualPicks={};
 let sporTotoLoading=false;
 /* V399 · Gol analizleri için cihaz içi tahmin ve tutanlar arşivi */
 const GOAL_ARCHIVE_KEY="yapaycinGoalPredictionArchiveV1";
@@ -5725,14 +5726,17 @@ function sporTotoSecimleriOku(data){
  try{
   const savedWeek=localStorage.getItem("yapaycin_spor_toto_week_v1");
   if(savedWeek!==weekKey){
-   sporTotoPicks={};
+   sporTotoPicks={};sporTotoManualPicks={};
    localStorage.removeItem("yapaycin_spor_toto_picks_v1");
+   localStorage.removeItem("yapaycin_spor_toto_manual_v1");
    localStorage.setItem("yapaycin_spor_toto_week_v1",weekKey);
    return;
   }
   const raw=JSON.parse(localStorage.getItem("yapaycin_spor_toto_picks_v1")||"{}");
   sporTotoPicks=raw&&typeof raw==="object"?raw:{};
- }catch(e){sporTotoPicks={}}
+  const manual=JSON.parse(localStorage.getItem("yapaycin_spor_toto_manual_v1")||"{}");
+  sporTotoManualPicks=manual&&typeof manual==="object"?manual:{};
+ }catch(e){sporTotoPicks={};sporTotoManualPicks={}}
 }
 function sporTotoSecim(no,pick){
  if(sporTotoIlkMacBasladi(sporTotoData)){
@@ -5741,7 +5745,8 @@ function sporTotoSecim(no,pick){
  }
  const key=String(no),arr=Array.isArray(sporTotoPicks[key])?sporTotoPicks[key]:[];
  sporTotoPicks[key]=arr.includes(pick)?arr.filter(x=>x!==pick):[...arr,pick].sort((a,b)=>["1","X","2"].indexOf(a)-["1","X","2"].indexOf(b));
- try{localStorage.setItem("yapaycin_spor_toto_picks_v1",JSON.stringify(sporTotoPicks))}catch(e){}
+ sporTotoManualPicks[key]=true;
+ try{localStorage.setItem("yapaycin_spor_toto_picks_v1",JSON.stringify(sporTotoPicks));localStorage.setItem("yapaycin_spor_toto_manual_v1",JSON.stringify(sporTotoManualPicks))}catch(e){}
  const row=$("sporTotoSatir"+Number(no));
  if(row){
   const selected=sporTotoPicks[key];
@@ -5753,7 +5758,7 @@ function sporTotoSecim(no,pick){
  if(typeof sporTotoAnaKuponIstatistikleriniYaz==="function")sporTotoAnaKuponIstatistikleriniYaz();
 }
 function sporTotoTemizle(){
- sporTotoPicks={};try{localStorage.removeItem("yapaycin_spor_toto_picks_v1")}catch(e){}
+ sporTotoPicks={};sporTotoManualPicks={};try{localStorage.removeItem("yapaycin_spor_toto_picks_v1");localStorage.removeItem("yapaycin_spor_toto_manual_v1")}catch(e){}
  document.querySelectorAll("#sporTotoMaclar .toto-compact-row").forEach(row=>{
   row.classList.remove("selected-match");
   row.querySelectorAll(".toto-pick").forEach(btn=>{btn.classList.remove("selected");btn.setAttribute("aria-pressed","false")});
@@ -9373,7 +9378,8 @@ function sporTotoTahmin(m){
 }
 function sporTotoAnaKuponSatirBilgisi(m){
  const p=sporTotoTahminOnbellekten(m);
- const saved=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)].filter(x=>["1","X","2"].includes(x)):[];
+ const key=String(m.number);
+ const saved=sporTotoManualPicks[key]&&Array.isArray(sporTotoPicks[key])?sporTotoPicks[key].filter(x=>["1","X","2"].includes(x)):[];
  const recommendation=p?sporTotoSecilenSonuc(p):"";
  const picks=saved.length?saved:(recommendation?[recommendation]:[]);
  return {p,picks,recommendation,kind:picks.length===2?"ÇİFT KORUMA":picks.length===3?"ÜÇLÜ KORUMA":picks.length===1?"BANKO ADAYI":"VERİ YETERSİZ"};
@@ -9399,7 +9405,7 @@ function sporTotoRender(){
  }
  const rows=sporTotoData.matches.map(m=>{
   const info=sporTotoAnaKuponSatirBilgisi(m),p=info.p,picks=info.picks;
-  const pickLabel=picks.length?picks.join(" / "):"—";
+  const pickLabel=picks.length?picks.map(x=>x==="X"?"0":x).join(" / "):"—";
   const probText=p?'BANKO ADAYI · 1 '+(p.one*100).toFixed(0)+'% · X '+(p.draw*100).toFixed(0)+'% · 2 '+(p.two*100).toFixed(0)+'%':'Tahmin verisi hazırlanıyor…';
   return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-main-row toto-compact-row '+(picks.length?'has-pick':'')+'"><div class="toto-main-row-head"><span class="toto-main-team">'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small class="toto-analysis-slot">'+sporTotoEsc(probText)+'</small></span><b class="toto-main-pick">'+sporTotoEsc(pickLabel)+'</b></div></article>';
  }).join("");
@@ -9466,7 +9472,8 @@ function sporTotoTahminleriKuponaAktar(){
   const best=sporTotoSecilenSonuc(p);
   sporTotoPicks[String(m.number)]=[best];count++;
  }
- try{localStorage.setItem("yapaycin_spor_toto_picks_v1",JSON.stringify(sporTotoPicks))}catch(e){}
+ sporTotoManualPicks={};
+ try{localStorage.setItem("yapaycin_spor_toto_picks_v1",JSON.stringify(sporTotoPicks));localStorage.setItem("yapaycin_spor_toto_manual_v1","{}")}catch(e){}
  sporTotoRender();sporTotoSecimOzeti();
  $("sporTotoOzet").textContent=count+"/15 model önerisi kupona aktarıldı · seçimleri değiştirebilirsin.";
 }

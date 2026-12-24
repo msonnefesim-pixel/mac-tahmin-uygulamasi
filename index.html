@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V772";
+const APP_VERSION = "V773";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6851,7 +6851,15 @@ function iddaaTeamKey(value){
   "arab contractors":"al mokawloon","academico":"academico de viseu","a de viseu":"academico de viseu",
   // Resmî bültendeki alternatif kulüp adları.
   "dinamo city":"dinamo tirana","dinamo tirana":"dinamo tirana",
-  "al ahly":"el ahly misir","al ahly egypt":"el ahly misir","el ahly":"el ahly misir"
+  "al ahly":"el ahly misir","al ahly egypt":"el ahly misir","el ahly":"el ahly misir",
+  // Resmî bültende kısaltılmış/alternatif yazılan takım adları.
+  "dodoma jiji":"dodoma","dodoma fc":"dodoma","dodoma":"dodoma",
+  "young africans":"young africans","young africans sc":"young africans",
+  "kf egnatia":"egnatia","egnatia rogozhine":"egnatia","kf egnatia rogozhine":"egnatia","teuta":"teuta",
+  "raja casablanca":"raja casablanca","r casablanca":"raja casablanca",
+  "wydad ac":"wydad","wydad athletic club":"wydad","wydad":"wydad",
+  "tru juice":"tru juice","tru juice fc":"tru juice",
+  "montego bay":"montego bay","montego bay united":"montego bay"
  };
  return aliases[n]||n;
 }
@@ -6938,7 +6946,10 @@ function iddaaValidateEventForFixture(f,event){
  const fixtureDate=iddaaFixtureDateKey(f),eventDate=iddaaDateKey(event);
  if(!fixtureDate||fixtureDate!==eventDate)return {ok:false,reason:"Maç tarihi resmî bültenle uyuşmuyor"};
  const homeScore=iddaaNameSimilarity(f.home,event.hn),awayScore=iddaaNameSimilarity(f.away,event.an);
- if(homeScore<.94||awayScore<.94)return {ok:false,reason:"Takım eşleşmesi yeterince doğrulanamadı"};
+ // iddaaBestMatch zaten iki takımı ayrı ayrı >=.78, toplam skoru >=.83
+ // ve ikinci en iyi adayla yeterli fark şartıyla seçer. Burada .94 zorunluluğu
+ // kısaltma/uzun ad farkı olan gerçek maçları hatalı reddediyordu.
+ if(homeScore<.78||awayScore<.78||(homeScore+awayScore)/2<.83)return {ok:false,reason:"Takım eşleşmesi yeterince doğrulanamadı"};
  const fixtureAt=iddaaFixtureTimestamp(f),eventAt=iddaaEventTimestamp(event);
  if(fixtureAt&&eventAt&&Math.abs(fixtureAt-eventAt)>6*3600000)return {ok:false,reason:"Maç saati resmî bültenle uyuşmuyor"};
  const validMarkets=iddaaMarkets(event).filter(m=>{

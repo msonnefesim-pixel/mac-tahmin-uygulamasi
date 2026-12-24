@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V764";
+const APP_VERSION = "V765";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8472,6 +8472,43 @@ function espnLiveList(payload){
  selectedFootballDates.add(today());draftFootballDates.add(today());footballCalendarRender();
 $("couponTarih").value=today();
 baslat();
+
+/* V765 · Spor Toto tahminlerini cihazda sakla; sekme açılırken ağır model hesabı yapma. */
+const SPOR_TOTO_PREDICTION_STORE="yapaycinSporTotoPredictionsV2";
+function sporTotoTahminYerelAnahtar(m){
+ return [sporTotoHaftaAnahtari(sporTotoData),m.number,m.home,m.away,String(m.date||"").slice(0,10)].join("|");
+}
+function sporTotoTahminOnbellekten(m){
+ const key=sporTotoPredictionKey(m);
+ if(Object.prototype.hasOwnProperty.call(sporTotoPredictionCache,key))return sporTotoPredictionCache[key];
+ try{
+  const saved=JSON.parse(localStorage.getItem(SPOR_TOTO_PREDICTION_STORE)||"{}");
+  const item=saved[sporTotoTahminYerelAnahtar(m)];
+  if(item&&item.version===1&&item.prediction&&[item.prediction.one,item.prediction.draw,item.prediction.two].every(Number.isFinite)){
+   sporTotoPredictionCache[key]=item.prediction;return item.prediction;
+  }
+ }catch(_){}
+ return null;
+}
+function sporTotoTahminCached(m){
+ const key=sporTotoPredictionKey(m);
+ if(Object.prototype.hasOwnProperty.call(sporTotoPredictionCache,key))return sporTotoPredictionCache[key];
+ const saved=sporTotoTahminOnbellekten(m);
+ if(saved)return saved;
+ const p=sporTotoTahmin(m);
+ if(p){
+  sporTotoPredictionCache[key]=p;
+  try{
+   const store=JSON.parse(localStorage.getItem(SPOR_TOTO_PREDICTION_STORE)||"{}");
+   store[sporTotoTahminYerelAnahtar(m)]={version:1,prediction:p,savedAt:Date.now()};
+   const entries=Object.entries(store);
+   if(entries.length>45)for(const [k] of entries.sort((a,b)=>(a[1].savedAt||0)-(b[1].savedAt||0)).slice(0,entries.length-45))delete store[k];
+   localStorage.setItem(SPOR_TOTO_PREDICTION_STORE,JSON.stringify(store));
+  }catch(_){}
+ }
+ return p;
+}
+
 </script>
 <script>
 if("serviceWorker" in navigator){
@@ -9335,7 +9372,7 @@ function sporTotoTahmin(m){
  };
 }
 function sporTotoAnaKuponSatirBilgisi(m){
- const p=sporTotoTahminCached(m);
+ const p=sporTotoTahminOnbellekten(m);
  const saved=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)].filter(x=>["1","X","2"].includes(x)):[];
  const recommendation=p?sporTotoSecilenSonuc(p):"";
  const picks=saved.length?saved:(recommendation?[recommendation]:[]);
@@ -9380,32 +9417,37 @@ function sporTotoAnalizleriBaslat(){
  const key=sporTotoAnalysisSignature();if(sporTotoAnalysisCompletedKey===key)return;
  if(!Array.isArray(HISTORY)||HISTORY.length<3){
   sporTotoAnalysisPending=true;
-  $("totoReady").textContent="Geçmiş veri yok";
-  $("sporTotoOzet").textContent="Bülten hazır; tahmin için geçmiş maç verisi henüz gelmedi. Veri kaynağı yenilenince otomatik denenecek.";
-  document.querySelectorAll("#sporTotoMaclar .toto-analysis-note").forEach(node=>{node.textContent="Geçmiş maç verisi bekleniyor…"});
+  $("totoReady").textContent="Geçmiş veri bekleniyor";
+  $("sporTotoOzet").textContent="Kupon açık · tahminler geçmiş veri gelince hazırlanacak";
   return;
  }
- // Spor Toto kendi tarihsel indeksini kurar; genel futbol indeksinin hazır olmasını bekleyip ekranda sonsuz yükleme bırakma.
- sporTotoBuildHistoryIndex();
+ // Ekran önce çizilsin; ağır geçmiş indeksini sonraki görevde kur.
  sporTotoAnalysisPending=false;sporTotoAnalysisBusy=true;sporTotoAnalysisRunningKey=key;
- const matches=sporTotoData.matches.slice(),results=[];let index=0,failed=0;
- const step=()=>{
-  for(let batch=0;batch<5&&index<matches.length;batch++){
-   const m=matches[index++];try{const p=sporTotoTahminCached(m);results.push({m,p});if(!p)failed++}catch(e){results.push({m,p:null});failed++}
-  }
-  if(index<matches.length){setTimeout(step,0);return}
-  results.forEach(({m,p})=>sporTotoSatirAnaliziniYaz(m,p));
-  sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";sporTotoAnalysisCompletedKey=key;
-  const xCount=results.filter(x=>x.p&&sporTotoSecilenSonuc(x.p)==="X").length;
-  $("totoReady").textContent=(results.length-failed)+"/"+matches.length;
-  $("totoDraws").textContent=String(xCount);
-  $("sporTotoOzet").textContent=results.length+" maç incelendi · "+xCount+" beraberlik adayı · "+failed+" verisi yetersiz";
-  $("totoSourceInfo").textContent=(sporTotoData.updated_at?new Date(sporTotoData.updated_at).toLocaleString("tr-TR"):"güncelleme zamanı yok")+" · geçmiş: "+HISTORY.length+" maç";
-  if($("sporTotoDurum"))$("sporTotoDurum").textContent=sporTotoDurumMetni(sporTotoData);
-  if(sporTotoMixedCoupons.length)sporTotoKarIsikKuponRender();
-  sporTotoSecimOzeti();
- };
- setTimeout(step,0);
+ setTimeout(()=>{
+  if(!sporTotoData||sporTotoAnalysisRunningKey!==key){sporTotoAnalysisBusy=false;return;}
+  try{sporTotoBuildHistoryIndex();}catch(e){console.warn("Spor Toto geçmiş indeksi:",e);}
+  const matches=sporTotoData.matches.slice();let index=0,failed=0;
+  const step=()=>{
+   if(!sporTotoData||sporTotoAnalysisRunningKey!==key){sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";return;}
+   for(let batch=0;batch<3&&index<matches.length;batch++){
+    const m=matches[index++];let p=null;
+    try{p=sporTotoTahminCached(m);if(!p)failed++;}catch(e){failed++;}
+    sporTotoSatirAnaliziniYaz(m,p);
+   }
+   if(typeof sporTotoAnaKuponIstatistikleriniYaz==="function")sporTotoAnaKuponIstatistikleriniYaz();
+   if(index<matches.length){setTimeout(step,0);return;}
+   sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";sporTotoAnalysisCompletedKey=key;
+   const xCount=matches.filter(m=>{const p=sporTotoTahminOnbellekten(m);return p&&sporTotoSecilenSonuc(p)==="X"}).length;
+   $("totoReady").textContent=(matches.length-failed)+"/"+matches.length;
+   $("totoDraws").textContent=String(xCount);
+   $("sporTotoOzet").textContent=matches.length+" maç hazır · "+xCount+" beraberlik adayı · "+failed+" verisi yetersiz";
+   $("totoSourceInfo").textContent=(sporTotoData.updated_at?new Date(sporTotoData.updated_at).toLocaleString("tr-TR"):"güncelleme zamanı yok")+" · geçmiş: "+HISTORY.length+" maç";
+   if($("sporTotoDurum"))$("sporTotoDurum").textContent=sporTotoDurumMetni(sporTotoData);
+   if(sporTotoMixedCoupons.length)sporTotoKarIsikKuponRender();
+   sporTotoSecimOzeti();
+  };
+  setTimeout(step,0);
+ },0);
 }
 function sporTotoSatirAnaliziniYaz(m,p){
  const row=$("sporTotoSatir"+Number(m.number));if(!row)return;

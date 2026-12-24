@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V777";
+const APP_VERSION = "V778";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4701,7 +4701,7 @@ async function tahminlerRender(background=false){
  const shown=rows.slice(0,150),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
  for(const item of shown)predictionRecordStore(item.m,item.best);
  const predictionArchive=successRead().filter(r=>r.type==="prediction");
- if(predictionArchive.length&&!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions"&&token===predictionListRenderToken)tahminlerRender()}).catch(()=>{});
+ if(predictionArchive.length&&!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions"&&token===predictionListRenderToken)tahminlerRender(true)}).catch(()=>{});
  const successSummaryHtml=predictionsSuccessSummary();
  status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
 

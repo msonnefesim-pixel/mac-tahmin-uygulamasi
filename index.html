@@ -4510,7 +4510,7 @@ async function tahminlerRender(background=false){
    status.textContent=selectedDate+" · Kayıtlı tahminler gösteriliyor; güncel veriler arka planda kontrol ediliyor.";
   }
  }catch(e){}
- const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const preview=()=>{
   if(list.dataset.viewKey===viewKey&&list.children.length)return;
   const upcoming=fixtures.slice(0,100);

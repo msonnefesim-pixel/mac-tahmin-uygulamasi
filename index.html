@@ -1742,7 +1742,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V733";
+const APP_VERSION = "V734";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3835,7 +3835,7 @@ function maclariDevamEttir(){
  if(matchRenderObserver){matchRenderObserver.disconnect();matchRenderObserver=null}
  const alan=$("maclar"),oldButton=$("macDahaFazla");
  if(oldButton)oldButton.remove();
- const stop=Math.min(state.renderIndex+4,state.list.length);
+ const stop=Math.min(state.renderIndex+3,state.list.length);
  let html="";
  for(;state.renderIndex<stop;state.renderIndex++){
   const x=state.list[state.renderIndex];
@@ -3855,7 +3855,7 @@ function maclariDevamEttir(){
      if("requestIdleCallback" in window)requestIdleCallback(()=>requestAnimationFrame(maclariDevamEttir),{timeout:900});
       else setTimeout(()=>requestAnimationFrame(maclariDevamEttir),60);
      }
-    },{rootMargin:"550px 0px"});
+    },{rootMargin:"420px 0px"});
    matchRenderObserver.observe(sentinel);
   }else{
    const button=document.createElement("button");
@@ -3875,39 +3875,9 @@ let backgroundPreloadTimer=null;
 let backgroundPreloadIndex=0;
 let backgroundPreloadTasks=[];
 // V669: Ana futbol verileri hazır olduktan sonra ortak sekme verilerini düşük öncelikle ısıt.
-function scheduleBackgroundPreload(){
- if(backgroundPreloadStarted||!footballIndexesReady||footballRefreshBusy)return;
- backgroundPreloadStarted=true;
- backgroundPreloadTasks=[
-  async()=>{if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat()},
-  async()=>{if(!basketballLoading)await basketballRender(false)},
-  async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
-  async()=>{if(iddaaYuklendi)scoreCenterRender()},
-  async()=>{if(!oddsRadarLoading&&!oddsRadarData)await oddsRadarLoad()},
-  async()=>{if(!iymsYuklendi&&!iymsLoading)await iymsBaslat()},
-  async()=>{ligRadarRender()},
-  async()=>{istatistikDedektifiRender()},
-  async()=>{await tahminlerRender(true)},
-  async()=>{sixPlusRender()},
-  async()=>{const saved=halfBothArchive();if(!saved||saved.exclusiveVersion!==15||saved.start!==today()||saved.iddaaUpdatedAt!==iddaaSourceUpdatedAt)await halfBothBuild(false,true)}
- ];
- backgroundPreloadIndex=0;
- backgroundPreloadNext();
-}
-function backgroundPreloadNext(){
- if(backgroundPreloadIndex>=backgroundPreloadTasks.length){backgroundPreloadStarted=false;backgroundPreloadTimer=null;return}
- if(document.visibilityState==="hidden"||!footballIndexesReady||footballRefreshBusy){
-  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1800);return;
- }
- const run=async()=>{
-  const task=backgroundPreloadTasks[backgroundPreloadIndex++];
-  try{await task()}catch(error){console.warn("Arka plan sekme hazırlığı:",error)}
-  await footballYield();
-  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,1800);
- };
- if("requestIdleCallback" in window)requestIdleCallback(()=>run(),{timeout:8000});
- else backgroundPreloadTimer=setTimeout(run,2500);
-}
+// V734: Ağır sekmeler arka planda otomatik hesaplanmaz. Her bölüm kendi sekmesi açıldığında yüklenir.
+function scheduleBackgroundPreload(){return;}
+function backgroundPreloadNext(){return;}
 async function makeDateIndexAsync(rows){
  const map=new Map();
  for(let i=0;i<rows.length;i++){const m=rows[i],d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m);if(i&&i%600===0)await footballYield()}

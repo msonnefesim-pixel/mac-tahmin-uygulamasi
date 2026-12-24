@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V765";
+const APP_VERSION = "V766";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8474,7 +8474,7 @@ $("couponTarih").value=today();
 baslat();
 
 /* V765 · Spor Toto tahminlerini cihazda sakla; sekme açılırken ağır model hesabı yapma. */
-const SPOR_TOTO_PREDICTION_STORE="yapaycinSporTotoPredictionsV2";
+const SPOR_TOTO_PREDICTION_STORE="yapaycinSporTotoPredictionsV3";
 function sporTotoTahminYerelAnahtar(m){
  return [sporTotoHaftaAnahtari(sporTotoData),m.number,m.home,m.away,String(m.date||"").slice(0,10)].join("|");
 }
@@ -8484,7 +8484,7 @@ function sporTotoTahminOnbellekten(m){
  try{
   const saved=JSON.parse(localStorage.getItem(SPOR_TOTO_PREDICTION_STORE)||"{}");
   const item=saved[sporTotoTahminYerelAnahtar(m)];
-  if(item&&item.version===1&&item.prediction&&[item.prediction.one,item.prediction.draw,item.prediction.two].every(Number.isFinite)){
+  if(item&&item.version===2&&item.prediction&&[item.prediction.one,item.prediction.draw,item.prediction.two].every(Number.isFinite)){
    sporTotoPredictionCache[key]=item.prediction;return item.prediction;
   }
  }catch(_){}
@@ -8500,7 +8500,7 @@ function sporTotoTahminCached(m){
   sporTotoPredictionCache[key]=p;
   try{
    const store=JSON.parse(localStorage.getItem(SPOR_TOTO_PREDICTION_STORE)||"{}");
-   store[sporTotoTahminYerelAnahtar(m)]={version:1,prediction:p,savedAt:Date.now()};
+   store[sporTotoTahminYerelAnahtar(m)]={version:2,prediction:p,savedAt:Date.now()};
    const entries=Object.entries(store);
    if(entries.length>45)for(const [k] of entries.sort((a,b)=>(a[1].savedAt||0)-(b[1].savedAt||0)).slice(0,entries.length-45))delete store[k];
    localStorage.setItem(SPOR_TOTO_PREDICTION_STORE,JSON.stringify(store));

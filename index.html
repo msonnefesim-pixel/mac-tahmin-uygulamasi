@@ -1794,7 +1794,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V753";
+const APP_VERSION = "V754";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9301,7 +9301,7 @@ function sporTotoKarIsikKuponOlustur(){
  const ranked=sporTotoData.matches.map(m=>{
   const p=sporTotoTahminCached(m);if(!p)return {m,p:null,ranked:[],top:null,second:null,gap:Infinity};
   const a=[["1",p.one],["X",p.draw],["2",p.two]].sort((x,y)=>y[1]-x[1]);
-  const selected=sporTotoSecilenSonuc(p),top=selected==="X"?["X",p.draw]:a[0],drawIsClose=p.draw>=.24&&p.draw>=Math.max(p.one,p.two)-.14&&Math.abs(Number(p.expectedHome||0)-Number(p.expectedAway||0))<=.55;
+  const selected=sporTotoSecilenSonuc(p),top=selected==="X"?["X",p.draw]:a[0],drawIsClose=p.draw>=.22&&p.draw>=Math.max(p.one,p.two)-.13;
   const second=drawIsClose&&top[0]!=="X"?["X",p.draw]:a[1];
   return {m,p,ranked:a,top,second,gap:top[1]-second[1],drawIsClose};
  });
@@ -9473,11 +9473,10 @@ function sporTotoTahmin(m){
  }
 }
 function sporTotoSecilenSonuc(p){
+ // X'i yapay bir gol farkı eşiğiyle eleme: 1, X ve 2 aynı olasılık yarışında.
  if(!p||![p.one,p.draw,p.two].every(Number.isFinite))return "";
- const strongest=Math.max(p.one,p.two);
- const goalGap=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)?Math.abs(p.expectedHome-p.expectedAway):1;
- if(p.draw>=.23&&p.draw>=strongest-.16&&goalGap<=.70)return "X";
- return p.one>=p.two?"1":"2";
+ const ranked=[["1",p.one],["X",p.draw],["2",p.two]].sort((a,b)=>b[1]-a[1]);
+ return ranked[0][0];
 }
 
 </script>

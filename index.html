@@ -4520,6 +4520,8 @@ async function tahminlerRender(background=false){
  if(!FIXTURES.length){status.textContent="Fikstür verileri bekleniyor; maç listesi gelir gelmez gösterilecek.";return}
  if(!footballIndexesReady){status.textContent="Maçlar hazır · Tahmin modeli arka planda hazırlanıyor.";preview();return}
  if(!iddaaYuklendi){status.textContent="Maçlar hazır · Resmî oranlar arka planda yenileniyor.";preview();if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});return}
+ // V746: Oran akışı hazır olsa bile önce maç önizlemesini çiz; pahalı model/oran eşleştirmesi ekranı bloke etmesin.
+ preview();
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
  for(let i=0;i<fixtures.length;i++){
   if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;

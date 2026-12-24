@@ -1736,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V727";
+const APP_VERSION = "V728";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5699,34 +5699,44 @@ function sporTotoPuanDurumuDestegi(fixture,p){
  return {...p,one:(p.one*.72+adjusted.one*.28)/total,draw:(p.draw*.72+adjusted.draw*.28)/total,two:(p.two*.72+adjusted.two*.28)/total,standingsNote:note,standingsUsed:true};
 }
 /* V464 · beraberlik kalibrasyonu: lig + takım formu + karşılıklı geçmiş */
+/* V728 · Spor Toto X kalibrasyonu: lig, iki takımın güncel beraberlik formu, H2H ve gol dengesi birlikte değerlendirilir. */
 function sporTotoBeraberlikKalibrasyonu(fixture,p,valid,homeHistory=[],awayHistory=[]){
  if(!p||!Array.isArray(valid)||!valid.length)return p;
- let sample=valid;
- if(fixture&&fixture.league_id){
-  const leagueRows=valid.filter(x=>String(x.league_id||"")===String(fixture.league_id));
-  if(leagueRows.length>=40)sample=leagueRows;
- }
  const draws=rows=>rows.reduce((n,x)=>n+(Number(x.ft_home)===Number(x.ft_away)?1:0),0);
- const historicalRate=(draws(sample)+5)/(sample.length+20);
- const teamRate=rows=>rows.length?(draws(rows)+2)/(rows.length+6):null;
- const teamRates=[teamRate(homeHistory),teamRate(awayHistory)].filter(Number.isFinite);
- const teamFormRate=teamRates.length?teamRates.reduce((x,y)=>x+y,0)/teamRates.length:null;
+ const globalRate=(draws(valid)+5)/(valid.length+20);
+ let leagueRows=[];
+ if(fixture&&fixture.league_id)leagueRows=valid.filter(x=>String(x.league_id||"")===String(fixture.league_id));
+ // Az maçlı liglerde küresel oranı koru; örnek büyüdükçe lig oranına yaklaş.
+ const leagueRaw=leagueRows.length?(draws(leagueRows)+globalRate*14)/(leagueRows.length+14):globalRate;
+ const leagueReliability=leagueRows.length/(leagueRows.length+55);
+ const leagueRate=globalRate*(1-leagueReliability)+leagueRaw*leagueReliability;
+ const teamRate=rows=>rows.length?(draws(rows)+leagueRate*6)/(rows.length+6):null;
+ const homeRate=teamRate(homeHistory),awayRate=teamRate(awayHistory);
+ const teamRates=[homeRate,awayRate].filter(Number.isFinite);
+ const teamFormRate=teamRates.length?teamRates.reduce((a,b)=>a+b,0)/teamRates.length:null;
  let h2hRate=null,h2hSamples=0;
  if(fixture){
   const h=iddaaNorm(fixture.home),a=iddaaNorm(fixture.away);
   const rows=valid.filter(x=>{const xh=iddaaNorm(x.home),xa=iddaaNorm(x.away);return h&&a&&((xh===h&&xa===a)||(xh===a&&xa===h))}).slice(-12);
   h2hSamples=rows.length;
-  if(rows.length>=4)h2hRate=(draws(rows)+2)/(rows.length+6);
+  if(rows.length>=3)h2hRate=(draws(rows)+leagueRate*6)/(rows.length+6);
  }
+ // Geçmiş önceliği: lig %60, iki takımın formu %30, karşılıklı maçlar %10.
+ let prior=leagueRate*.60,priorWeight=.60;
+ if(teamFormRate!==null){prior+=teamFormRate*.30;priorWeight+=.30;}
+ if(h2hRate!==null){prior+=h2hRate*.10;priorWeight+=.10;}
+ prior/=priorWeight;
  const modelDraw=Math.max(.01,Math.min(.65,Number(p.draw)||0));
- let prior=historicalRate,priorWeight=.40;
- if(teamFormRate!==null){prior=prior*.60+teamFormRate*.40;priorWeight=.22;}
- if(h2hRate!==null){prior=prior*.70+h2hRate*.30;priorWeight=Math.min(.48,priorWeight+.08);}
+ const sampleStrength=.38+.08*Math.min(1,valid.length/300);
  const gap=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)?Math.abs(p.expectedHome-p.expectedAway):null;
- const balanceBoost=gap===null?0:Math.max(0,.025*(1-gap/.9));
- const calibratedDraw=Math.max(.03,Math.min(.62,modelDraw*(1-priorWeight)+prior*priorWeight+balanceBoost));
- const scale=(1-calibratedDraw)/Math.max(.0001,1-modelDraw);
- return {...p,one:p.one*scale,draw:calibratedDraw,two:p.two*scale,drawCalibrationRate:historicalRate,drawCalibrationSamples:sample.length,teamDrawRate:teamFormRate,h2hDrawRate:h2hRate,h2hDrawSamples:h2hSamples};
+ const totalGoals=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)?p.expectedHome+p.expectedAway:null;
+ const balanceBoost=gap===null?0:Math.max(0,.035*(1-gap/1.1));
+ const lowGoalBoost=totalGoals===null?0:Math.max(0,Math.min(.02,(2.4-totalGoals)*.012));
+ const mismatchPenalty=gap===null?0:Math.max(0,Math.min(.035,(gap-1.4)*.025));
+ const calibratedDraw=Math.max(.04,Math.min(.48,modelDraw*(1-sampleStrength)+prior*sampleStrength+balanceBoost+lowGoalBoost-mismatchPenalty));
+ const otherTotal=Math.max(.0001,Number(p.one)+Number(p.two));
+ const scale=(1-calibratedDraw)/otherTotal;
+ return {...p,one:p.one*scale,draw:calibratedDraw,two:p.two*scale,drawCalibrationRate:leagueRate,drawCalibrationSamples:leagueRows.length||valid.length,teamDrawRate:teamFormRate,h2hDrawRate:h2hRate,h2hDrawSamples:h2hSamples,drawCalibrationStrength:sampleStrength,drawBalanceBoost:balanceBoost+lowGoalBoost-mismatchPenalty};
 }
 function sporTotoTahmin(m){
  if(!Array.isArray(HISTORY)||HISTORY.length<20)return null;

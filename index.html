@@ -1755,7 +1755,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V737";
+const APP_VERSION = "V738";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2706,7 +2706,8 @@ async function refreshRecentHistoryAndIndexes(startup=false){
   return added;
  }finally{recentHistoryAutoRefreshBusy=false}
 }
-let recentHistoryAutoRefreshBusy=false,recentHistoryAutoLastRun=0;\nlet startupRecentHistoryTimer=null;
+let recentHistoryAutoRefreshBusy=false,recentHistoryAutoLastRun=0;
+let startupRecentHistoryTimer=null;
 function scheduleRecentHistoryAutoRefresh(){
  const run=()=>{
   if(document.visibilityState!=="visible"||!footballIndexesReady||footballRefreshBusy||Date.now()-recentHistoryAutoLastRun<30*60*1000)return;
@@ -4115,7 +4116,8 @@ async function baslat(force=false){
   const metrics=$("footballLoadMetrics");if(metrics){metrics.textContent=footballPerfText();metrics.style.display="block";}
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
-  // İlk ekranı ve TOTO tahminlerini bloklamamak için ek geçmiş kontrolünü ana yüklemeden sonra yap.\n  if(!startupRecentHistoryTimer)startupRecentHistoryTimer=setTimeout(()=>{startupRecentHistoryTimer=null;if(document.visibilityState==="visible"&&footballIndexesReady&&!footballRefreshBusy)refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));},45000);
+  // İlk ekranı ve TOTO tahminlerini bloklamamak için ek geçmiş kontrolünü ana yüklemeden sonra yap.
+  if(!startupRecentHistoryTimer)startupRecentHistoryTimer=setTimeout(()=>{startupRecentHistoryTimer=null;if(document.visibilityState==="visible"&&footballIndexesReady&&!footballRefreshBusy)refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));},45000);
   scheduleRecentHistoryAutoRefresh();
   scheduleFinishedMatchesAutoRefresh();
   if(activeTabName==="halfBoth")halfBothBuild(false);

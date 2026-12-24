@@ -1,6 +1,8 @@
 const fs = require("fs");
 const vm = require("vm");
 const source = fs.readFileSync("index.html", "utf8");
+assert(!source.includes("RESMÎ ORAN BEKLEYEN MAÇLAR"), "Pending official-odds fixtures must stay hidden from users");
+assert(!source.includes("Oran bekleyen:"), "Pending official-odds count must stay hidden from users");
 function extract(name) {
   const start = source.indexOf("function " + name + "(");
   if (start < 0) throw new Error("Missing function: " + name);

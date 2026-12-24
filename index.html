@@ -1392,8 +1392,12 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  font-weight:700!important;
 }
 
+
+/* V758 · İlk açılışta önbellekten anında bülten ve sade iki kutulu özet */
+#sporTotoBolumu .toto-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
+<link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
 </head>
 <body>
 
@@ -1539,7 +1543,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 <section id="sporTotoBolumu" class="hidden toto-redesign">
  <div class="toto-hero"><div><span class="toto-kicker">YAPAY ZEKÂ DESTEKLİ 1-X-2</span><h2>🏆 SPOR TOTO MERKEZİ</h2><p>15 maç · olasılık analizi · kendi kuponunu oluştur</p></div><button type="button" class="toto-refresh" onclick="sporTotoYukle(true)">↻ Yenile</button></div>
  <div class="toto-dashboard">
-  <div><b id="totoCount">15</b><small>MAÇ BÜLTENİ</small></div><div><b id="totoReady">Bekleniyor</b><small>ANALİZ DURUMU</small></div><div><b id="totoDraws">—</b><small>X ADAYI</small></div>
+  <div><b id="totoCount">15</b><small>MAÇ BÜLTENİ</small></div><div><b id="totoReady">Bekleniyor</b><small>ANALİZ DURUMU</small></div>
  </div>
  <div id="sporTotoDurum" class="toto-live-status">Bülten kontrol ediliyor…</div>
  <div class="toto-subtabs" id="sporTotoAltMenu" role="tablist" aria-label="TOTO kupon sekmeleri">
@@ -1840,7 +1844,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V757";
+const APP_VERSION = "V758";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6125,7 +6129,20 @@ async function sporTotoYukle(force=false){
  sporTotoLoading=true;
  let cachedFresh=false;
  try{
-  // Önce kayıtlı bülteni göster. 90 dakikadan yeniyse aynı açılışta ikinci ağ isteği yapma.
+  // İlk çizimde cihaz içi son bülteni kullan; ağ yanıtını bekletme.
+  if(!force&&!sporTotoData){
+   try{
+    const saved=JSON.parse(localStorage.getItem("yapaycinSporTotoCacheV1")||"null");
+    const data=saved&&saved.data;
+    if(data&&Array.isArray(data.matches)&&data.matches.length===15){
+     sporTotoData=data;sporTotoSecimleriOku(data);sporTotoRender();
+     const stamp=Date.parse(data.updated_at||"");
+     cachedFresh=Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<90*60*1000;
+     $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(cachedFresh?" · hızlı açılış · kayıtlı bülten":" · kayıtlı liste · güncellik kontrol ediliyor");
+    }
+   }catch(_){}
+  }
+  // Eski cihaz önbelleği yoksa Service Worker önbelleğini de dene.
   if(!force&&!sporTotoData&&"caches" in window){
    try{
     const cached=await caches.match(new URL("./spor-toto.json",location.href).href);
@@ -6135,13 +6152,13 @@ async function sporTotoYukle(force=false){
       sporTotoData=data;sporTotoSecimleriOku(data);sporTotoRender();
       const stamp=Date.parse(data.updated_at||"");
       cachedFresh=Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<90*60*1000;
-      $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(cachedFresh?" · hızlı açılış · kayıtlı güncel bülten":" · kayıtlı liste · güncellik kontrol ediliyor");
+      $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(cachedFresh?" · hızlı açılış · kayıtlı bülten":" · kayıtlı liste · güncellik kontrol ediliyor");
      }
     }
    }catch(_){}
   }
   if(cachedFresh){
-   if(footballIndexesReady)sporTotoAnalizleriBaslat();
+   if(Array.isArray(HISTORY)&&HISTORY.length>=20)sporTotoAnalizleriBaslat();
    return;
   }
   $("sporTotoDurum").textContent=sporTotoData?"Liste açıldı · bülten güncelliği kontrol ediliyor…":"Maç listesi yükleniyor…";
@@ -6151,8 +6168,7 @@ async function sporTotoYukle(force=false){
   if(!data||!Array.isArray(data.matches)||data.matches.length!==15)throw new Error("15 maçlık geçerli bülten bulunamadı");
   const changed=!sporTotoData||JSON.stringify(sporTotoData.matches)!==JSON.stringify(data.matches);
   sporTotoData=data;sporTotoSecimleriOku(data);
-  // Önbellekten çizilen aynı 15 maç ağdan doğrulanınca DOM'u ikinci kez kurma.
-  // Bu, analiz kuyruğunun baştan başlamasını ve telefonda çift yükleme hissini önler.
+  try{localStorage.setItem("yapaycinSporTotoCacheV1",JSON.stringify({data,savedAt:Date.now()}))}catch(_){}
   if(changed||!sporTotoRenderedData||!$("sporTotoMaclar").children.length)sporTotoRender();
   else sporTotoSecimOzeti();
   const updated=data.updated_at?new Date(data.updated_at).toLocaleString("tr-TR"):"";

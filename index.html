@@ -4485,7 +4485,7 @@ async function tahminlerRender(background=false){
  if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length)return;
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil.";list.innerHTML="<div class='small'>Maç verileri yüklendiğinde tahminler hazırlanacak.</div>";return}
  if(!footballIndexesReady){status.textContent="Geçmiş maç verileri ve model indeksleri hazırlanıyor...";list.innerHTML="<div class='small'>Geçmiş veriler hazır olduğunda tahminler otomatik hesaplanacak.</div>";return}
- if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
+ if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});return}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
  for(let i=0;i<fixtures.length;i++){
@@ -4543,7 +4543,7 @@ async function tahminlerRender(background=false){
   else oddsPendingFixtures.push({m,reason:opts.length?"Seçilen tahmin türünde doğrulanmış oran yok":"Doğrulanmış oran eşleşmesi yok"});
   if(i%12===11){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
  }
- if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
+ if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  const shown=rows.slice(0,100),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
  for(const item of shown)predictionRecordStore(item.m,item.best);
  const predictionArchive=successRead().filter(r=>r.type==="prediction");

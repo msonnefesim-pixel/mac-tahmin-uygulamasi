@@ -1794,7 +1794,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V748";
+const APP_VERSION = "V749";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9215,7 +9215,7 @@ function sporTotoRender(){
  const rows=sporTotoData.matches.map(m=>{
   const chosen=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)]:[];
   const date=String(m.date||"").slice(0,10).split("-").reverse().join(".");
-  return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-match-card toto-compact-row '+(chosen.length?'has-pick':'')+'"><div class="toto-card-top"><span class="toto-number">'+Number(m.number)+'</span><div class="toto-teams">'+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<div class="toto-meta">'+sporTotoEsc(m.league||"Spor Toto")+' · '+sporTotoEsc(date)+' '+sporTotoEsc(m.time||"")+'</div><span class="toto-analysis-slot"><small class="toto-analysis-note">Olasılıklar hesaplanıyor…</small></span></div></div><div class="toto-pick-grid">'+["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X · 0":k)+'</button>').join("")+'</div></article>';
+  return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-match-card toto-compact-row '+(chosen.length?'has-pick':'')+'"><div class="toto-card-top"><span class="toto-number">'+Number(m.number)+'</span><div class="toto-teams">'+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<div class="toto-meta">'+sporTotoEsc(m.league||"Spor Toto")+' · '+sporTotoEsc(date)+' '+sporTotoEsc(m.time||"")+'</div><span class="toto-analysis-slot"><small class="toto-analysis-note">Olasılıklar hesaplanıyor…</small></span></div></div><div class="toto-pick-grid">'+["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X":k)+'</button>').join("")+'</div></article>';
  }).join("");
  list.innerHTML=rows||"Geçerli maç bulunamadı.";
  sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminCached(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
@@ -9228,12 +9228,15 @@ function sporTotoRender(){
 function sporTotoAnalizleriBaslat(){
  if(!sporTotoData||sporTotoAnalysisBusy)return;
  const key=sporTotoAnalysisSignature();if(sporTotoAnalysisCompletedKey===key)return;
- if(!footballIndexesReady||!Array.isArray(HISTORY)||HISTORY.length<3){
+ if(!Array.isArray(HISTORY)||HISTORY.length<3){
   sporTotoAnalysisPending=true;
-  $("totoReady").textContent="Veri bekliyor";
-  $("sporTotoOzet").textContent="Maçlar yüklendi · doğrulanmış geçmiş verisi hazırlanıyor…";
+  $("totoReady").textContent="Geçmiş veri yok";
+  $("sporTotoOzet").textContent="Bülten hazır; tahmin için geçmiş maç verisi henüz gelmedi. Veri kaynağı yenilenince otomatik denenecek.";
+  document.querySelectorAll("#sporTotoMaclar .toto-analysis-note").forEach(node=>{node.textContent="Geçmiş maç verisi bekleniyor…"});
   return;
  }
+ // Spor Toto kendi tarihsel indeksini kurar; genel futbol indeksinin hazır olmasını bekleyip ekranda sonsuz yükleme bırakma.
+ sporTotoBuildHistoryIndex();
  sporTotoAnalysisPending=false;sporTotoAnalysisBusy=true;sporTotoAnalysisRunningKey=key;
  const matches=sporTotoData.matches.slice(),results=[];let index=0,failed=0;
  const step=()=>{
@@ -9316,7 +9319,7 @@ function sporTotoKarIsikKuponRender(){
   const rows=coupon.matches.map(m=>{
    if(m.picks.length)columns*=m.picks.length;
    if(m.picks.length===1)banko++;else if(m.picks.length>1)duo++;else missing++;
-   return '<div class="toto-multi-row"><span>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small>'+sporTotoEsc(m.kind)+' · '+sporTotoEsc(m.confidence)+'</small></span><b>'+(m.picks.length?m.picks.map(x=>x==="X"?"X (0)":x).join(" / "):"—")+'</b></div>';
+   return '<div class="toto-multi-row"><span>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small>'+sporTotoEsc(m.kind)+' · '+sporTotoEsc(m.confidence)+'</small></span><b>'+(m.picks.length?m.picks.map(x=>x==="X"?"X":x).join(" / "):"—")+'</b></div>';
   }).join("");
   return '<article class="toto-multi-card"><h3>'+(i+1)+'. '+sporTotoEsc(coupon.name)+'</h3><div class="toto-multi-desc">'+sporTotoEsc(coupon.desc)+'</div><div class="toto-multi-stat"><span>'+banko+' tek</span><span>'+duo+' çift</span><span>'+missing+' eksik</span><span>'+columns.toLocaleString("tr-TR")+' kolon</span><span>'+sporTotoKuponBedeli(columns).toLocaleString("tr-TR")+' TL*</span></div>'+rows+'</article>';
  }).join("")+'<p class="toto-footnote">* 10 TL/kolon varsayımıdır. Gerçek bedeli resmî kaynaktan doğrula. Tahminler garanti değildir.</p>';

@@ -4576,7 +4576,19 @@ async function tahminlerRender(background=false){
   if(opts.length)oddsMatched++;
   if(best){if(best.source==="Resmî piyasa")marketOnly++;rows.push({m,best})}
   else oddsPendingFixtures.push({m,reason:opts.length?"Seçilen tahmin türünde doğrulanmış oran yok":"Doğrulanmış oran eşleşmesi yok"});
-  if(i%12===11){status.textContent="Maçlar analiz ediliyor: "+(i+1)+" / "+fixtures.length;await footballYield()}
+  if(i%4===3||i===fixtures.length-1){
+   status.textContent="Tahminler hazırlanıyor: "+(i+1)+" / "+fixtures.length+" maç";
+   await footballYield();
+   if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
+   // V747: Sonuçları tüm fikstür bitene kadar bekletme; her küçük grupta ekrana bas.
+   const partial=rows.slice(0,100);
+   const partialHtml=partial.length?partial.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"";
+   if(partialHtml){
+    list.innerHTML=partialHtml+"<div class='small' style='padding:8px 2px;color:#bbb'>Diğer maçların analizi sürüyor…</div>";
+    list.dataset.viewKey=viewKey;
+    try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,html:list.innerHTML,updatedAt:Date.now(),partial:true}))}catch(e){}
+   }
+  }
  }
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  const shown=rows.slice(0,100),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";

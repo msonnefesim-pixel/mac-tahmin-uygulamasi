@@ -1395,6 +1395,24 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 /* V758 · İlk açılışta önbellekten anında bülten ve sade iki kutulu özet */
 #sporTotoBolumu .toto-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* V760 · Ana kuponu 4'lü kupon kartıyla aynı kompakt görünümde sun */
+#sporTotoBolumu .toto-main-coupon{margin:8px 0;padding:14px 12px;border:1px solid #385b59;border-radius:15px;background:linear-gradient(145deg,#192e2e,#121d21);box-shadow:0 5px 14px #0004}
+#sporTotoBolumu .toto-main-coupon h3{margin:0 0 4px;color:#e8f7f3;font-size:16px;font-weight:900}
+#sporTotoBolumu .toto-main-coupon .toto-multi-desc{color:#a3b9b5;font-size:11px}
+#sporTotoBolumu .toto-main-coupon .toto-multi-stat{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#sporTotoBolumu .toto-main-coupon .toto-multi-stat span{padding:5px 8px;border-radius:8px;background:#203b3a;color:#c9e9df;font-size:10px;font-weight:700}
+#sporTotoBolumu .toto-main-rows{display:grid;gap:0}
+#sporTotoBolumu .toto-main-row{padding:9px 0;border-top:1px solid #304544}
+#sporTotoBolumu .toto-main-row-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#sporTotoBolumu .toto-main-team{min-width:0;color:#e4efed;font-size:12px;font-weight:700;line-height:1.45}
+#sporTotoBolumu .toto-main-team small{display:block;margin-top:2px;color:#a3b9b5;font-size:10px;font-weight:500;line-height:1.45}
+#sporTotoBolumu .toto-main-pick{color:#ffe19a;font-size:14px;white-space:nowrap}
+#sporTotoBolumu .toto-inline-picks{display:flex;gap:5px;margin-top:5px}
+#sporTotoBolumu .toto-inline-pick{min-width:34px;padding:3px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:#91aaa9;font-size:10px;font-weight:800}
+#sporTotoBolumu .toto-inline-pick.active{border-color:#65d8c5;background:#164c45;color:#d9fff4}
+#sporTotoBolumu .toto-main-row.has-pick .toto-main-pick{color:#ffe19a}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1844,7 +1862,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V759";
+const APP_VERSION = "V760";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9295,6 +9313,25 @@ function sporTotoTahmin(m){
   fallback:true,modelSource:"Doğrulanmış geçmiş + takım formu"
  };
 }
+function sporTotoAnaKuponSatirBilgisi(m){
+ const p=sporTotoTahminCached(m);
+ const saved=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)].filter(x=>["1","X","2"].includes(x)):[];
+ const recommendation=p?sporTotoSecilenSonuc(p):"";
+ const picks=saved.length?saved:(recommendation?[recommendation]:[]);
+ return {p,picks,recommendation,kind:picks.length===2?"ÇİFT KORUMA":picks.length===3?"ÜÇLÜ KORUMA":picks.length===1?"BANKO ADAYI":"VERİ YETERSİZ"};
+}
+function sporTotoAnaKuponIstatistikleriniYaz(){
+ const matches=sporTotoData?.matches||[];
+ let tek=0,cift=0,uclu=0,eksik=0,columns=1;
+ matches.forEach(m=>{
+  const info=sporTotoAnaKuponSatirBilgisi(m),n=info.picks.length;
+  if(n===1)tek++;else if(n===2)cift++;else if(n===3)uclu++;else eksik++;
+  if(n)columns*=n;
+ });
+ const total=matches.length?columns:0;
+ const stats=$("sporTotoAnaKuponStats");
+ if(stats)stats.innerHTML='<span>'+tek+' tek</span><span>'+cift+' çift</span><span>'+uclu+' üçlü</span><span>'+eksik+' eksik</span><span>'+total.toLocaleString("tr-TR")+' kolon</span><span>'+sporTotoKuponBedeli(total).toLocaleString("tr-TR")+' TL*</span>';
+}
 function sporTotoRender(){
  if(!sporTotoData||!Array.isArray(sporTotoData.matches))return;
  const list=$("sporTotoMaclar");if(!list)return;
@@ -9303,11 +9340,14 @@ function sporTotoRender(){
   $("sporTotoOzet").textContent="Eski bülten kapandı · yeni hafta bekleniyor";return;
  }
  const rows=sporTotoData.matches.map(m=>{
-  const chosen=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)]:[];
-  const date=String(m.date||"").slice(0,10).split("-").reverse().join(".");
-  return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-match-card toto-compact-row '+(chosen.length?'has-pick':'')+'"><div class="toto-card-top"><span class="toto-number">'+Number(m.number)+'</span><div class="toto-teams">'+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<div class="toto-meta">'+sporTotoEsc(m.league||"Spor Toto")+' · '+sporTotoEsc(date)+' '+sporTotoEsc(m.time||"")+'</div><span class="toto-analysis-slot"><small class="toto-analysis-note">Olasılıklar hesaplanıyor…</small></span></div></div><div class="toto-pick-grid">'+["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X":k)+'</button>').join("")+'</div></article>';
+  const info=sporTotoAnaKuponSatirBilgisi(m),p=info.p,picks=info.picks;
+  const probs=p?'1 %'+(p.one*100).toFixed(0)+'% · X %'+(p.draw*100).toFixed(0)+'% · 2 %'+(p.two*100).toFixed(0)+'%':'Tahmin verisi hazırlanıyor…';
+  const pickLabel=picks.length?picks.map(x=>x==="X"?"X":x).join(" / "):"—";
+  const buttons=["1","X","2"].map(k=>'<button type="button" class="toto-inline-pick '+(picks.includes(k)?"active":"")+'" aria-pressed="'+picks.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X (0)":k)+'</button>').join("");
+  return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-main-row toto-compact-row '+(picks.length?'has-pick':'')+'"><div class="toto-main-row-head"><span class="toto-main-team">'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small>'+sporTotoEsc(info.kind)+' · '+probs+'</small></span><b class="toto-main-pick">'+pickLabel+'</b></div><div class="toto-inline-picks" aria-label="Maç seçimini düzenle">'+buttons+'</div></article>';
  }).join("");
- list.innerHTML=rows||"Geçerli maç bulunamadı.";
+ list.innerHTML='<article class="toto-main-coupon"><h3>1. ANA KUPON</h3><div class="toto-multi-desc">En yüksek olasılıklı tek seçimler · seçimlerini kendin düzenleyebilirsin</div><div id="sporTotoAnaKuponStats" class="toto-multi-stat"></div><div class="toto-main-rows">'+(rows||"Geçerli maç bulunamadı.")+'</div></article>';
+ sporTotoAnaKuponIstatistikleriniYaz();
  sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminCached(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
  $("totoCount").textContent=sporTotoData.matches.length;
  $("totoReady").textContent="Hesaplanıyor";

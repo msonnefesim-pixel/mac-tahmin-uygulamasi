@@ -645,6 +645,11 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
  border-color:#f5c451!important;
  box-shadow:0 0 0 1px #f5c45155!important;
 }
+#sporTotoBolumu .toto-pick.draw-candidate{
+ border-color:#43dccb!important;
+ box-shadow:0 0 0 1px #43dccb66!important;
+ color:#a8fff1!important;
+}
 #sporTotoBolumu .toto-row.selected-match{
  background:linear-gradient(90deg,#302600 0%,#172033 78%);
  border:1px solid #f5c451;
@@ -1736,7 +1741,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V729";
+const APP_VERSION = "V730";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5876,20 +5881,20 @@ function sporTotoKarIsikKuponRender(){
  }).join("");
  target.innerHTML='<b style="color:#ffe45c">4 FARKLI KUPON HAZIR</b><small style="display:block;color:#aaa;margin:4px 0 8px">Her kupon ayrı analiz düzeniyle hazırlandı. Açmak için kupon başlığına dokun.</small>'+cards+'<small style="display:block;margin-top:8px;color:#aaa">Seçimler geçmiş maç verilerindeki olasılıklara dayanır; kesin sonuç veya kazanç garantisi değildir. Verisi yetersiz maçlar otomatik seçilmez.</small>';
 }
-function sporTotoPredictionKey(m){return [m.number,m.home,m.away,m.date].join("|")}
+function sporTotoPredictionKey(m){const last=Array.isArray(HISTORY)&&HISTORY.length?HISTORY[HISTORY.length-1]:null;return [m.number,m.home,m.away,m.date,Array.isArray(HISTORY)?HISTORY.length:0,last?.date||"",last?.ft_home??"",last?.ft_away??""].join("|")}
 const sporTotoPredictionCache={};
 function sporTotoTahminCached(m){
  const key=sporTotoPredictionKey(m);
  if(Object.prototype.hasOwnProperty.call(sporTotoPredictionCache,key))return sporTotoPredictionCache[key];
- const p=sporTotoTahmin(m);sporTotoPredictionCache[key]=p;return p;
+ const p=sporTotoTahmin(m);if(p)sporTotoPredictionCache[key]=p;return p;
 }
 function sporTotoSatirAnaliziniYaz(m,p){
  const row=$("sporTotoSatir"+Number(m.number));if(!row)return;
  const slot=row.querySelector(".toto-analysis-slot");if(!slot)return;
  const best=p?[["1",p.one],["X",p.draw],["2",p.two]].sort((a,b)=>b[1]-a[1])[0][0]:"";
- const drawCandidate=!!p&&best!=="X"&&p.draw>=.23&&(Math.max(p.one,p.two)-p.draw)<=.12;
- slot.innerHTML=p?'<small class="toto-probs">'+(p.fallback?'<b>Genel geçmiş ortalaması · düşük güven</b><br>':'')+'Model: <b>1 %'+(p.one*100).toFixed(0)+'</b> · <b>X %'+(p.draw*100).toFixed(0)+'</b> · <b>2 %'+(p.two*100).toFixed(0)+'</b><br>Öneri: <b>'+best+'</b>'+(drawCandidate?'<br><b>Beraberlik adayı: X</b>':'')+' · Skor: '+p.scoreline.home+'-'+p.scoreline.away+' · Veri: '+p.quality+' ('+p.homeSamples+'/'+p.awaySamples+')'+(p.standingsNote?'<br><b>Puan durumu ve AG/YG:</b> '+sporTotoEsc(p.standingsNote):'')+(p.homeVenueSamples!==undefined?'<br>İç saha/deplasman örneklemi: '+p.homeVenueSamples+' / '+p.awayVenueSamples+' maç':'')+'</small>':'<small class="toto-analysis-note">Yeterli geçmiş maç verisi bulunamadı; otomatik tahmin üretilmedi.</small>';
- row.querySelectorAll(".toto-pick").forEach(btn=>btn.classList.toggle("recommended",!!best&&btn.dataset.pick===best));
+ const drawCandidate=!!p&&best!=="X"&&p.draw>=.21&&(Math.max(p.one,p.two)-p.draw)<=.16;
+ slot.innerHTML=p?'<small class="toto-probs">'+(p.fallback?'<b>Genel geçmiş ortalaması · düşük güven</b><br>':'')+'Model: <b>1 %'+(p.one*100).toFixed(0)+'</b> · <b>X %'+(p.draw*100).toFixed(0)+'</b> · <b>2 %'+(p.two*100).toFixed(0)+'</b><br>Öneri: <b>'+best+'</b>'+(drawCandidate?'<br><b>Beraberlik adayı: X</b>':'')+' · Skor: '+p.scoreline.home+'-'+p.scoreline.away+' · Veri: '+p.quality+' ('+p.homeSamples+'/'+p.awaySamples+')'+(p.standingsNote?'<br><b>Puan durumu ve AG/YG:</b> '+sporTotoEsc(p.standingsNote):'')+(p.homeVenueSamples!==undefined?'<br>İç saha/deplasman örneklemi: '+p.homeVenueSamples+' / '+p.awayVenueSamples+' maç':'')+(Number.isFinite(p.h2hDrawRate)?'<br>İkili geçmiş: '+p.h2hDrawSamples+' maç · X oranı %'+(p.h2hDrawRate*100).toFixed(0):'')+'</small>':'<small class="toto-analysis-note">Yeterli geçmiş maç verisi bulunamadı; otomatik tahmin üretilmedi.</small>';
+ row.querySelectorAll(".toto-pick").forEach(btn=>{btn.classList.toggle("recommended",!!best&&btn.dataset.pick===best);btn.classList.toggle("draw-candidate",drawCandidate&&btn.dataset.pick==="X")});
 }
 let sporTotoAnalysisQueue=[];
 let sporTotoAnalysisBusy=false;

@@ -696,6 +696,18 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]>button{width:100%;min-height:44px;margin-top:7px;color:#fff;background:linear-gradient(110deg,#b83243,#711b27);border:1px solid #df5967;border-radius:10px;font-weight:900}
 #sporTotoBolumu .toto-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(38px,44px));align-items:center;gap:7px;padding:10px 8px;margin:8px 0;background:linear-gradient(115deg,#191f2a,#11151d);border:1px solid #303b4b;border-bottom:1px solid #303b4b;border-radius:12px;box-shadow:0 3px 9px #0003}
 #sporTotoBolumu .toto-main-ticket{border-radius:14px!important;box-shadow:0 6px 18px #0005!important}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:7px 0;padding:9px 8px;background:#19170f;border:1px solid #514321;border-radius:10px;box-shadow:none}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row .toto-match{flex:1;min-width:0;font-size:12px;line-height:1.3;color:#f1ead7}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row .toto-match>b{font-size:13px}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row .toto-match small{margin-top:3px;color:#b9ad8c;font-size:10px}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row .toto-probs{margin-top:4px;color:#c9bd91;font-size:10px;line-height:1.35}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row .toto-probs b{color:#f5d66b}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-picks{display:flex;flex:0 0 auto;gap:4px;align-items:center}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-picks .toto-pick{width:35px;min-width:35px;min-height:34px;padding:4px 2px!important;border-radius:8px!important;background:#292417!important;border:1px solid #5b5034!important;color:#e8dfc8!important;font-size:12px}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-picks .toto-pick.recommended{border-color:#4b9a70!important;color:#9be0b4!important;background:#193126!important}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-picks .toto-pick.selected{background:#f5c451!important;color:#211900!important;border:1px solid #ffe39a!important;box-shadow:0 0 0 1px #f5c45155!important}
+#sporTotoBolumu #sporTotoMaclar .toto-compact-row.selected-match{background:#29200e;border-color:#a77e2d;border-left:3px solid #f5c451;box-shadow:none}
+@media(max-width:380px){#sporTotoBolumu #sporTotoMaclar .toto-compact-row{gap:5px;padding:8px 6px}#sporTotoBolumu #sporTotoMaclar .toto-compact-picks{gap:3px}#sporTotoBolumu #sporTotoMaclar .toto-compact-picks .toto-pick{width:31px;min-width:31px;min-height:32px;font-size:11px}}
 #sporTotoBolumu .toto-ticket-head{margin:6px 0;padding:8px 7px;background:#202a39;border:1px solid #40516a;border-radius:9px}
 #sporTotoBolumu #sporTotoKazancOzet{font-size:12px;line-height:1.8;color:#dce5f2;background:linear-gradient(110deg,#182536,#151c28)!important}
 #sporTotoBolumu #sporTotoKazancOzet b{color:#f5c451}
@@ -1767,7 +1779,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V741";
+const APP_VERSION = "V742";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5973,9 +5985,9 @@ function sporTotoRender(){
  const rows=sporTotoData.matches.map(m=>{
   const chosen=Array.isArray(sporTotoPicks[String(m.number)])?sporTotoPicks[String(m.number)]:[];
   const d=String(m.date||"").split("-"),date=d.length===3?d[2]+"."+d[1]+"."+d[0]:m.date||"";
-  const match='<div class="toto-match">'+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small>'+sporTotoEsc(date)+' · '+sporTotoEsc(m.time)+'</small><span class="toto-analysis-slot"><small class="toto-analysis-note">Analiz hazırlanıyor…</small></span></div>';
-  const picks=["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" title="'+k+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+k+'</button>').join("");
-  return '<div id="sporTotoSatir'+Number(m.number)+'" class="toto-row '+(chosen.length?'selected-match':'')+'">'+match+picks+'</div>';
+  const match='<div class="toto-match"><b>'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small>'+sporTotoEsc(date)+' · '+sporTotoEsc(m.time)+'</small><span class="toto-analysis-slot"><small class="toto-analysis-note">Analiz hazırlanıyor…</small></span></div>';
+  const picks='<div class="toto-compact-picks">'+["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" title="'+k+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X (0)":k)+'</button>').join("")+'</div>';
+  return '<div id="sporTotoSatir'+Number(m.number)+'" class="toto-row toto-compact-row '+(chosen.length?'selected-match':'')+'">'+match+picks+'</div>';
  }).join("");
  $("sporTotoMaclar").innerHTML=rows||"Bu hafta için maç bulunamadı.";
  sporTotoRenderedData=sporTotoData;

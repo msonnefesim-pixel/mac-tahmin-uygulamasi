@@ -1324,7 +1324,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <button id="golAnalizButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('golAnaliz')"><span class="tab-icon">⚽</span><span class="tab-label">Gol Analiz Merkezi</span></button>
  <button id="couponButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('coupons')"><span class="tab-icon">🎟️</span><span class="tab-label">Kuponlar</span></button>
  <button id="halfBothButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('halfBoth')"><span class="tab-icon">⚽</span><span class="tab-label">Evet/Evet</span></button>
- <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">Maç Tahmin Merkezi</span></button>
+ <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">TOTO</span></button>
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">⚽</span><span class="tab-label">Özel Skor Merkezi</span></button>
  <button id="predictionsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('predictions')"><span class="tab-icon">🎯</span><span class="tab-label">Tahminler</span></button>
  <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
@@ -1450,7 +1450,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 </section>
 
 <section id="sporTotoBolumu" class="hidden">
- <h2>🏆 MAÇ TAHMİN MERKEZİ · 15 MAÇ</h2>
+ <h2>🏆 TOTO</h2>
  <div class="panel">
   <div class="toto-status"><div id="sporTotoDurum">Maç listesi yüklenmeye hazır.</div><button type="button" class="secondary" onclick="sporTotoYukle(true)">↻ Listeyi Yenile</button></div>
   <div class="toto-summary" id="sporTotoOzet">Her maç için 1, X ve 2 seçeneklerinden bir veya birkaçını işaretle.</div>
@@ -1742,7 +1742,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V732";
+const APP_VERSION = "V733";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

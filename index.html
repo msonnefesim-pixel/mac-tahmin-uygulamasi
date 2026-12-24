@@ -980,7 +980,8 @@ option{background:#141015!important;color:#f5f5f5!important}
  --green:#35c58a!important;--success:#35c58a!important;
  --bg:#090b10;--panel:#151922;--line:#303744;--muted:#aab2c0;
 }
-html{background:#090b10!important;scroll-behavior:smooth}
+html{background:#090b10!important;scroll-behavior:auto}
+@media(max-width:760px){.tab-button.active{animation:none!important;box-shadow:inset 0 0 7px #ff536e44,0 0 4px #ff304f!important}}
 body{
  background:radial-gradient(ellipse at 50% -12%,#3a111d 0%,#151019 32%,#090b10 72%)!important;
  color:#f5f6fa!important;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;
@@ -1741,7 +1742,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V730";
+const APP_VERSION = "V731";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3834,7 +3835,7 @@ function maclariDevamEttir(){
  if(matchRenderObserver){matchRenderObserver.disconnect();matchRenderObserver=null}
  const alan=$("maclar"),oldButton=$("macDahaFazla");
  if(oldButton)oldButton.remove();
- const stop=Math.min(state.renderIndex+8,state.list.length);
+ const stop=Math.min(state.renderIndex+4,state.list.length);
  let html="";
  for(;state.renderIndex<stop;state.renderIndex++){
   const x=state.list[state.renderIndex];
@@ -3851,9 +3852,10 @@ function maclariDevamEttir(){
    matchRenderObserver=new IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting)){
      matchRenderObserver.disconnect();matchRenderObserver=null;
-     requestAnimationFrame(maclariDevamEttir);
-    }
-   },{rootMargin:"900px 0px"});
+     if("requestIdleCallback" in window)requestIdleCallback(()=>requestAnimationFrame(maclariDevamEttir),{timeout:900});
+      else setTimeout(()=>requestAnimationFrame(maclariDevamEttir),60);
+     }
+    },{rootMargin:"550px 0px"});
    matchRenderObserver.observe(sentinel);
   }else{
    const button=document.createElement("button");
@@ -5875,11 +5877,11 @@ function sporTotoKarIsikKuponRender(){
   const rows=coupon.matches.map(m=>{
    if(m.picks.length)columns*=m.picks.length;
    if(m.picks.length===1)bankos++;else if(m.picks.length===2)doubles++;else noData++;
-   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #49412a"><span style="min-width:0"><b>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small style="display:block;color:#c9bd91">'+m.kind+' · '+m.confidence+'</small></span><b style="color:#ffe45c;white-space:nowrap">'+(m.picks.length?m.picks.join(" / "):"—")+'</b></div>';
+   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #49412a"><span style="min-width:0"><b>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small style="display:block;color:#c9bd91">'+m.kind+' · '+m.confidence+'</small></span><b style="color:#ffe45c;white-space:nowrap">'+(m.picks.length?m.picks.map(k=>k==="X"?"X (0)":k).join(" / "):"—")+'</b></div>';
   }).join("");
   return '<details '+(index===0?'open':'')+' style="margin:9px 0;padding:9px;border:1px solid #6d5920;border-radius:10px;background:#19170f"><summary style="cursor:pointer;color:#ffe45c;font-weight:800">'+(index+1)+'. '+coupon.name+'<small style="display:block;color:#c9bd91;font-weight:400;margin-top:3px">'+coupon.desc+'</small></summary><div style="margin-top:8px"><b>'+bankos+' banko · '+doubles+' çift · '+noData+' verisiz</b><br><b>Toplam kolon: '+columns.toLocaleString("tr-TR")+'</b>'+rows+'</div></details>';
  }).join("");
- target.innerHTML='<b style="color:#ffe45c">4 FARKLI KUPON HAZIR</b><small style="display:block;color:#aaa;margin:4px 0 8px">Her kupon ayrı analiz düzeniyle hazırlandı. Açmak için kupon başlığına dokun.</small>'+cards+'<small style="display:block;margin-top:8px;color:#aaa">Seçimler geçmiş maç verilerindeki olasılıklara dayanır; kesin sonuç veya kazanç garantisi değildir. Verisi yetersiz maçlar otomatik seçilmez.</small>';
+ target.innerHTML='<b style="color:#ffe45c">4 FARKLI KUPON HAZIR</b><small style="display:block;color:#aaa;margin:4px 0 8px">X ve 0 aynı şeydir: beraberlik. Çift koruma, beraberliğin yanına farklı bir sonuç ekler. Açmak için kupon başlığına dokun.</small>'+cards+'<small style="display:block;margin-top:8px;color:#aaa">Seçimler geçmiş maç verilerindeki olasılıklara dayanır; kesin sonuç veya kazanç garantisi değildir. Verisi yetersiz maçlar otomatik seçilmez.</small>';
 }
 function sporTotoPredictionKey(m){const last=Array.isArray(HISTORY)&&HISTORY.length?HISTORY[HISTORY.length-1]:null;return [m.number,m.home,m.away,m.date,Array.isArray(HISTORY)?HISTORY.length:0,last?.date||"",last?.ft_home??"",last?.ft_away??""].join("|")}
 const sporTotoPredictionCache={};

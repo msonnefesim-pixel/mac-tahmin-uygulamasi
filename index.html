@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V771";
+const APP_VERSION = "V772";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4505,12 +4505,14 @@ function surprizBultenGoster(snapshot,range,rangeEl,status,cards){
 /* V665 · Her maç için en yüksek olasılıklı tek ve oranı doğrulanmış seçim */
 function predictionMarketPick(m,aliases){
  if(!m||!Array.isArray(m.o))return null;
- const keys=aliases.map(iddaaNorm);
- for(const o of m.o){
-  const labels=[o.n,o.name].filter(v=>v!==undefined&&v!==null).map(iddaaNorm);
-  if(labels.some(k=>keys.includes(k))){const odd=iddaaOdds(o);if(odd)return {odd,name:String(o.n||o.name||o.no||"Seçim")};}
- }
- return null;
+ // Tekrarlı/bozuk sonuç adları bulunan marketlerden seçim üretme.
+ const valid=m.o.filter(o=>iddaaOdds(o));
+ const labels=valid.map(o=>iddaaNorm(o.n||o.name||o.no||"")).filter(Boolean);
+ if(valid.length<2||labels.length!==valid.length||new Set(labels).size!==labels.length)return null;
+ const keys=aliases.map(iddaaNorm),matches=valid.filter(o=>[o.n,o.name,o.no].filter(v=>v!==undefined&&v!==null).map(iddaaNorm).some(k=>keys.includes(k)));
+ if(matches.length!==1)return null;
+ const o=matches[0],odd=iddaaOdds(o);
+ return odd?{odd,name:String(o.n||o.name||o.no||"Seçim")}:null;
 }
 function predictionLineMarket(event,type,subtype,line){
  return iddaaMarkets(event).find(m=>String(m.t)===String(type)&&String(m.st)===String(subtype)&&String(m.sov??"").replace(",",".")===String(line));
@@ -4630,7 +4632,9 @@ async function tahminlerRender(background=false){
   if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
   if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
-  const event=iddaaFindEventForFixture(m);if(!event){oddsPendingFixtures.push({m,reason:"Resmî oran bülteninde maç eşleşmedi"});continue;}
+  const event=iddaaFindEventForFixture(m);
+  const eventCheck=iddaaValidateEventForFixture(m,event);
+  if(!eventCheck.ok){oddsPendingFixtures.push({m,reason:eventCheck.reason});continue;}
   const opts=[];
   const add=(market,pick,label,prob,odd,source="Model")=>{
    if(!market||!Number.isFinite(prob)||prob<=0||prob>1||!odd||!Number.isFinite(Number(odd))||Number(odd)<=1)return;
@@ -6921,12 +6925,29 @@ function iddaaFindEventForFixture(f){
  const date=iddaaFixtureDateKey(f),home=iddaaTeamKey(f.home),away=iddaaTeamKey(f.away);
  const cacheKey=[date,home,away,String(f.time||"")].join("|");
  if(IDDAA_MATCH_CACHE.has(cacheKey))return IDDAA_MATCH_CACHE.get(cacheKey);
- // Önce tam tarih + takım adı eşleşmesini O(1) indeksinden bul; bulanık aramayı yalnızca gerekirse çalıştır.
+ // Önce tam tarih + normalize edilmiş takım adlarını O(1) indeksinden ara.
  const exact=IDDAA_INDEX.get(iddaaEventKey(date,home,away));
  if(exact){IDDAA_MATCH_CACHE.set(cacheKey,exact);return exact}
- const ts=iddaaFixtureTimestamp(f),near=[-1,0,1].flatMap(n=>IDDAA_BY_DATE.get(iddaaShiftDate(date,n))||[]);
- const event=iddaaBestMatch("fixture",date,home,away,ts,near,iddaaDateKey,e=>e.hn,e=>e.an,iddaaEventTimestamp);
+ // Bulanık eşleşme yalnızca aynı günün etkinliklerinde yapılır.
+ const ts=iddaaFixtureTimestamp(f),sameDay=IDDAA_BY_DATE.get(date)||[];
+ const event=iddaaBestMatch("fixture",date,home,away,ts,sameDay,iddaaDateKey,e=>e.hn,e=>e.an,iddaaEventTimestamp);
  IDDAA_MATCH_CACHE.set(cacheKey,event||null);return event||null;
+}
+function iddaaValidateEventForFixture(f,event){
+ if(!f||!event)return {ok:false,reason:"Resmî bültende maç eşleşmedi"};
+ const fixtureDate=iddaaFixtureDateKey(f),eventDate=iddaaDateKey(event);
+ if(!fixtureDate||fixtureDate!==eventDate)return {ok:false,reason:"Maç tarihi resmî bültenle uyuşmuyor"};
+ const homeScore=iddaaNameSimilarity(f.home,event.hn),awayScore=iddaaNameSimilarity(f.away,event.an);
+ if(homeScore<.94||awayScore<.94)return {ok:false,reason:"Takım eşleşmesi yeterince doğrulanamadı"};
+ const fixtureAt=iddaaFixtureTimestamp(f),eventAt=iddaaEventTimestamp(event);
+ if(fixtureAt&&eventAt&&Math.abs(fixtureAt-eventAt)>6*3600000)return {ok:false,reason:"Maç saati resmî bültenle uyuşmuyor"};
+ const validMarkets=iddaaMarkets(event).filter(m=>{
+  const outcomes=(m.o||[]).filter(o=>iddaaOdds(o));
+  const labels=outcomes.map(o=>iddaaNorm(o.n||o.name||o.no||"")).filter(Boolean);
+  return outcomes.length>=2&&new Set(labels).size===labels.length&&labels.length===outcomes.length;
+ });
+ if(!validMarkets.length)return {ok:false,reason:"Maç bulundu ancak doğrulanmış oran bulunamadı"};
+ return {ok:true,reason:""};
 }
 function iddaaScoreMarketForEvent(event){
  if(!event)return null;

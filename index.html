@@ -1862,7 +1862,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V761";
+const APP_VERSION = "V762";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9342,12 +9342,12 @@ function sporTotoRender(){
  }
  const rows=sporTotoData.matches.map(m=>{
   const info=sporTotoAnaKuponSatirBilgisi(m),p=info.p,picks=info.picks;
-  const probs=p?'1 %'+(p.one*100).toFixed(0)+'% · X %'+(p.draw*100).toFixed(0)+'% · 2 %'+(p.two*100).toFixed(0)+'%':'Tahmin verisi hazırlanıyor…';
+  const probs=p?'1 '+(p.one*100).toFixed(0)+'% · X '+(p.draw*100).toFixed(0)+'% · 2 '+(p.two*100).toFixed(0)+'%':'Tahmin verisi hazırlanıyor…';
   const pickLabel=picks.length?picks.map(x=>x==="X"?"X":x).join(" / "):"—";
   const buttons=["1","X","2"].map(k=>'<button type="button" class="toto-inline-pick '+(picks.includes(k)?"active":"")+'" aria-pressed="'+picks.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X (0)":k)+'</button>').join("");
   return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-main-row toto-compact-row '+(picks.length?'has-pick':'')+'"><div class="toto-main-row-head"><span class="toto-main-team">'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small>'+sporTotoEsc(info.kind)+' · '+probs+'</small></span><b class="toto-main-pick">'+pickLabel+'</b></div><div class="toto-inline-picks" aria-label="Maç seçimini düzenle">'+buttons+'</div></article>';
  }).join("");
- list.innerHTML='<article class="toto-main-coupon"><h3>1. ANA KUPON</h3><div class="toto-multi-desc">En yüksek olasılıklı tek seçimler · seçimlerini kendin düzenleyebilirsin</div><div id="sporTotoAnaKuponStats" class="toto-multi-stat"></div><div class="toto-main-rows">'+(rows||"Geçerli maç bulunamadı.")+'</div></article>';
+ list.innerHTML='<article class="toto-main-coupon"><h3>1. BANKO KUPONU</h3><div class="toto-multi-desc">En yüksek olasılıklı tek seçimler · seçimlerini kendin düzenleyebilirsin</div><div id="sporTotoAnaKuponStats" class="toto-multi-stat"></div><div class="toto-main-rows">'+(rows||"Geçerli maç bulunamadı.")+'</div></article>';
  sporTotoAnaKuponIstatistikleriniYaz();
  sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminCached(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
  $("totoCount").textContent=sporTotoData.matches.length;

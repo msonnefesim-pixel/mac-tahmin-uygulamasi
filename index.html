@@ -1755,7 +1755,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V739";
+const APP_VERSION = "V740";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5904,39 +5904,36 @@ let sporTotoAnalysisBusy=false;
 let sporTotoAnalysisPending=false;
 function sporTotoAnalizleriBaslat(){
  if(sporTotoAnalysisBusy||!sporTotoData)return;
- // Ana geçmiş indeksleri hazır olmadan tahmin üretme; hazır olduğunda otomatik devam et.
+ // Geçmiş indeksleri hazır olmadan tahmin üretme; hazır olduğunda tek toplu görünüm oluştur.
  if(!footballIndexesReady||!Array.isArray(HISTORY)||HISTORY.length<20){
   sporTotoAnalysisPending=true;
   const summary=$("sporTotoOzet");
-  if(summary)summary.textContent="15 maç yüklendi · geçmiş veriler hazırlanıyor; tahminler hazır olur olmaz gösterilecek.";
+  if(summary)summary.textContent="15 maç yüklendi · tüm tahminler birlikte hazırlanıyor…";
   return;
  }
  sporTotoAnalysisPending=false;
  sporTotoAnalysisQueue=sporTotoData.matches.slice();sporTotoAnalysisBusy=true;
- let done=0,failed=0;
+ const list=$("sporTotoMaclar");
+ if(list)list.style.visibility="hidden";
+ const summary=$("sporTotoOzet");
+ if(summary)summary.textContent="15 maçın sonuçları hazırlanıyor · tamamı birlikte gösterilecek…";
+ const results=[];let failed=0;
  const step=()=>{
-  if(activeTabName!=="sporToto"){sporTotoAnalysisBusy=false;return}
-  const m=sporTotoAnalysisQueue.shift();
-  if(!m){
-   sporTotoAnalysisBusy=false;
-   const summary=$("sporTotoOzet");
-   if(summary)summary.textContent=done+" / 15 maç analiz edildi"+(failed?" · "+failed+" maçta analiz hatası":"")+" · "+sporTotoSecimOzeti();
-   return;
+  // Hesaplamayı küçük gruplara böl; fakat sonuçları kullanıcıya parça parça çizme.
+  for(let batch=0;batch<5&&sporTotoAnalysisQueue.length;batch++){
+   const m=sporTotoAnalysisQueue.shift();
+   try{const p=sporTotoTahminCached(m);results.push({m,p});if(!p)failed++;}
+   catch(error){failed++;results.push({m,p:null,error});console.error("Spor Toto maç analizi:",m.home,m.away,error);}
   }
-  try{
-   const p=sporTotoTahminCached(m);
+  if(sporTotoAnalysisQueue.length){setTimeout(step,0);return;}
+  // 15 tahminin tamamı hazır. Şimdi DOM'u tek seferde güncelle ve listeyi görünür yap.
+  results.forEach(({m,p,error})=>{
    sporTotoSatirAnaliziniYaz(m,p);
-   if(!p)failed++;
-  }catch(error){
-   failed++;
-   const row=$("sporTotoSatir"+Number(m.number)),slot=row?.querySelector(".toto-analysis-slot");
-   if(slot)slot.innerHTML='<small class="toto-analysis-note">Bu maçın analizi tamamlanamadı; diğer maçların tahmini devam ediyor.</small>';
-   console.error("Spor Toto maç analizi:",m.home,m.away,error);
-  }
-  done++;
-  const summary=$("sporTotoOzet");
-  if(summary)summary.textContent=done+" / "+sporTotoData.matches.length+" maç analiz ediliyor · "+sporTotoSecimOzeti();
-  setTimeout(step,0);
+   if(error){const row=$("sporTotoSatir"+Number(m.number)),slot=row?.querySelector(".toto-analysis-slot");if(slot)slot.innerHTML='<small class="toto-analysis-note">Bu maçın analizi tamamlanamadı.</small>';}
+  });
+  if(list)list.style.visibility="visible";
+  sporTotoAnalysisBusy=false;
+  if(summary)summary.textContent=results.length+" / "+sporTotoData.matches.length+" maç hazır"+(failed?" · "+failed+" maçta yeterli veri/analiz yok":"")+" · "+sporTotoSecimOzeti();
  };
  setTimeout(step,0);
 }

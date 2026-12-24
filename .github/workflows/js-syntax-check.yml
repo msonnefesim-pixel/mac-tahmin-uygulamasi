@@ -22,3 +22,5 @@ jobs:
           print(f"Extracted {len(scripts)} scripts")
           PY
           for f in /tmp/script-*.js; do echo "Checking $f"; node --check "$f"; done
+          echo "Running official odds and match integrity tests"
+          node scripts/test-iddaa-integrity.js

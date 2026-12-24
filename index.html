@@ -4450,7 +4450,7 @@ function predictionRecordOutcome(rec,market){
   // İlk yarı sonucu yalnızca gerçek devre skoru mevcutsa değerlendirilir.
   if(!hasHalf)return null;
   if(pick==="İY 1")return hh>ha;if(pick==="İY X")return hh===ha;if(pick==="İY 2")return hh<ha;
-  const line=pick.match(/([0-9]+[,.]?[0-9]*)\\s*Üst/i);
+  const line=pick.match(/([0-9]+[,.]?[0-9]*)\s*Üst/i);
   if(line){const threshold=Number(line[1].replace(",","."));return hh+ha>threshold}
   if(/0[,.]5 Üst/i.test(pick))return hh+ha>=1;
   if(/1[,.]5 Üst/i.test(pick))return hh+ha>=2;

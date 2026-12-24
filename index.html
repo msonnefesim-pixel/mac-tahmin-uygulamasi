@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V775";
+const APP_VERSION = "V776";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9457,41 +9457,70 @@ function sporTotoRender(){
  sporTotoAnalizleriBaslat();
 }
 function sporTotoAnalizleriBaslat(){
- if(!sporTotoData||sporTotoAnalysisBusy)return;
- const key=sporTotoAnalysisSignature();if(sporTotoAnalysisCompletedKey===key)return;
- if(!Array.isArray(HISTORY)||HISTORY.length<3){
+ if(!sporTotoData||!Array.isArray(sporTotoData.matches)||sporTotoAnalysisBusy)return;
+ const key=sporTotoAnalysisSignature();
+ if(sporTotoAnalysisCompletedKey===key)return;
+ if(!Array.isArray(HISTORY)||HISTORY.length<20){
   sporTotoAnalysisPending=true;
   $("totoReady").textContent="Geçmiş veri bekleniyor";
-  $("sporTotoOzet").textContent="Kupon açık · tahminler geçmiş veri gelince hazırlanacak";
+  $("sporTotoOzet").textContent="15 maç yüklendi · geçmiş maç verileri bekleniyor…";
   return;
  }
- // Ekran önce çizilsin; ağır geçmiş indeksini sonraki görevde kur.
- sporTotoAnalysisPending=false;sporTotoAnalysisBusy=true;sporTotoAnalysisRunningKey=key;
- setTimeout(()=>{
-  if(!sporTotoData||sporTotoAnalysisRunningKey!==key){sporTotoAnalysisBusy=false;return;}
-  try{sporTotoBuildHistoryIndex();}catch(e){console.warn("Spor Toto geçmiş indeksi:",e);}
-  const matches=sporTotoData.matches.slice();let index=0,failed=0;
-  const step=()=>{
-   if(!sporTotoData||sporTotoAnalysisRunningKey!==key){sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";return;}
-   for(let batch=0;batch<3&&index<matches.length;batch++){
-    const m=matches[index++];let p=null;
-    try{p=sporTotoTahminCached(m);if(!p)failed++;}catch(e){failed++;}
-    sporTotoSatirAnaliziniYaz(m,p);
-   }
+ const matches=sporTotoData.matches.slice();
+ if(!matches.length)return;
+ sporTotoAnalysisPending=false;
+ sporTotoAnalysisBusy=true;
+ sporTotoAnalysisRunningKey=key;
+ const list=$("sporTotoMaclar"),summary=$("sporTotoOzet"),ready=$("totoReady");
+ if(list)list.style.visibility="visible";
+ if(summary)summary.textContent=matches.length+" maç yüklendi · tahminler hazırlanıyor (0/"+matches.length+")…";
+ if(ready)ready.textContent="0/"+matches.length;
+ const results=[];
+ let index=0,failed=0;
+ const finish=()=>{
+  try{
+   const xCount=results.filter(x=>x.p&&sporTotoSecilenSonuc(x.p)==="X").length;
    if(typeof sporTotoAnaKuponIstatistikleriniYaz==="function")sporTotoAnaKuponIstatistikleriniYaz();
-   if(index<matches.length){setTimeout(step,0);return;}
-   sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";sporTotoAnalysisCompletedKey=key;
-   const xCount=matches.filter(m=>{const p=sporTotoTahminOnbellekten(m);return p&&sporTotoSecilenSonuc(p)==="X"}).length;
-   $("totoReady").textContent=(matches.length-failed)+"/"+matches.length;
-   $("totoDraws").textContent=String(xCount);
-   $("sporTotoOzet").textContent=matches.length+" maç hazır · "+xCount+" beraberlik adayı · "+failed+" verisi yetersiz";
-   $("totoSourceInfo").textContent=(sporTotoData.updated_at?new Date(sporTotoData.updated_at).toLocaleString("tr-TR"):"güncelleme zamanı yok")+" · geçmiş: "+HISTORY.length+" maç";
-   if($("sporTotoDurum"))$("sporTotoDurum").textContent=sporTotoDurumMetni(sporTotoData);
-   if(sporTotoMixedCoupons.length)sporTotoKarIsikKuponRender();
-   sporTotoSecimOzeti();
-  };
-  setTimeout(step,0);
- },0);
+   if(ready)ready.textContent=(matches.length-failed)+"/"+matches.length;
+   if($("totoDraws"))$("totoDraws").textContent=String(xCount);
+   if($("totoSourceInfo"))$("totoSourceInfo").textContent=(sporTotoData.updated_at?new Date(sporTotoData.updated_at).toLocaleString("tr-TR"):"güncelleme zamanı yok")+" · geçmiş: "+HISTORY.length+" maç";
+   if($("sporTotoDurum")&&typeof sporTotoDurumMetni==="function")$("sporTotoDurum").textContent=sporTotoDurumMetni(sporTotoData);
+   if(sporTotoMixedCoupons.length&&typeof sporTotoKarIsikKuponRender==="function")sporTotoKarIsikKuponRender();
+   if(typeof sporTotoSecimOzeti==="function")sporTotoSecimOzeti();
+   if(summary)summary.textContent=matches.length+"/"+matches.length+" maç analiz edildi · "+xCount+" beraberlik adayı · "+failed+" verisi yetersiz";
+   if(sporTotoAnalysisSignature()===key)sporTotoAnalysisCompletedKey=key;
+  }catch(error){
+   console.error("Spor Toto sonuç ekranı güncellenemedi:",error);
+   if(summary)summary.textContent="Tahminler hesaplandı ancak kupon özeti güncellenemedi. Sekmeyi yeniden açabilirsin.";
+  }finally{
+   sporTotoAnalysisBusy=false;
+   sporTotoAnalysisRunningKey="";
+   sporTotoAnalysisPending=false;
+  }
+ };
+ const step=()=>{
+  if(!sporTotoData||sporTotoAnalysisRunningKey!==key){
+   if(sporTotoAnalysisRunningKey===key){sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";}
+   return;
+  }
+  // Tek maçlık küçük dilimler: telefon arayüzü her tahmin arasında nefes alır.
+  const m=matches[index++];
+  let p=null;
+  try{p=sporTotoTahminCached(m)}catch(error){console.error("Spor Toto maç analizi:",m.home,m.away,error)}
+  if(!p)failed++;
+  results.push({m,p});
+  try{sporTotoSatirAnaliziniYaz(m,p)}catch(error){console.warn("Spor Toto satırı çizilemedi:",m.home,m.away,error)}
+  if(ready)ready.textContent=index+"/"+matches.length;
+  if(summary)summary.textContent=matches.length+" maç yüklendi · tahminler hazırlanıyor ("+index+"/"+matches.length+")…";
+  if(index<matches.length){setTimeout(step,16);return;}
+  finish();
+ };
+ // Önce durum metninin telefonda çizilmesine izin ver; büyük geçmiş indeksi sonra kurulsun.
+ setTimeout(()=>{
+  if(!sporTotoData||sporTotoAnalysisRunningKey!==key){sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";return;}
+  try{sporTotoBuildHistoryIndex()}catch(error){console.warn("Spor Toto geçmiş indeksi:",error)}
+  step();
+ },20);
 }
 function sporTotoSatirAnaliziniYaz(m,p){
  const row=$("sporTotoSatir"+Number(m.number));if(!row)return;

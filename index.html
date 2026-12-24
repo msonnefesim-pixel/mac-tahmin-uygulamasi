@@ -7858,6 +7858,7 @@ async function iddaaBaslat(force=false){
   }
   iddaaUpdated=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
   iddaaYuklendi=true;
+  if(activeTabName==="predictions")tahminlerRender();
   scheduleHighGoalExpectationPreload();
   iddaaLigSecimHazirla();
   iddaaMarketSecenekleriHazirla();

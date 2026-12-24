@@ -1755,7 +1755,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V738";
+const APP_VERSION = "V739";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6006,7 +6006,10 @@ async function sporTotoYukle(force=false){
   if(!data||!Array.isArray(data.matches)||data.matches.length!==15)throw new Error("15 maçlık geçerli bülten bulunamadı");
   const changed=!sporTotoData||JSON.stringify(sporTotoData.matches)!==JSON.stringify(data.matches);
   sporTotoData=data;sporTotoSecimleriOku(data);
-  if(changed||force||sporTotoRenderedData!==sporTotoData)sporTotoRender();
+  // Önbellekten çizilen aynı 15 maç ağdan doğrulanınca DOM'u ikinci kez kurma.
+  // Bu, analiz kuyruğunun baştan başlamasını ve telefonda çift yükleme hissini önler.
+  if(changed||force||!sporTotoRenderedData)sporTotoRender();
+  else if(!sporTotoAnalysisBusy)sporTotoAnalizleriBaslat();
   const updated=data.updated_at?new Date(data.updated_at).toLocaleString("tr-TR"):"";
   $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(updated?" · Güncelleme: "+updated:"");
  }catch(e){

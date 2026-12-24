@@ -5657,7 +5657,7 @@ function sporTotoSecim(no,pick){
  const row=$("sporTotoSatir"+Number(no));
  if(row){
   const selected=sporTotoPicks[key];
-  row.classList.toggle("selected-match",selected.length>0);
+  row.classList.toggle("selected-match",selected.length>0);row.classList.toggle("has-pick",selected.length>0);
   row.querySelectorAll(".toto-pick").forEach(btn=>{const active=selected.includes(btn.dataset.pick);btn.classList.toggle("selected",active);btn.setAttribute("aria-pressed",String(active))});
  }
  const summary=$("sporTotoOzet");
@@ -9218,6 +9218,7 @@ function sporTotoRender(){
   return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-match-card toto-compact-row '+(chosen.length?'has-pick':'')+'"><div class="toto-card-top"><span class="toto-number">'+Number(m.number)+'</span><div class="toto-teams">'+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<div class="toto-meta">'+sporTotoEsc(m.league||"Spor Toto")+' · '+sporTotoEsc(date)+' '+sporTotoEsc(m.time||"")+'</div><span class="toto-analysis-slot"><small class="toto-analysis-note">Olasılıklar hesaplanıyor…</small></span></div></div><div class="toto-pick-grid">'+["1","X","2"].map(k=>'<button type="button" data-pick="'+k+'" class="toto-pick '+(chosen.includes(k)?"selected":"")+'" aria-pressed="'+chosen.includes(k)+'" onclick="sporTotoSecim('+Number(m.number)+',\''+k+'\')">'+(k==="X"?"X · 0":k)+'</button>').join("")+'</div></article>';
  }).join("");
  list.innerHTML=rows||"Geçerli maç bulunamadı.";
+ sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminCached(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
  $("totoCount").textContent=sporTotoData.matches.length;
  $("totoReady").textContent="Hesaplanıyor";
  $("sporTotoOzet").textContent=sporTotoData.matches.length+" maç yüklendi · olasılıklar hazırlanıyor…";

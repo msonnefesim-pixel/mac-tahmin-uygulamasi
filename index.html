@@ -1794,7 +1794,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V749";
+const APP_VERSION = "V751";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9341,6 +9341,61 @@ function sporTotoKarIsikKuponRender(){
   return '<article class="toto-multi-card"><h3>'+(i+1)+'. '+sporTotoEsc(coupon.name)+'</h3><div class="toto-multi-desc">'+sporTotoEsc(coupon.desc)+'</div><div class="toto-multi-stat"><span>'+banko+' tek</span><span>'+duo+' çift</span><span>'+missing+' eksik</span><span>'+columns.toLocaleString("tr-TR")+' kolon</span><span>'+sporTotoKuponBedeli(columns).toLocaleString("tr-TR")+' TL*</span></div>'+rows+'</article>';
  }).join("")+'<p class="toto-footnote">* 10 TL/kolon varsayımıdır. Gerçek bedeli resmî kaynaktan doğrula. Tahminler garanti değildir.</p>';
 }
+
+
+/* V751 · Spor Toto: geçmiş arşivinden daima 1-X-2 üret, başarısız satırları teşhis et */
+function sporTotoTahmin(m){
+ try{
+  const rows=Array.isArray(HISTORY)?HISTORY:[];
+  const cutoff=String(m&&m.date||"9999-12-31").slice(0,10);
+  const valid=rows.filter(x=>{
+   if(!x||!x.home||!x.away||x.ft_home===null||x.ft_home===undefined||x.ft_away===null||x.ft_away===undefined||String(x.ft_home).trim()===""||String(x.ft_away).trim()==="")return false;
+   const d=String(x.date||"").slice(0,10),h=Number(x.ft_home),a=Number(x.ft_away);
+   return d&&d<cutoff&&Number.isFinite(h)&&Number.isFinite(a)&&h>=0&&a>=0;
+  });
+  if(!valid.length)return null;
+  const avg=(a,fn)=>a.length?a.reduce((s,x)=>s+fn(x),0)/a.length:0;
+  const homeAliases=new Set(typeof sporTotoTeamAliases==="function"?sporTotoTeamAliases(m.home):[fixtureTeamNorm(m.home)]);
+  const awayAliases=new Set(typeof sporTotoTeamAliases==="function"?sporTotoTeamAliases(m.away):[fixtureTeamNorm(m.away)]);
+  const isTeam=(x,set)=>set.has(fixtureTeamNorm(x));
+  const homeRows=valid.filter(x=>isTeam(x.home,homeAliases)||isTeam(x.away,homeAliases)).slice(-12);
+  const awayRows=valid.filter(x=>isTeam(x.home,awayAliases)||isTeam(x.away,awayAliases)).slice(-12);
+  const rates=(arr,set)=>{
+   if(!arr.length)return null;
+   return {scored:avg(arr,x=>isTeam(x.home,set)?Number(x.ft_home):Number(x.ft_away)),conceded:avg(arr,x=>isTeam(x.home,set)?Number(x.ft_away):Number(x.ft_home))};
+  };
+  const hr=rates(homeRows,homeAliases),ar=rates(awayRows,awayAliases);
+  const baseH=Math.max(.2,avg(valid,x=>Number(x.ft_home))),baseA=Math.max(.2,avg(valid,x=>Number(x.ft_away)));
+  const lh=Math.max(.15,Math.min(3.8,hr&&ar?.scored!==undefined?hr.scored*.55+ar.conceded*.25+baseH*.20:hr?hr.scored*.65+baseH*.35:baseH));
+  const la=Math.max(.15,Math.min(3.8,hr&&ar?ar.scored*.55+hr.conceded*.25+baseA*.20:ar?ar.scored*.65+baseA*.35:baseA));
+  let p=null;
+  try{p=poissonResult(lh,la)}catch(e){console.warn("Spor Toto Poisson yedeği:",e)}
+  if(!p||![p.one,p.draw,p.two].every(Number.isFinite)||(p.one+p.draw+p.two)<=0){
+   let one=0,draw=0,two=0;
+   valid.forEach(x=>{const h=Number(x.ft_home),a=Number(x.ft_away);if(h>a)one++;else if(h===a)draw++;else two++});
+   const n=valid.length+3; p={one:(one+1)/n,draw:(draw+1)/n,two:(two+1)/n};
+  }
+  const sum=p.one+p.draw+p.two;
+  let score={home:Math.round(lh),away:Math.round(la)};
+  try{const s=scorelineMostLikely(lh,la);if(s&&Number.isFinite(s.home)&&Number.isFinite(s.away))score=s}catch(e){}
+  return {one:p.one/sum,draw:p.draw/sum,two:p.two/sum,expectedHome:lh,expectedAway:la,scoreline:score,homeSamples:homeRows.length,awaySamples:awayRows.length,quality:Math.min(homeRows.length,awayRows.length)>=8?"Takım geçmişi":valid.length>=100?"Genel geçmiş":"Sınırlı geçmiş",fallback:true,modelSource:"Doğrulanmış arşiv + takım formu"};
+ }catch(error){
+  console.error("Spor Toto tahmin motoru:",m&&m.home,m&&m.away,error);
+  return null;
+ }
+}
+function sporTotoSatirAnaliziniYaz(m,p){
+ const row=$("sporTotoSatir"+Number(m.number));if(!row)return;
+ const slot=row.querySelector(".toto-analysis-slot");if(!slot)return;
+ const ranked=p?[["1",p.one],["X",p.draw],["2",p.two]].sort((a,b)=>b[1]-a[1]):[];
+ const best=ranked.length?ranked[0][0]:"";
+ const drawCandidate=!!p&&p.draw>=.21&&p.draw>=Math.max(p.one,p.two)-.10;
+ slot.innerHTML=p?'<small class="toto-probs"><b>'+sporTotoEsc(p.quality||"Geçmiş veri")+'</b> · 1 <b>%'+(p.one*100).toFixed(1)+'</b> · X <b>%'+(p.draw*100).toFixed(1)+'</b> · 2 <b>%'+(p.two*100).toFixed(1)+'</b><br>Model önerisi: <b>'+best+'</b>'+(drawCandidate?' · <b>Beraberlik adayı: X</b>':'')+' · Beklenen skor: '+p.scoreline.home+'-'+p.scoreline.away+'</small>':'<small class="toto-analysis-note">Arşivden tahmin üretilemedi; veri kaynağı/hesaplama kontrol edilmeli.</small>';
+ row.querySelectorAll(".toto-pick").forEach(btn=>btn.classList.toggle("recommended",!!best&&btn.dataset.pick===best));
+}
+// Eski modelden kalmış null/olasılık önbelleğini temizle.
+if(typeof sporTotoPredictionCache==="object")Object.keys(sporTotoPredictionCache).forEach(k=>delete sporTotoPredictionCache[k]);
+sporTotoAnalysisCompletedKey="";
 
 </script>
 

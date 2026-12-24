@@ -1736,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V725";
+const APP_VERSION = "V726";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3873,11 +3873,15 @@ function scheduleBackgroundPreload(){
  backgroundPreloadStarted=true;
  backgroundPreloadTasks=[
   async()=>{if(!iddaaYuklendi&&!iddaaLoading)await iddaaBaslat()},
+  async()=>{if(!basketballLoading)await basketballRender(false)},
   async()=>{if(!sporTotoData&&!sporTotoLoading)await sporTotoYukle()},
   async()=>{if(iddaaYuklendi)scoreCenterRender()},
+  async()=>{if(!oddsRadarLoading&&!oddsRadarData)await oddsRadarLoad()},
+  async()=>{if(!iymsYuklendi&&!iymsLoading)await iymsBaslat()},
   async()=>{ligRadarRender()},
   async()=>{istatistikDedektifiRender()},
   async()=>{tahminlerRender()},
+  async()=>{sixPlusRender()},
   async()=>{const saved=halfBothArchive();if(!saved||saved.exclusiveVersion!==15||saved.start!==today()||saved.iddaaUpdatedAt!==iddaaSourceUpdatedAt)await halfBothBuild(false,true)}
  ];
  backgroundPreloadIndex=0;
@@ -4119,7 +4123,7 @@ async function baslat(force=false){
   const metrics=$("footballLoadMetrics");if(metrics){metrics.textContent=footballPerfText();metrics.style.display="block";}
   fetch("./sw.js",{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/yapaycin-mac-analiz-v([0-9]+)/);$("sayilar").textContent+=" · S.v"+(m?m[1]:"?")}).catch(()=>{$("sayilar").textContent+=" · S.v?"});
   listele();
-  refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error)).finally(()=>scheduleBackgroundPreload());
+  refreshRecentHistoryAndIndexes(true).catch(error=>console.warn("Otomatik geçmiş maç güncellemesi başarısız:",error));
   scheduleRecentHistoryAutoRefresh();
   scheduleFinishedMatchesAutoRefresh();
   if(activeTabName==="halfBoth")halfBothBuild(false);
@@ -4133,6 +4137,8 @@ async function baslat(force=false){
   }
  }finally{
   footballRefreshBusy=false;
+  // V726: Sekme ön hazırlığını ESPN geçmiş yenilemesini bekletmeden ana indeksler hazır olur olmaz başlat.
+  if(footballIndexesReady)setTimeout(scheduleBackgroundPreload,250);
   if(refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻ Verileri kontrol et";}
  }
 }

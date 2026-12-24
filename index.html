@@ -9179,51 +9179,48 @@ function ligRadarRender(){
 /* V750 · Spor Toto güvenli tahmin motoru: eski motor hata verse de 15 maçın tamamına olasılık üret */
 const sporTotoTahminLegacyV747=sporTotoTahmin;
 function sporTotoTahmin(m){
- try{
-  const legacy=sporTotoTahminLegacyV747(m);
-  if(legacy&&Number.isFinite(legacy.one)&&Number.isFinite(legacy.draw)&&Number.isFinite(legacy.two))return legacy;
- }catch(error){console.warn("Spor Toto eski model devre dışı; güvenli modele geçiliyor:",error);}
- try{
-  const cutoff=String(m.date||"9999-12-31").slice(0,10);
-  const valid=HISTORY.filter(x=>x&&String(x.date||"").slice(0,10)<cutoff&&num(x.ft_home)&&num(x.ft_away)&&Number(x.ft_home)>=0&&Number(x.ft_away)>=0);
-  if(!valid.length)return null;
-  const homeKey=fixtureTeamNorm(m.home),awayKey=fixtureTeamNorm(m.away);
-  const homeAliases=new Set(sporTotoTeamAliases(m.home)),awayAliases=new Set(sporTotoTeamAliases(m.away));
-  const recent=(aliases)=>valid.filter(x=>aliases.has(fixtureTeamNorm(x.home))||aliases.has(fixtureTeamNorm(x.away))).slice(-10);
-  const homeRows=recent(homeAliases),awayRows=recent(awayAliases);
-  const rates=(rows,aliases)=>{
-   if(!rows.length)return null;
-   let scored=0,conceded=0,weight=0;
-   rows.forEach((x,i)=>{
-    const isHome=aliases.has(fixtureTeamNorm(x.home));
-    const own=Number(isHome?x.ft_home:x.ft_away),opp=Number(isHome?x.ft_away:x.ft_home);
-    const w=Math.pow(.90,rows.length-1-i);
-    scored+=own*w;conceded+=opp*w;weight+=w;
-   });
-   return weight?{scored:scored/weight,conceded:conceded/weight}:null;
-  };
-  const homeRate=rates(homeRows,homeAliases),awayRate=rates(awayRows,awayAliases);
-  const avgHome=valid.reduce((sum,x)=>sum+Number(x.ft_home),0)/valid.length;
-  const avgAway=valid.reduce((sum,x)=>sum+Number(x.ft_away),0)/valid.length;
-  const leagueHome=Math.max(.15,avgHome),leagueAway=Math.max(.15,avgAway);
-  const lambdaHome=Math.max(.15,Math.min(3.8,homeRate&&awayRate?(homeRate.scored*.42+awayRate.conceded*.28+leagueHome*.30):homeRate?(homeRate.scored*.55+leagueHome*.45):leagueHome));
-  const lambdaAway=Math.max(.15,Math.min(3.8,homeRate&&awayRate?(awayRate.scored*.28+homeRate.conceded*.42+leagueAway*.30):awayRate?(awayRate.scored*.55+leagueAway*.45):leagueAway));
-  let p=poissonResult(lambdaHome,lambdaAway);
-  let wins=0,draws=0,losses=0;
-  for(const x of valid){if(Number(x.ft_home)>Number(x.ft_away))wins++;else if(Number(x.ft_home)===Number(x.ft_away))draws++;else losses++;}
-  const total=wins+draws+losses;
-  if(total){
-   const empirical={one:(wins+1.5)/(total+4.5),draw:(draws+1.5)/(total+4.5),two:(losses+1.5)/(total+4.5)};
-   const blend=Math.min(.22,.10+valid.length/1000);
-   p={one:p.one*(1-blend)+empirical.one*blend,draw:p.draw*(1-blend)+empirical.draw*blend,two:p.two*(1-blend)+empirical.two*blend};
-   const sum=p.one+p.draw+p.two;p.one/=sum;p.draw/=sum;p.two/=sum;
-  }
-  const samples=Math.min(homeRows.length,awayRows.length);
-  return {...p,expectedHome:lambdaHome,expectedAway:lambdaAway,scoreline:scorelineMostLikely(lambdaHome,lambdaAway),homeSamples:homeRows.length,awaySamples:awayRows.length,quality:samples>=8?"Sınırlı":samples>=4?"Düşük":"Genel veri",fallback:true,modelSource:"Doğrulanmış genel lig geçmişi + takım formu"};
- }catch(error){
-  console.error("Spor Toto güvenli tahmin hatası:",m.home,m.away,error);
-  return null;
- }
+ // V750: Eski tahmin motorunun hata vermesi bütün Spor Toto satırlarını boş bırakmasın.
+ // Tahmin doğrudan doğrulanmış HISTORY kayıtlarından hesaplanır; takım verisi yoksa lig ortalaması kullanılır.
+ if(!Array.isArray(HISTORY)||!HISTORY.length)return null;
+ const cutoff=String(m.date||"9999-12-31").slice(0,10);
+ const valid=HISTORY.filter(x=>{
+  if(!x||!x.home||!x.away)return false;
+  const d=String(x.date||"").slice(0,10);
+  const h=Number(x.ft_home),a=Number(x.ft_away);
+  return d&&d<cutoff&&Number.isFinite(h)&&Number.isFinite(a)&&h>=0&&a>=0;
+ });
+ if(!valid.length)return null;
+ const avg=(rows,fn)=>rows.length?rows.reduce((sum,x)=>sum+fn(x),0)/rows.length:0;
+ const leagueHome=avg(valid,x=>Number(x.ft_home));
+ const leagueAway=avg(valid,x=>Number(x.ft_away));
+ const homeName=fixtureTeamNorm(m.home),awayName=fixtureTeamNorm(m.away);
+ const homeRows=valid.filter(x=>fixtureTeamNorm(x.home)===homeName||fixtureTeamNorm(x.away)===homeName).slice(-12);
+ const awayRows=valid.filter(x=>fixtureTeamNorm(x.home)===awayName||fixtureTeamNorm(x.away)===awayName).slice(-12);
+ const teamGoals=(rows,team,scored)=>{
+  if(!rows.length)return null;
+  return avg(rows,x=>{
+   const atHome=fixtureTeamNorm(x.home)===team;
+   return scored?Number(atHome?x.ft_home:x.ft_away):Number(atHome?x.ft_away:x.ft_home);
+  });
+ };
+ const homeScored=teamGoals(homeRows,homeName,true),homeConceded=teamGoals(homeRows,homeName,false);
+ const awayScored=teamGoals(awayRows,awayName,true),awayConceded=teamGoals(awayRows,awayName,false);
+ const lh=Math.max(.15,Math.min(3.8,
+  (homeScored===null?leagueHome:.60*homeScored+.25*(awayConceded===null?leagueHome:awayConceded)+.15*leagueHome)));
+ const la=Math.max(.15,Math.min(3.8,
+  (awayScored===null?leagueAway:.60*awayScored+.25*(homeConceded===null?leagueAway:homeConceded)+.15*leagueAway)));
+ let p=poissonResult(lh,la);
+ if(!p||![p.one,p.draw,p.two].every(Number.isFinite))return null;
+ const sum=p.one+p.draw+p.two;if(!(sum>0))return null;
+ const n=valid.length;
+ return {
+  one:p.one/sum,draw:p.draw/sum,two:p.two/sum,
+  expectedHome:lh,expectedAway:la,
+  scoreline:scorelineMostLikely(lh,la),
+  homeSamples:homeRows.length,awaySamples:awayRows.length,
+  quality:Math.min(homeRows.length,awayRows.length)>=8?"Sınırlı":n>=100?"Genel veri":"Düşük",
+  fallback:true,modelSource:"Doğrulanmış geçmiş + takım formu"
+ };
 }
 function sporTotoRender(){
  if(!sporTotoData||!Array.isArray(sporTotoData.matches))return;

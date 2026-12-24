@@ -5955,24 +5955,41 @@ function sporTotoRender(){
 }
 async function sporTotoYukle(force=false){
  if(sporTotoLoading)return;
- if(sporTotoData&&!force){if(sporTotoRenderedData!==sporTotoData||!$("sporTotoMaclar").children.length)sporTotoRender();else if(!sporTotoAnalysisBusy)sporTotoAnalizleriBaslat();return}
+ if(sporTotoData&&!force){
+  if(sporTotoRenderedData!==sporTotoData||!$("sporTotoMaclar").children.length)sporTotoRender();
+  else if(!sporTotoAnalysisBusy)sporTotoAnalizleriBaslat();
+  return;
+ }
  sporTotoLoading=true;
+ let cachedFresh=false;
  try{
+  // Önce kayıtlı bülteni göster. 90 dakikadan yeniyse aynı açılışta ikinci ağ isteği yapma.
   if(!force&&!sporTotoData&&"caches" in window){
    try{
     const cached=await caches.match(new URL("./spor-toto.json",location.href).href);
-    if(cached){const data=await cached.clone().json();if(data&&Array.isArray(data.matches)&&data.matches.length===15){sporTotoData=data;sporTotoSecimleriOku(data);sporTotoRender();$("sporTotoDurum").textContent=sporTotoDurumMetni(data)+" · kayıtlı listeden açıldı";}}
+    if(cached){
+     const data=await cached.clone().json();
+     if(data&&Array.isArray(data.matches)&&data.matches.length===15){
+      sporTotoData=data;sporTotoSecimleriOku(data);sporTotoRender();
+      const stamp=Date.parse(data.updated_at||"");
+      cachedFresh=Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<90*60*1000;
+      $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(cachedFresh?" · hızlı açılış · kayıtlı güncel bülten":" · kayıtlı liste · güncellik kontrol ediliyor");
+     }
+    }
    }catch(_){}
   }
-  $("sporTotoDurum").textContent=sporTotoData?"Liste açıldı · güncel bülten kontrol ediliyor…":"Maç listesi yükleniyor…";
-  // Normal açılışta tarayıcı önbelleğini kullan; yalnızca manuel yenilemede önbelleği kır.
+  if(cachedFresh){
+   if(footballIndexesReady)sporTotoAnalizleriBaslat();
+   return;
+  }
+  $("sporTotoDurum").textContent=sporTotoData?"Liste açıldı · bülten güncelliği kontrol ediliyor…":"Maç listesi yükleniyor…";
   const response=await fetch("./spor-toto.json"+(force?"?v="+Date.now():""),{cache:force?"no-store":"default"});
   if(!response.ok)throw new Error("Bülten dosyası alınamadı ("+response.status+")");
   const data=await response.json();
   if(!data||!Array.isArray(data.matches)||data.matches.length!==15)throw new Error("15 maçlık geçerli bülten bulunamadı");
   const changed=!sporTotoData||JSON.stringify(sporTotoData.matches)!==JSON.stringify(data.matches);
   sporTotoData=data;sporTotoSecimleriOku(data);
-  if(changed||force)sporTotoRender();
+  if(changed||force||sporTotoRenderedData!==sporTotoData)sporTotoRender();
   const updated=data.updated_at?new Date(data.updated_at).toLocaleString("tr-TR"):"";
   $("sporTotoDurum").textContent=sporTotoDurumMetni(data)+(updated?" · Güncelleme: "+updated:"");
  }catch(e){

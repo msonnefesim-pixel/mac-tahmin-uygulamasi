@@ -695,6 +695,10 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 #sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]>b{color:#fff;font-size:13px;letter-spacing:.3px}
 #sporTotoBolumu .panel[style*="border:1px solid #8c6d00"]>button{width:100%;min-height:44px;margin-top:7px;color:#fff;background:linear-gradient(110deg,#b83243,#711b27);border:1px solid #df5967;border-radius:10px;font-weight:900}
 #sporTotoBolumu .toto-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(38px,44px));align-items:center;gap:7px;padding:10px 8px;margin:8px 0;background:linear-gradient(115deg,#191f2a,#11151d);border:1px solid #303b4b;border-bottom:1px solid #303b4b;border-radius:12px;box-shadow:0 3px 9px #0003}
+#sporTotoBolumu .toto-main-ticket{border-radius:14px!important;box-shadow:0 6px 18px #0005!important}
+#sporTotoBolumu .toto-ticket-head{margin:6px 0;padding:8px 7px;background:#202a39;border:1px solid #40516a;border-radius:9px}
+#sporTotoBolumu #sporTotoKazancOzet{font-size:12px;line-height:1.8;color:#dce5f2;background:linear-gradient(110deg,#182536,#151c28)!important}
+#sporTotoBolumu #sporTotoKazancOzet b{color:#f5c451}
 #sporTotoBolumu .toto-row[style]{background:#171b24!important;border:1px solid #3b4657!important}
 #sporTotoBolumu .toto-head{color:#aeb9ca;font-size:10px;font-weight:900;letter-spacing:.7px}
 #sporTotoBolumu .toto-match{color:#f5f7fb;font-size:13px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
@@ -1463,13 +1467,21 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
    <button type="button" class="toto-subtab" data-toto-tab="multi" aria-pressed="false" onclick="sporTotoAltSekme('multi')">⚡ 4’lü Kupon Merkezi</button>
   </div>
   <div id="sporTotoAnaKupon" class="toto-subpane">
-   <div class="toto-summary" id="sporTotoOzet">Her maç için 1, X ve 2 seçeneklerinden bir veya birkaçını işaretle.</div>
-   <div class="toto-row" style="border-bottom:1px solid #555">
-    <div class="toto-head" style="text-align:left">MAÇ</div><div class="toto-head">1</div><div class="toto-head">X</div><div class="toto-head">2</div>
+   <div class="panel toto-main-ticket" style="margin:8px 0;padding:10px;border:1px solid #3b4657;background:linear-gradient(145deg,#171e2b,#10151e)">
+    <b style="display:block;color:#f5c451;font-size:14px">🎟️ ANA KUPON</b>
+    <small style="display:block;color:#aab5c5;margin:4px 0 9px">15 maçın seçimlerini tek kupon görünümünde takip et.</small>
+    <div class="toto-summary" id="sporTotoOzet">Her maç için 1, X ve 2 seçeneklerinden bir veya birkaçını işaretle.</div>
+    <div class="toto-row toto-ticket-head" style="border-bottom:1px solid #46546a">
+     <div class="toto-head" style="text-align:left">MAÇ</div><div class="toto-head">1</div><div class="toto-head">X</div><div class="toto-head">2</div>
+    </div>
+    <div id="sporTotoMaclar">Bülten bekleniyor...</div>
+    <div id="sporTotoKazancOzet" class="toto-summary" style="margin-top:10px;border:1px solid #34465b">
+     <b>Kupon bedeli:</b> Seçim yaptıkça hesaplanır.
+     <br><b>İkramiye:</b> Maçlar tamamlanıp resmî Spor Toto dağılımı açıklandığında belli olur.
+    </div>
+    <button type="button" class="secondary" onclick="sporTotoTemizle()">Seçimleri Temizle</button>
    </div>
-   <div id="sporTotoMaclar">Bülten bekleniyor...</div>
-   <button type="button" class="secondary" onclick="sporTotoTemizle()">Seçimleri Temizle</button>
-   <p class="small">Bülten yaklaşık 2 saatte bir kontrol edilir. İlk maç başladığında eski hafta otomatik kapatılır; yeni haftada eski seçimler taşınmaz. <a href="https://www.bilyoner.com/spor-toto" target="_blank" rel="noopener" style="color:#f5c400">Resmî bülteni incele</a>. Tahmin veya kazanç garantisi değildir.</p>
+   <p class="small">Bülten yaklaşık 2 saatte bir kontrol edilir. İlk maç başladığında eski hafta otomatik kapatılır; yeni haftada eski seçimler taşınmaz. <a href="https://www.bilyoner.com/spor-toto" target="_blank" rel="noopener" style="color:#f5c451">Resmî bülteni incele</a>. Tahmin veya kazanç garantisi değildir.</p>
   </div>
   <div id="sporTotoDortluKupon" class="toto-subpane hidden">
    <div class="panel" style="margin:10px 0;border:1px solid #8c6d00;background:#211d0b"><b>🎯 4 FARKLI KUPON</b><p class="small">Aynı 15 maçlık bültenden farklı risk seviyelerinde dört alternatif hazırla.</p><button id="sporTotoKarIsikBtn" type="button" onclick="sporTotoKarIsikKuponOlustur()">⚡ 4 Kuponu Oluştur</button><div id="sporTotoKarIsikSonuc" class="small" style="margin-top:8px">Kuponları oluşturmak için dokun.</div></div>
@@ -5942,7 +5954,10 @@ function sporTotoSecimOzeti(){
  let columns=1,selectedMatches=0;
  (sporTotoData?.matches||[]).forEach(m=>{const n=(sporTotoPicks[String(m.number)]||[]).length;if(n){selectedMatches++;columns*=n}});
  const total=selectedMatches?columns:0;
- return selectedMatches+" maçta seçim · "+total.toLocaleString("tr-TR")+" kolon · Tahmini kupon bedeli: "+sporTotoKuponBedeli(total).toLocaleString("tr-TR")+" TL (10 TL/kolon)"+(total>64?" · ⚠️ Yüksek bedel":"");
+ const bedel=sporTotoKuponBedeli(total);
+ const kazanc=$("sporTotoKazancOzet");
+ if(kazanc)kazanc.innerHTML="<b>Seçilen maç:</b> "+selectedMatches+" / 15<br><b>Toplam kolon:</b> "+total.toLocaleString("tr-TR")+"<br><b>Kupon bedeli:</b> "+bedel.toLocaleString("tr-TR")+" TL (10 TL/kolon varsayımı)<br><b>İkramiye:</b> Resmî Spor Toto dağılımı açıklanınca belli olur.";
+ return selectedMatches+" maçta seçim · "+total.toLocaleString("tr-TR")+" kolon · Kupon bedeli: "+bedel.toLocaleString("tr-TR")+" TL"+(total>64?" · ⚠️ Yüksek bedel":"");
 }
 function sporTotoRender(){
  if(!sporTotoData||!Array.isArray(sporTotoData.matches))return;

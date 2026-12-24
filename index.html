@@ -4659,7 +4659,7 @@ async function tahminlerRender(background=false){
   if(firstHalf){
    const hm=iddaaMarket(event,2,88),hr=poissonResult(firstHalf.home,firstHalf.away);
    for(const x of [{pick:"1",label:"İY 1",prob:hr.one,aliases:["1","Ev sahibi","Home"]},{pick:"X",label:"İY X",prob:hr.draw,aliases:["X","0","Beraberlik","Draw"]},{pick:"2",label:"İY 2",prob:hr.two,aliases:["2","Deplasman","Away"]}]){const o=predictionMarketPick(hm,x.aliases);if(o)add("firstHalf",x.pick,x.label,x.prob,o.odd)}
-   for(const line of ["0.5","1.5","2.5"]){const mk=predictionLineMarket(event,2,60,line),threshold=Number(line),prob=predictionOverProbability(firstHalf.home,firstHalf.away,Math.floor(threshold)+1),o=predictionMarketPick(mk,["Üst","Over","Üst "+line.replace(".",","),"Over "+line]);if(o)add("firstHalf","İY "+line+" Üst","İY "+line.replace(".",",")+" Üst",prob,o.odd)}
+   for(const line of ["1.5","2.5"]){const mk=predictionLineMarket(event,2,60,line),threshold=Number(line),prob=predictionOverProbability(firstHalf.home,firstHalf.away,Math.floor(threshold)+1),o=predictionMarketPick(mk,["Üst","Over","Üst "+line.replace(".",","),"Over "+line]);if(o)add("firstHalf","İY "+line+" Üst","İY "+line.replace(".",",")+" Üst",prob,o.odd)}
   }
   // İkinci yarı marketleri yalnızca kaynak adı dönemi açıkça belirtiyorsa eşleştirilir.
   const secondHalf=halfGoalLambdas(m.home,m.away,m,"second");

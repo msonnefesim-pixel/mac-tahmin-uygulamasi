@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V770";
+const APP_VERSION = "V771";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6844,7 +6844,10 @@ function iddaaTeamKey(value){
   "sporting lisbon b":"sporting cp b","atk mohun bagan":"mohun bagan super giant",
   "abu qir semad":"abo qair semads","abou qir semad":"abo qair semads",
   "national bank egypt":"national bank of egypt","al qanah":"alqana",
-  "arab contractors":"al mokawloon","academico":"academico de viseu","a de viseu":"academico de viseu"
+  "arab contractors":"al mokawloon","academico":"academico de viseu","a de viseu":"academico de viseu",
+  // Resmî bültendeki alternatif kulüp adları.
+  "dinamo city":"dinamo tirana","dinamo tirana":"dinamo tirana",
+  "al ahly":"el ahly misir","al ahly egypt":"el ahly misir","el ahly":"el ahly misir"
  };
  return aliases[n]||n;
 }

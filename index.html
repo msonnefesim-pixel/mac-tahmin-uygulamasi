@@ -1742,7 +1742,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V731";
+const APP_VERSION = "V732";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5848,9 +5848,9 @@ function sporTotoKarIsikKuponOlustur(){
  const uncertain=rankedMatches.filter(m=>m.top&&!m.fallback).sort((a,b)=>a.gap-b.gap);
  const styles=[
   {name:"BANKO KUPONU",desc:"En güçlü sonuçlar · en az çift",doubleCount:1,mode:"front"},
-  {name:"DENGELİ KUPON",desc:"Banko ve korumalı seçim dengesi",doubleCount:3,mode:"front"},
-  {name:"SÜRPRİZ KORUMALI KUPON",desc:"Belirsiz maçlarda daha fazla çift ihtimal",doubleCount:5,mode:"front"},
-  {name:"KARIŞIK KUPON",desc:"Farklı maçlara dağıtılmış çift ihtimaller",doubleCount:4,mode:"spread"}
+  {name:"DENGELİ KUPON",desc:"Banko ve korumalı seçim dengesi · en fazla 2 çift",doubleCount:2,mode:"front"},
+  {name:"SÜRPRİZ KORUMALI KUPON",desc:"Belirsiz maçlarda kontrollü koruma · en fazla 4 çift",doubleCount:4,mode:"front"},
+  {name:"KARIŞIK KUPON",desc:"Farklı maçlara dağıtılmış kontrollü çiftler · en fazla 3 çift",doubleCount:3,mode:"spread"}
  ];
  sporTotoMixedCoupons=styles.map(style=>{
   let chosen=[];
@@ -5879,7 +5879,7 @@ function sporTotoKarIsikKuponRender(){
    if(m.picks.length===1)bankos++;else if(m.picks.length===2)doubles++;else noData++;
    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #49412a"><span style="min-width:0"><b>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small style="display:block;color:#c9bd91">'+m.kind+' · '+m.confidence+'</small></span><b style="color:#ffe45c;white-space:nowrap">'+(m.picks.length?m.picks.map(k=>k==="X"?"X (0)":k).join(" / "):"—")+'</b></div>';
   }).join("");
-  return '<details '+(index===0?'open':'')+' style="margin:9px 0;padding:9px;border:1px solid #6d5920;border-radius:10px;background:#19170f"><summary style="cursor:pointer;color:#ffe45c;font-weight:800">'+(index+1)+'. '+coupon.name+'<small style="display:block;color:#c9bd91;font-weight:400;margin-top:3px">'+coupon.desc+'</small></summary><div style="margin-top:8px"><b>'+bankos+' banko · '+doubles+' çift · '+noData+' verisiz</b><br><b>Toplam kolon: '+columns.toLocaleString("tr-TR")+'</b>'+rows+'</div></details>';
+  return '<details '+(index===0?'open':'')+' style="margin:9px 0;padding:9px;border:1px solid #6d5920;border-radius:10px;background:#19170f"><summary style="cursor:pointer;color:#ffe45c;font-weight:800">'+(index+1)+'. '+coupon.name+'<small style="display:block;color:#c9bd91;font-weight:400;margin-top:3px">'+coupon.desc+'</small></summary><div style="margin-top:8px"><b>'+bankos+' banko · '+doubles+' çift · '+noData+' verisiz</b><br><b>Toplam kolon: '+columns.toLocaleString("tr-TR")+'</b><br><b style="color:#7ee081">Tahmini kupon bedeli: '+sporTotoKuponBedeli(columns).toLocaleString("tr-TR")+' TL</b><small style="display:block;color:#aaa">10 TL/kolon varsayımıyla hesaplanır.</small>'+(columns>64?'<div style="margin-top:7px;padding:7px;background:#3a1717;border:1px solid #9b3939;border-radius:6px;color:#ffaaaa">⚠️ Yüksek bedel: kuponu onaylamadan önce kolon sayısını ve resmî bedeli kontrol et.</div>':'')+rows+'</div></details>';
  }).join("");
  target.innerHTML='<b style="color:#ffe45c">4 FARKLI KUPON HAZIR</b><small style="display:block;color:#aaa;margin:4px 0 8px">X ve 0 aynı şeydir: beraberlik. Çift koruma, beraberliğin yanına farklı bir sonuç ekler. Açmak için kupon başlığına dokun.</small>'+cards+'<small style="display:block;margin-top:8px;color:#aaa">Seçimler geçmiş maç verilerindeki olasılıklara dayanır; kesin sonuç veya kazanç garantisi değildir. Verisi yetersiz maçlar otomatik seçilmez.</small>';
 }
@@ -5915,10 +5915,12 @@ function sporTotoAnalizleriBaslat(){
  };
  setTimeout(step,0);
 }
+function sporTotoKuponBedeli(columns){return Math.max(0,Number(columns)||0)*10;}
 function sporTotoSecimOzeti(){
  let columns=1,selectedMatches=0;
  (sporTotoData?.matches||[]).forEach(m=>{const n=(sporTotoPicks[String(m.number)]||[]).length;if(n){selectedMatches++;columns*=n}});
- return selectedMatches+" maçta seçim · "+(selectedMatches?columns.toLocaleString("tr-TR"):"0")+" kolon";
+ const total=selectedMatches?columns:0;
+ return selectedMatches+" maçta seçim · "+total.toLocaleString("tr-TR")+" kolon · Tahmini kupon bedeli: "+sporTotoKuponBedeli(total).toLocaleString("tr-TR")+" TL (10 TL/kolon)"+(total>64?" · ⚠️ Yüksek bedel":"");
 }
 function sporTotoRender(){
  if(!sporTotoData||!Array.isArray(sporTotoData.matches))return;

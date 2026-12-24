@@ -31,6 +31,16 @@ function assert(ok, message) { if (!ok) throw new Error(message); }
 assert(api.iddaaNameSimilarity("Dinamo City", "Dinamo Tirana") === 1, "Dinamo City alias failed");
 assert(api.iddaaNameSimilarity("Al Ahly", "El Ahly (MISIR)") === 1, "Al Ahly alias failed");
 assert(api.iddaaNameSimilarity("Ceramica Cleopatra", "Ceramica Cleopatra") === 1, "Exact team name failed");
+const aliasPairs = [
+  ["Dodoma Jiji", "Dodoma FC"], ["Young Africans", "Young Africans SC"],
+  ["Teuta", "KF Egnatia Rrogozhine"], 
+  ["Raja Casablanca", "R Casablanca"], ["Wydad AC", "Wydad"],
+  ["Tru-Juice", "Tru-Juice FC"], ["Montego Bay", "Montego Bay United"]
+];
+for (const [fixture, bulletin] of aliasPairs) {
+  assert(api.iddaaNameSimilarity(fixture, bulletin) >= 0.99,
+    "Official club alias failed: " + fixture + " / " + bulletin);
+}
 assert(api.iddaaNameSimilarity("Molynes United", "Chapelton") < 0.94, "False team match was accepted");
 const valid = { o: [{ n: "Üst", odd: 1.85 }, { n: "Alt", odd: 1.95 }] };
 assert(api.predictionMarketPick(valid, ["Üst"]).odd === 1.85, "Valid market outcome failed");

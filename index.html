@@ -1736,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V724";
+const APP_VERSION = "V725";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3184,7 +3184,21 @@ let successRangeDays=30,successIYMSIndex=null,successIYMSLoading=null,successSel
 function successSetLeague(value){successSelectedLeague=String(value||'__ALL__');successDetailLimit=25;successRender()}
 function successNorm(v){return fixtureTeamNorm(v)}
 function successFixtureId(m){return [String(m.date||"").slice(0,10),successNorm(m.home),successNorm(m.away)].join("|")}
-function successRead(){try{const x=JSON.parse(localStorage.getItem(SUCCESS_ARCHIVE_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+const PREDICTION_SCALE_RESET_KEY="yapaycinPredictionScaleResetV2";
+function successRead(){
+ try{
+  const x=JSON.parse(localStorage.getItem(SUCCESS_ARCHIVE_KEY)||"[]");
+  if(!Array.isArray(x))return [];
+  // V725: Yalnızca eski Tahminler ölçeği kayıtlarını temizle; diğer başarı karnesi arşivleri korunur.
+  if(localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="done"){
+   const kept=x.filter(r=>!r||r.type!=="prediction");
+   if(kept.length!==x.length)localStorage.setItem(SUCCESS_ARCHIVE_KEY,JSON.stringify(kept.slice(-2000)));
+   localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"done");
+   return kept;
+  }
+  return x;
+ }catch(e){return []}
+}
 function successWrite(rows){try{localStorage.setItem(SUCCESS_ARCHIVE_KEY,JSON.stringify(rows.slice(-2000)))}catch(e){}}
 function successBackupExport(){
  const rows=successRead();
@@ -4417,9 +4431,11 @@ function predictionRecordOutcome(rec,market){
   }
  }
  if(!score)return null;
- const h=Number(score.ftHome),a=Number(score.ftAway),hh=Number(score.htHome),ha=Number(score.htAway);
+ const h=Number(score.ftHome),a=Number(score.ftAway);
+ const hasHalf=score.htHome!==null&&score.htHome!==undefined&&score.htHome!==""&&score.htAway!==null&&score.htAway!==undefined&&score.htAway!=="";
+ const hh=hasHalf?Number(score.htHome):NaN,ha=hasHalf?Number(score.htAway):NaN;
  if(![h,a].every(Number.isFinite))return null;
- const total=h+a,homeSecond=Number.isFinite(hh)?h-hh:null,awaySecond=Number.isFinite(ha)?a-ha:null;
+ const total=h+a,homeSecond=hasHalf?h-hh:null,awaySecond=hasHalf?a-ha:null;
  const result=h>a?"1":h<a?"2":"X",pick=String(market.pick||""),key=market.key;
  if(key==="result")return result===pick;
  if(key==="doubleChance")return pick==="1X"?(result==="1"||result==="X"):pick==="X2"?(result==="X"||result==="2"):(result==="1"||result==="2");
@@ -4431,14 +4447,17 @@ function predictionRecordOutcome(rec,market){
  if(key==="btts"||key==="bttsYes"||key==="bttsNo")return key==="bttsNo"||pick==="KG Yok"||pick==="no"?(h===0||a===0):(h>0&&a>0);
  if(key==="teamGoals")return /ev sahibi/i.test(pick)?h>=1:a>=1;
  if(key==="firstHalf"){
-  if(![hh,ha].every(Number.isFinite))return null;
+  // İlk yarı sonucu yalnızca gerçek devre skoru mevcutsa değerlendirilir.
+  if(!hasHalf)return null;
   if(pick==="İY 1")return hh>ha;if(pick==="İY X")return hh===ha;if(pick==="İY 2")return hh<ha;
-  if(/1[,.]5 Üst/.test(pick))return hh+ha>=2;
-  if(/0[,.]5 Üst/.test(pick))return hh+ha>=1;
+  const line=pick.match(/([0-9]+[,.]?[0-9]*)\\s*Üst/i);
+  if(line){const threshold=Number(line[1].replace(",","."));return hh+ha>threshold}
+  if(/0[,.]5 Üst/i.test(pick))return hh+ha>=1;
+  if(/1[,.]5 Üst/i.test(pick))return hh+ha>=2;
   return null;
  }
  if(key==="secondHalf"){
-  if(homeSecond===null||awaySecond===null)return null;
+  if(!hasHalf||homeSecond===null||awaySecond===null)return null;
   const match=pick.match(/[0-9]+[,.]?[0-9]*/),line=match?Number(match[0].replace(",",".")):NaN;
   return Number.isFinite(line)?homeSecond+awaySecond>line:null;
  }

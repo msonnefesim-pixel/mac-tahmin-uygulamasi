@@ -1346,6 +1346,52 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 .toto-footnote{font-size:10px;color:#91aaa9;line-height:1.5}.toto-multi-results{margin-top:10px}.toto-multi-card{margin:9px 0;padding:12px;border:1px solid #385b59;border-radius:13px;background:linear-gradient(145deg,#192e2e,#121d21)}.toto-multi-card h3{margin:0 0 4px;color:#a6f2dc;font-size:14px}.toto-multi-card .toto-multi-desc{color:#a3b9b5;font-size:10px}.toto-multi-stat{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.toto-multi-stat span{padding:5px 7px;border-radius:7px;background:#203b3a;color:#c9e9df;font-size:10px}.toto-multi-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #304544;font-size:11px}.toto-multi-row b{color:#ffe19a;white-space:nowrap}.toto-multi-row small{display:block;color:#9db4b0;font-size:9px;margin-top:2px}
 @media(max-width:360px){.toto-hero h2{font-size:18px}.toto-hero{padding:13px 10px}.toto-redesign .toto-pick{min-height:39px!important}.toto-match-card .toto-teams{font-size:12px}}
 
+
+/* V757 · Spor Toto tahmin okunabilirliği ve öneri vurgusu */
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-match-card{
+ border-color:#3e6668!important;
+ background:linear-gradient(145deg,#1b3036,#101c24)!important;
+ box-shadow:0 5px 14px #0006, inset 0 1px 0 #ffffff0b!important;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-analysis-slot{
+ margin-top:9px!important;
+ padding:8px 10px!important;
+ min-height:0!important;
+ border:1px solid #426b70!important;
+ border-left:3px solid #42d6bd!important;
+ border-radius:9px!important;
+ background:linear-gradient(100deg,#12333a,#172b36)!important;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-probs{
+ color:#e1f4f4!important;
+ font-size:12px!important;
+ font-weight:700!important;
+ line-height:1.75!important;
+ letter-spacing:.1px;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-probs b{
+ color:#7ff0cf!important;
+ font-size:12px!important;
+ font-weight:900!important;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-pick.recommended{
+ border:2px solid #ffd166!important;
+ background:linear-gradient(135deg,#493a13,#30270f)!important;
+ color:#ffe7a3!important;
+ box-shadow:0 0 0 1px #ffd16666,0 0 12px #ffd16635!important;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-pick.draw-candidate{
+ border:2px solid #42e3cb!important;
+ background:#123d3b!important;
+ color:#aafff0!important;
+ box-shadow:0 0 0 1px #42e3cb66,0 0 12px #42e3cb30!important;
+}
+#sporTotoBolumu.toto-redesign #sporTotoMaclar .toto-analysis-note{
+ color:#d0e1e4!important;
+ font-size:11px!important;
+ font-weight:700!important;
+}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 </head>
@@ -1794,7 +1840,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V756";
+const APP_VERSION = "V757";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

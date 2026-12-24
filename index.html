@@ -1736,7 +1736,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V726";
+const APP_VERSION = "V727";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1774,7 +1774,7 @@ let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), 
 let footballIndexesReady=false;
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
-let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, goalListRenderTokens={};
+let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, predictionPreloadReadyKey="", goalListRenderTokens={};
 let liveFootballMatches=[];
 let basketballLoading=false,basketballRenderToken=0;
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
@@ -3880,7 +3880,7 @@ function scheduleBackgroundPreload(){
   async()=>{if(!iymsYuklendi&&!iymsLoading)await iymsBaslat()},
   async()=>{ligRadarRender()},
   async()=>{istatistikDedektifiRender()},
-  async()=>{tahminlerRender()},
+  async()=>{await tahminlerRender(true)},
   async()=>{sixPlusRender()},
   async()=>{const saved=halfBothArchive();if(!saved||saved.exclusiveVersion!==15||saved.start!==today()||saved.iddaaUpdatedAt!==iddaaSourceUpdatedAt)await halfBothBuild(false,true)}
  ];
@@ -4476,18 +4476,20 @@ function predictionsSuccessSummary(){
  const done=won+lost,pct=done?Math.round(won/done*100):0;
  return "<div class='success-grid' style='margin:9px 0 12px'><div class='success-stat'><b>"+won+"</b><span>✅ Tutan</span></div><div class='success-stat'><b>"+lost+"</b><span>❌ Yatan</span></div><div class='success-stat'><b>"+pending+"</b><span>⏳ Bekleyen</span></div></div><div class='small' style='margin:-5px 0 10px;text-align:right'>Başarı oranı: <b style='color:#f5c400'>%"+pct+"</b> · "+done+" sonuçlanan / "+rows.length+" kayıt</div>";
 }
-async function tahminlerRender(){
+async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
+ const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
+ if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length)return;
  if(!FIXTURES.length){status.textContent="Fikstür verileri henüz hazır değil.";list.innerHTML="<div class='small'>Maç verileri yüklendiğinde tahminler hazırlanacak.</div>";return}
  if(!footballIndexesReady){status.textContent="Geçmiş maç verileri ve model indeksleri hazırlanıyor...";list.innerHTML="<div class='small'>Geçmiş veriler hazır olduğunda tahminler otomatik hesaplanacak.</div>";return}
  if(!iddaaYuklendi){status.textContent="Resmî piyasa oranları yükleniyor; oran doğrulanmadan tahmin gösterilmez.";list.innerHTML="<div class='small'>Piyasa bülteni bekleniyor...</div>";if(!iddaaLoading)iddaaBaslat().then(()=>{if(activeTabName==="predictions")tahminlerRender()}).catch(()=>{});return}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
  for(let i=0;i<fixtures.length;i++){
-  if(activeTabName!=="predictions"||token!==predictionListRenderToken)return;
+  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
   if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
   const event=iddaaFindEventForFixture(m);if(!event){oddsPendingFixtures.push({m,reason:"Resmî oran bülteninde maç eşleşmedi"});continue;}
@@ -4549,6 +4551,7 @@ async function tahminlerRender(){
  const successSummaryHtml=predictionsSuccessSummary();
  status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Oran bekleyen: "+oddsPendingFixtures.length+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
  const pendingHtml=oddsPendingFixtures.length?"<div style='margin-top:14px;padding:10px;border:1px solid #55404a;border-radius:9px;background:#171318'><b style='display:block;color:#ffb0b8;margin-bottom:7px'>RESMÎ ORAN BEKLEYEN MAÇLAR ("+oddsPendingFixtures.length+")</b><div class='small'>Bu maçlar fikstürde yayınlandı ancak seçilen tahmin için doğrulanmış resmî oran henüz bulunmadığından tahmin olarak sunulmuyor.</div>"+oddsPendingFixtures.map(({m,reason})=>"<div style='padding:8px 0;border-top:1px solid #383038'><b>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><div class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+" · "+liveEsc(reason)+"</div></div>").join("")+"</div>":"";
+ predictionPreloadReadyKey=preloadKey;
  list.innerHTML=successSummaryHtml+(shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>")+pendingHtml;
 }
 const SECTION_GUIDES={

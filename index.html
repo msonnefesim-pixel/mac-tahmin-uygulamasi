@@ -1427,6 +1427,12 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 #sporTotoBolumu .toto-main-team small.toto-analysis-slot{display:block!important;margin-top:2px!important;color:#a8b9b4!important;font-size:11px!important;font-weight:500!important;line-height:1.45!important}
 #sporTotoBolumu .toto-main-pick{min-width:18px!important;text-align:right!important;color:#ffe19a!important;font-size:15px!important;font-weight:900!important}
 
+
+/* V764 · Tahmin işaretini takım/yüzde metninden ayır ve sağ kenara hizala */
+#sporTotoBolumu .toto-main-row-head{display:flex!important;align-items:flex-start!important;gap:12px!important;width:100%!important}
+#sporTotoBolumu .toto-main-team{display:block!important;flex:1 1 auto!important;min-width:0!important;padding-right:8px!important}
+#sporTotoBolumu .toto-main-pick{display:block!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;margin-left:auto!important;text-align:right!important;white-space:nowrap!important;padding-right:2px!important}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1876,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V763";
+const APP_VERSION = "V764";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9603,13 +9609,10 @@ function sporTotoTahmin(m){
  }
 }
 function sporTotoSecilenSonuc(p){
- // V752'de kullanılan doğrulanmış X kuralı: beraberlik güçlü tarafa yakınsa ve gol beklentisi dengeliyse X seç.
+ // Beraberlik adaylığını gol beklentisi farkıyla eleme; olasılıkları aynı ölçekte karşılaştır.
  if(!p||![p.one,p.draw,p.two].every(Number.isFinite))return "";
  const strongestSide=Math.max(p.one,p.two);
- const balanced=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)
-  ?Math.abs(p.expectedHome-p.expectedAway)<=0.55
-  :true;
- if(p.draw>=0.24&&p.draw>=strongestSide-0.14&&balanced)return "X";
+ if(p.draw>=0.22&&p.draw>=strongestSide-0.12)return "X";
  return p.one>=p.two?"1":"2";
 }
 

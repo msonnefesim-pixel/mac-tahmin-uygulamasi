@@ -1794,7 +1794,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V752";
+const APP_VERSION = "V753";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9263,7 +9263,7 @@ function sporTotoAnalizleriBaslat(){
   if(index<matches.length){setTimeout(step,0);return}
   results.forEach(({m,p})=>sporTotoSatirAnaliziniYaz(m,p));
   sporTotoAnalysisBusy=false;sporTotoAnalysisRunningKey="";sporTotoAnalysisCompletedKey=key;
-  const xCount=results.filter(x=>x.p&&x.p.draw>=.23&&(x.p.draw>=x.p.one-.08)&&(x.p.draw>=x.p.two-.08)).length;
+  const xCount=results.filter(x=>x.p&&sporTotoSecilenSonuc(x.p)==="X").length;
   $("totoReady").textContent=(results.length-failed)+"/"+matches.length;
   $("totoDraws").textContent=String(xCount);
   $("sporTotoOzet").textContent=results.length+" maç incelendi · "+xCount+" beraberlik adayı · "+failed+" verisi yetersiz";
@@ -9344,7 +9344,7 @@ function sporTotoKarIsikKuponRender(){
 
 
 /* V751 · Spor Toto: geçmiş arşivinden daima 1-X-2 üret, başarısız satırları teşhis et */
-function sporTotoTahmin(m){
+function sporTotoTahminV751(m){
  try{
   const rows=Array.isArray(HISTORY)?HISTORY:[];
   const cutoff=String(m&&m.date||"9999-12-31").slice(0,10);
@@ -9420,6 +9420,65 @@ function sporTotoSatirAnaliziniYaz(m,p){
 }
 if(typeof sporTotoPredictionCache==="object")Object.keys(sporTotoPredictionCache).forEach(k=>delete sporTotoPredictionCache[k]);
 sporTotoAnalysisCompletedKey="";
+
+
+/* V753 · Önceki güçlü 1-X-2 modeli + lig/takım/H2H beraberlik kalibrasyonu */
+function sporTotoTahmin(m){
+ try{
+  if(!Array.isArray(HISTORY)||HISTORY.length<20)return sporTotoTahminV751(m);
+  const cutoff=String(m.date||"9999-12-31").slice(0,10);
+  const valid=sporTotoValidHistory(cutoff);
+  if(valid.length<20)return sporTotoTahminV751(m);
+  const sameFixture=FIXTURES.find(f=>sporTotoTakimEslesiyor(f.home,m.home)&&sporTotoTakimEslesiyor(f.away,m.away)&&String(f.date||"").slice(0,10)===cutoff);
+  if(sameFixture){
+   const model=predictFootball(sameFixture);
+   if(model&&!model.fallbackModel){
+    const homeForm=sporTotoTeamHistory(m.home,m.date),awayForm=sporTotoTeamHistory(m.away,m.date);
+    const calibrated=sporTotoBeraberlikKalibrasyonu(sameFixture,sporTotoPuanDurumuDestegi(sameFixture,model),valid,homeForm,awayForm);
+    if(calibrated&&[calibrated.one,calibrated.draw,calibrated.two].every(Number.isFinite))return calibrated;
+   }
+  }
+  const home=sporTotoTeamHistory(m.home,m.date),away=sporTotoTeamHistory(m.away,m.date);
+  const globalHome=valid.reduce((s,x)=>s+Number(x.ft_home),0)/valid.length;
+  const globalAway=valid.reduce((s,x)=>s+Number(x.ft_away),0)/valid.length;
+  const globalAvg=(globalHome+globalAway)/2;
+  if(!globalAvg)return sporTotoTahminV751(m);
+  const h=home.length?sporTotoTeamRates(home,m.home):{scored:globalAvg,conceded:globalAvg,plainScored:globalAvg,plainConceded:globalAvg};
+  const a=away.length?sporTotoTeamRates(away,m.away):{scored:globalAvg,conceded:globalAvg,plainScored:globalAvg,plainConceded:globalAvg};
+  const hHomeScored=h.homeMatches>=2?h.plainScored*.70+h.plainHomeScored*.30:h.plainScored;
+  const hHomeConceded=h.homeMatches>=2?h.plainConceded*.70+h.plainHomeConceded*.30:h.plainConceded;
+  const aAwayScored=a.awayMatches>=2?a.plainScored*.70+a.plainAwayScored*.30:a.plainScored;
+  const aAwayConceded=a.awayMatches>=2?a.plainConceded*.70+a.plainAwayConceded*.30:a.plainConceded;
+  const hRecentScored=h.homeMatches>=2?h.scored*.70+h.homeScored*.30:h.scored;
+  const hRecentConceded=h.homeMatches>=2?h.conceded*.70+h.homeConceded*.30:h.conceded;
+  const aRecentScored=a.awayMatches>=2?a.scored*.70+a.awayScored*.30:a.scored;
+  const aRecentConceded=a.awayMatches>=2?a.conceded*.70+a.awayConceded*.30:a.conceded;
+  const rawH=hHomeScored*aAwayConceded/globalAvg,rawA=aAwayScored*hHomeConceded/globalAvg;
+  const recentH=hRecentScored*aRecentConceded/globalAvg,recentA=aRecentScored*hRecentConceded/globalAvg;
+  const reliability=Math.min(1,home.length/8)*Math.min(1,away.length/8);
+  const lh=Math.max(.12,Math.min(3.8,(rawH*.65+recentH*.35)*reliability+globalHome*(1-reliability)));
+  const la=Math.max(.12,Math.min(3.8,(rawA*.65+recentA*.35)*reliability+globalAway*(1-reliability)));
+  let p=blendProbabilities(poissonResult(lh,la),poissonResult(rawH,rawA),poissonResult(recentH,recentA));
+  if(!home.length&&!away.length){
+   let one=0,draw=0,two=0;valid.forEach(x=>{if(Number(x.ft_home)>Number(x.ft_away))one++;else if(Number(x.ft_home)===Number(x.ft_away))draw++;else two++});
+   const total=one+draw+two;if(total)p=blendProbabilities(p,{one:one/total,draw:draw/total,two:two/total},p);
+  }
+  const samples=Math.min(home.length,away.length);
+  const result={one:p.one,draw:p.draw,two:p.two,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),homeSamples:home.length,awaySamples:away.length,homeVenueSamples:h.homeMatches,awayVenueSamples:a.awayMatches,quality:samples>=8?"İyi":samples>=5?"Sınırlı":"Düşük",fallback:samples<5};
+  const fixture=sameFixture||{home:m.home,away:m.away,date:m.date,league_id:m.league_id};
+  return sporTotoBeraberlikKalibrasyonu(fixture,sporTotoPuanDurumuDestegi(fixture,result),valid,home,away);
+ }catch(error){
+  console.error("Spor Toto kalibre model hatası; yedek model:",m.home,m.away,error);
+  return sporTotoTahminV751(m);
+ }
+}
+function sporTotoSecilenSonuc(p){
+ if(!p||![p.one,p.draw,p.two].every(Number.isFinite))return "";
+ const strongest=Math.max(p.one,p.two);
+ const goalGap=Number.isFinite(p.expectedHome)&&Number.isFinite(p.expectedAway)?Math.abs(p.expectedHome-p.expectedAway):1;
+ if(p.draw>=.23&&p.draw>=strongest-.16&&goalGap<=.70)return "X";
+ return p.one>=p.two?"1":"2";
+}
 
 </script>
 

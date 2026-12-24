@@ -1838,7 +1838,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  </div>
 </section>
 
-<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>FUTBOL TAHMİNLERİ</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yalnızca yeterli model verisi ve doğrulanmış resmî oran bulunan seçimler listelenir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="corners">Korner tahminleri</option><option value="cards">Kart tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">En fazla 100 maç gösterilir. Model yüzdeleri garanti değildir. Korner ve kartlarda yeterli tarihsel model verisi bulunmadığından yalnızca doğrulanmış resmî oranlardan hesaplanan marjsız piyasa olasılığı gösterilir.</p></section>
+<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>FUTBOL TAHMİNLERİ</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yalnızca yeterli model verisi ve doğrulanmış resmî oran bulunan seçimler listelenir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="corners">Korner tahminleri</option><option value="cards">Kart tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">En fazla 150 maç gösterilir. Model yüzdeleri garanti değildir. Korner ve kartlarda yeterli tarihsel model verisi bulunmadığından yalnızca doğrulanmış resmî oranlardan hesaplanan marjsız piyasa olasılığı gösterilir.</p></section>
 
 
 
@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V776";
+const APP_VERSION = "V777";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4618,7 +4618,7 @@ async function tahminlerRender(background=false){
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const preview=()=>{
   if(list.dataset.viewKey===viewKey&&list.children.length)return;
-  const upcoming=fixtures.slice(0,100);
+  const upcoming=fixtures.slice(0,150);
   list.innerHTML=upcoming.length?upcoming.map(m=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><span class='small' style='color:#f5c400;text-align:right'>Analiz hazırlanıyor…</span></div>").join(""):"<div class='small' style='padding:12px 2px'>Seçilen tarihte henüz başlamamış maç bulunamadı.</div>";
   list.dataset.viewKey=viewKey;
  };
@@ -4688,7 +4688,7 @@ async function tahminlerRender(background=false){
    await footballYield();
    if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
    // V747: Sonuçları tüm fikstür bitene kadar bekletme; her küçük grupta ekrana bas.
-   const partial=rows.slice(0,100);
+   const partial=rows.slice(0,150);
    const partialHtml=partial.length?partial.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"";
    if(partialHtml){
     list.innerHTML=partialHtml+"<div class='small' style='padding:8px 2px;color:#bbb'>Diğer maçların analizi sürüyor…</div>";
@@ -4698,7 +4698,7 @@ async function tahminlerRender(background=false){
   }
  }
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
- const shown=rows.slice(0,100),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
+ const shown=rows.slice(0,150),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
  for(const item of shown)predictionRecordStore(item.m,item.best);
  const predictionArchive=successRead().filter(r=>r.type==="prediction");
  if(predictionArchive.length&&!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions"&&token===predictionListRenderToken)tahminlerRender()}).catch(()=>{});

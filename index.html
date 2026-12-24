@@ -9405,7 +9405,7 @@ function sporTotoRender(){
  }).join("");
  list.innerHTML='<article class="toto-main-coupon"><h3>1. BANKO KUPONU</h3><div class="toto-multi-desc">En yüksek olasılıklı tek seçimler</div><div id="sporTotoAnaKuponStats" class="toto-multi-stat"></div><div class="toto-main-rows">'+(rows||"Geçerli maç bulunamadı.")+'</div></article>';
  sporTotoAnaKuponIstatistikleriniYaz();
- sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminCached(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
+ sporTotoData.matches.forEach(m=>{const cached=sporTotoTahminOnbellekten(m);if(cached)sporTotoSatirAnaliziniYaz(m,cached)});
  $("totoCount").textContent=sporTotoData.matches.length;
  $("totoReady").textContent="Hesaplanıyor";
  $("sporTotoOzet").textContent=sporTotoData.matches.length+" maç yüklendi · olasılıklar hazırlanıyor…";

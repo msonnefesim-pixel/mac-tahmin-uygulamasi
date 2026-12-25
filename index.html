@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V785";
+const APP_VERSION = "V786";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4545,16 +4545,37 @@ function predictionRecordStore(m,best){
 }
 function predictionRecordOutcome(rec,market){
  const id=successFixtureId(rec);let score=successIYMSIndex&&successIYMSIndex.get(id);
- if(!score){
-  // V724: İlk açılışta sonuç indeksi henüz kurulmamışsa eski negatif eşleşme önbelleğine takılma.
-  let h=cFindNear(HISTORY,rec,"home","away");
-  if(!h){
-   const targetDate=String(rec.date||"").slice(0,10),homeKey=successNorm(rec.home),awayKey=successNorm(rec.away);
-   for(const candidate of HISTORY){
-    if(cDateDistance(candidate.date,targetDate)>1)continue;
-    if(cTeamSimilarity(successNorm(candidate.home),homeKey)>=.82&&cTeamSimilarity(successNorm(candidate.away),awayKey)>=.82){h=candidate;break;}
-   }
+ // V786: Sonuç indeksi bazen takım adını/tarihi farklı biçimde tutar.
+ // Önce ±1 gün içindeki tekil yakın eşleşmeyi ara; negatif cFindNear önbelleğini kullanma.
+ if(!score&&successIYMSIndex){
+  const targetDate=String(rec.date||"").slice(0,10),homeKey=successNorm(rec.home),awayKey=successNorm(rec.away);
+  let best=null,bestScore=0,bestDistance=2,ties=0;
+  for(const [key,value] of successIYMSIndex){
+   const parts=key.split("|");if(parts.length!==3||cDateDistance(parts[0],targetDate)>1)continue;
+   const hs=cTeamSimilarity(parts[1],homeKey),as=cTeamSimilarity(parts[2],awayKey);
+   if(hs<.82||as<.82)continue;
+   const similarity=(hs+as)/2,distance=cDateDistance(parts[0],targetDate);
+   if(similarity>bestScore||(similarity===bestScore&&distance<bestDistance)){best=value;bestScore=similarity;bestDistance=distance;ties=1}
+   else if(similarity===bestScore&&distance===bestDistance)ties++;
   }
+  if(best&&ties===1)score=best;
+ }
+ if(!score){
+  const targetDate=String(rec.date||"").slice(0,10),homeKey=successNorm(rec.home),awayKey=successNorm(rec.away);
+  const dates=[targetDate];try{dates.push(dateAdd(targetDate,-1),dateAdd(targetDate,1))}catch(e){}
+  const candidates=[];
+  for(const day of dates){const rows=historyDateIndex&&historyDateIndex.get(day);if(rows)candidates.push(...rows)}
+  const source=candidates.length?candidates:HISTORY;
+  let best=null,bestScore=0,bestDistance=2,ties=0;
+  for(const candidate of source){
+   if(cDateDistance(candidate.date,targetDate)>1)continue;
+   const hs=cTeamSimilarity(successNorm(candidate.home),homeKey),as=cTeamSimilarity(successNorm(candidate.away),awayKey);
+   if(hs<.82||as<.82)continue;
+   const similarity=(hs+as)/2,distance=cDateDistance(candidate.date,targetDate);
+   if(similarity>bestScore||(similarity===bestScore&&distance<bestDistance)){best=candidate;bestScore=similarity;bestDistance=distance;ties=1}
+   else if(similarity===bestScore&&distance===bestDistance)ties++;
+  }
+  const h=best&&ties===1?best:null;
   if(h){
    const get=keys=>{for(const k of keys){const v=h[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v)}return null};
    const fh=get(["ft_home","home_ft","home_score"]),fa=get(["ft_away","away_ft","away_score"]),hh=get(["ht_home","home_ht","halftime_home"]),ha=get(["ht_away","away_ht","halftime_away"]);

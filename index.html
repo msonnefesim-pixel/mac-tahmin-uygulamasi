@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V781";
+const APP_VERSION = "V782";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6336,7 +6336,7 @@ async function testleriHesaplaLegacy(force=false){
  const leagueStats=new Map();
  const leagueKeyOf=m=>String(m.league_id||"unknown")+"|"+String(m.league||"Diğer");
  function calibrateBatch(){
-  const end=Math.min(calibrationIndex+250,calibrationRows.length);
+  const end=Math.min(calibrationIndex+1000,calibrationRows.length);
   for(;calibrationIndex<end;calibrationIndex++){
    const m=calibrationRows[calibrationIndex];let t;
    try{t=predictFootballCalibration(m)}catch(_){continue}
@@ -6363,7 +6363,7 @@ async function testleriHesaplaLegacy(force=false){
   setTimeout(batch,0);
  }
  function batch(){
-  const end=Math.min(i+250,holdoutRows.length);
+  const end=Math.min(i+1000,holdoutRows.length);
   for(;i<end;i++){
    const m=holdoutRows[i];let t;
    try{t=predictFootball(m)}catch(_){excluded++;continue}

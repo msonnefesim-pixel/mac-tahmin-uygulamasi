@@ -55,11 +55,15 @@ def espn_rows(payload,requested,key,label):
 def cba_rows(payload,requested,today):
  def locate_rows(obj):
   if isinstance(obj,list):
+   if not obj:return []
    if any(isinstance(v,dict) and any(k in v for k in ("schedule_id","scheduleId","home_team_name","homeTeamName")) for v in obj):return obj
    for v in obj:
     found=locate_rows(v)
     if found is not None:return found
   elif isinstance(obj,dict):
+   for key in ("data","list","records","rows","scheduleList","schedules","result"):
+    v=obj.get(key)
+    if isinstance(v,list):return v
    for v in obj.values():
     found=locate_rows(v)
     if found is not None:return found

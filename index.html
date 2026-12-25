@@ -1469,7 +1469,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button id="finishedMatchesMenuLink" type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('finishedMatches')"><b>🏁 Biten Maçlar Skorları</b><small>Tarihe, ülkeye ve lige göre doğrulanmış sonuçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
-  <button id="basketballMenuLink" type="button" class="analysis-drawer-link basketball-menu-link" onclick="analysisMenuOpen('basketball')"><b>🏀 BASKETBOL ARENASI</b><small>🔥 NBA · EUROLEAGUE · EUROCUP · Sayı tahminleri</small><span class="basketball-menu-badge">🏀 BASKETBOL</span></button>
+  <button id="basketballMenuLink" type="button" class="analysis-drawer-link basketball-menu-link" onclick="analysisMenuOpen('basketball')"><b>🏀 BASKETBOL ARENASI</b><small>🔥 NBA · WNBA · NBL · NCAA · ÇİN CBA · EUROLEAGUE · EUROCUP</small><span class="basketball-menu-badge">🏀 BASKETBOL</span></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
  </aside>
 </div>
@@ -1787,7 +1787,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 
 
-<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero basketball-hero"><span class="odds-radar-kicker">🏀 YAPAYCİN · COURTSIDE ANALİZ</span><div class="basketball-hero-tag">CANLI VERİ AKIŞI · İSTATİSTİKSEL MODEL</div><h2>🏀 BASKETBOL ARENASI</h2><p>NBA · EuroLeague · EuroCup<br>Takım formu, hücum gücü, savunma direnci ve saha avantajıyla sayı tahminleri.</p><div class="basketball-league-pills"><span>🇺🇸 NBA</span><span>🇪🇺 EUROLEAGUE</span><span>🏆 EUROCUP</span></div><div class="basketball-orb" aria-hidden="true">🏀</div></div><div class="panel basketball-controls"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><label for="basketballLeague" style="display:block;font-weight:800;margin:12px 0 5px">🏆 Lig seçimi</label><select id="basketballLeague" onchange="basketballRender(false)"><option value="all">🌍 Hepsi</option><option value="nba">🇺🇸 NBA</option><option value="euroleague">🇪🇺 EuroLeague</option><option value="eurocup">🇪🇺 EuroCup</option></select><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">Seçilen ligin fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. Yalnızca ESPN ve EuroLeague Basketball veri akışlarında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. Türkiye Basketbol Süper Ligi ve FIBA Şampiyonlar Ligi veri bağlantıları doğrulama aşamasındadır.</div></div></section>
+<section id="basketballBolumu" class="hidden"><div class="odds-radar-hero basketball-hero"><span class="odds-radar-kicker">🏀 YAPAYCİN · COURTSIDE ANALİZ</span><div class="basketball-hero-tag">CANLI VERİ AKIŞI · İSTATİSTİKSEL MODEL</div><h2>🏀 BASKETBOL ARENASI</h2><p>NBA, WNBA, Avrupa, Çin ve Avustralya ligleri dahil geniş basketbol fikstürü.<br>Takım formu, hücum gücü, savunma direnci ve saha avantajıyla sayı tahminleri.</p><div class="basketball-league-pills"><span>🇺🇸 NBA · WNBA · NCAA</span><span>🇨🇳 ÇİN CBA</span><span>🇦🇺 NBL</span><span>🇪🇺 EUROLEAGUE · EUROCUP</span></div><div class="basketball-orb" aria-hidden="true">🏀</div></div><div class="panel basketball-controls"><label for="basketballDate" style="display:block;font-weight:800;margin:2px 0 5px">📅 Maç tarihi</label><input id="basketballDate" type="date" onchange="basketballRender(false)"><label for="basketballLeague" style="display:block;font-weight:800;margin:12px 0 5px">🏆 Lig seçimi</label><select id="basketballLeague" onchange="basketballRender(false)"><option value="all">🌍 Hepsi</option><option value="nba">🇺🇸 NBA</option><option value="euroleague">🇪🇺 EuroLeague</option><option value="eurocup">🇪🇺 EuroCup</option><option value="wnba">🇺🇸 WNBA</option><option value="nbl">🇦🇺 Avustralya NBL</option><option value="nbag">🇺🇸 NBA G League</option><option value="ncaam">🇺🇸 NCAA Erkekler</option><option value="ncaaw">🇺🇸 NCAA Kadınlar</option><option value="cba">🇨🇳 Çin CBA</option></select><button type="button" class="secondary" onclick="basketballRender(true)">↻ Basketbol verilerini yenile</button><div id="basketballStatus" class="small" aria-live="polite">Seçilen ligin fikstür ve geçmiş maç verileri hazırlanıyor...</div><div id="basketballSummary" class="summary"></div><div id="basketballMatches"><div class="panel">Basketbol maçları hazırlanıyor...</div></div><div class="small" style="margin-top:10px">Model tahminidir; resmî bahis oranı değildir. ESPN, EuroLeague Basketball ve Çin CBA veri akışlarında doğrulanmış maçlar ve her iki takım için yeterli geçmiş örneklemi bulunduğunda tahmin gösterilir. Türkiye Basketbol Süper Ligi ve FIBA Şampiyonlar Ligi veri bağlantıları doğrulama aşamasındadır.</div></div></section>
 
 <section id="oddsRadarBolumu" class="hidden">
  <div class="odds-radar-hero">
@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V786";
+const APP_VERSION = "V787";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4985,14 +4985,15 @@ function basketballFindIddaaEvent(fixture){
  const near=[-1,0,1].flatMap(n=>IDDAA_BY_DATE.get(iddaaShiftDate(date,n))||[]).filter(e=>String(e.sid??e.sport_id??"")==="2");
  return iddaaBestMatch("basketball",date,home,away,iddaaFixtureTimestamp(fixture),near,iddaaDateKey,e=>norm(e.hn),e=>norm(e.an),iddaaEventTimestamp);
 }
+function basketballLeagueFlag(league){return league==="NBA"||league==="WNBA"||league==="NBA G League"||league.startsWith("NCAA")?"🇺🇸 ABD":league==="Çin CBA"?"🇨🇳 ÇİN":league==="Avustralya NBL"?"🇦🇺 AVUSTRALYA":league==="EuroLeague"||league==="EuroCup"?"🇪🇺 AVRUPA":"🏀";}
 async function basketballRender(force=false){
  const status=$("basketballStatus"),list=$("basketballMatches"),dateInput=$("basketballDate"),leagueInput=$("basketballLeague");if(!status||!list)return;
  if(basketballLoading&&!force)return;
  const token=++basketballRenderToken;
  if(!dateInput.value)dateInput.value=today();
  const date=dateInput.value,league=leagueInput?.value||"all";
- const selectedLeagues=league==="all"?["nba","euroleague","eurocup"]:[league];
- const labels={nba:"NBA",euroleague:"EuroLeague",eurocup:"EuroCup"};
+ const selectedLeagues=league==="all"?["nba","euroleague","eurocup","wnba","nbl","nbag","ncaam","ncaaw","cba"]:[league];
+ const labels={nba:"NBA",euroleague:"EuroLeague",eurocup:"EuroCup",wnba:"WNBA",nbl:"Avustralya NBL",nbag:"NBA G League",ncaam:"NCAA Erkekler",ncaaw:"NCAA Kadınlar",cba:"Çin CBA"};
  basketballLoading=true;
  status.textContent="Seçilen liglerin fikstürleri ve basketbol İddaa bülteni kontrol ediliyor...";
  list.innerHTML="<div class='panel'>NBA, EuroLeague ve EuroCup verileri güvenli biçimde eşleştiriliyor...</div>";
@@ -5000,8 +5001,8 @@ async function basketballRender(force=false){
   const snapshot=await basketballReadSnapshot(force);
   if(token!==basketballRenderToken)return;
   const sourceResults=selectedLeagues.map(key=>{
-   const sourceErrors=(snapshot.source_errors||[]).filter(e=>key==="nba"?String(e.source||"").includes("NBA"):e.source===key);
-   return {key,rows:Array.isArray(snapshot[key])?snapshot[key]:[],failed:key==="nba"?Number(snapshot.nba_days_failed||0):sourceErrors.length,errors:sourceErrors};
+   const sourceErrors=(snapshot.source_errors||[]).filter(e=>e.source===key);
+   return {key,rows:Array.isArray(snapshot[key])?snapshot[key]:[],failed:Number(snapshot.source_days_failed?.[key]??sourceErrors.length),errors:sourceErrors};
   });
   if(token!==basketballRenderToken)return;
   const loadedRows=sourceResults.flatMap(x=>x.rows||[]);
@@ -5036,9 +5037,9 @@ async function basketballRender(force=false){
    return;
   }
   list.innerHTML=items.map(x=>{
-   const m=x.model;if(!m)return "<div class='match'><div class='meta'>"+(x.league==="NBA"?"🇺🇸 ABD":"🇪🇺 AVRUPA")+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
+   const m=x.model;if(!m)return "<div class='match'><div class='meta'>"+basketballLeagueFlag(x.league)+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
    const home=m.homeWin>=m.awayWin,pct=Math.max(m.homeWin,m.awayWin)*100;
-   return "<div class='match nba-card'><div class='meta'>"+(x.league==="NBA"?"🇺🇸 ABD":"🇪🇺 AVRUPA")+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
+   return "<div class='match nba-card'><div class='meta'>"+basketballLeagueFlag(x.league)+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
   }).join("");
  }catch(e){
   if(token===basketballRenderToken){status.textContent="Basketbol verisi alınamadı: "+String(e?.message||e);list.innerHTML="<div class='panel small'>Basketbol kaynakları kontrol edilemedi. Yenileyerek tekrar deneyebilirsin.</div>";}

@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V782";
+const APP_VERSION = "V783";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8097,7 +8097,7 @@ async function iddaaBaslat(force=false){
  }
 }
 
-const COUPON_TYPES=[["banko","BANKO KUPON · 5 MAÇ","safe",5],["mixed","KARIŞIK KUPON · 5 MAÇ","mixed",5],["btts3","KG VAR KUPONU · 3 MAÇ","market",3,"btts"],["firstOver153","İY 1,5 ÜST KUPONU · 3 MAÇ","market",3,"firstOver15"],["six3","+6 GOL KUPONU · 3 MAÇ","market",3,"six"],["over253","2,5 ÜST KUPONU · 3 MAÇ","market",3,"over25"],["over353","3,5 ÜST KUPONU · 3 MAÇ","market",3,"over35"]];
+const COUPON_TYPES=[["banko","BANKO KUPON · 5 MAÇ","safe",5],["mixed","KARIŞIK KUPON · 5 MAÇ","mixed",5],["btts3","KG VAR KUPONU · 3 MAÇ","market",3,"btts"],["firstOver153","İY 1,5 ÜST KUPONU · 3 MAÇ","market",3,"firstOver15"],["six3","+6 GOL · YÜKSEK RİSK · 3 MAÇ","market",3,"six"],["over253","2,5 ÜST KUPONU · 3 MAÇ","market",3,"over25"],["over353","3,5 ÜST KUPONU · 3 MAÇ","market",3,"over35"]];
 let couponIYMSRows=null,couponIYMSIndex=null,couponResultIndex=null,couponHistoryByHome=null,couponIYMSByHome=null,couponIYMSByAway=null,couponIYMSLoading=false;
 const couponNearResultCache=new Map();
 function cNorm(v){return String(v||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
@@ -8238,8 +8238,8 @@ async function kuponlariYenile(){
   const rows=[];let modelEligible=0,marketMatchedFixtures=0,verifiedSelectionCount=0;
   for(let fixtureIndex=0;fixtureIndex<fixtures.length;fixtureIndex++){
    const m=fixtures[fixtureIndex];const key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(!t){t=predictFootball(m);predictionCache.set(key,t)}if(!t){if(fixtureIndex%20===19)await new Promise(resolve=>setTimeout(resolve,0));continue;}
-   const opts=[{type:"result",pick:"1",prob:t.one,safe:t.one>=.56,surprise:t.one<Math.max(t.draw,t.two)&&t.one>=.20&&t.one<=.46},{type:"result",pick:"X",prob:t.draw,safe:t.draw>=.34,surprise:t.draw>=.25&&t.draw<=.42},{type:"result",pick:"2",prob:t.two,safe:t.two>=.56,surprise:t.two<Math.max(t.one,t.draw)&&t.two>=.20&&t.two<=.46},{type:"over25",pick:"2,5 Üst",prob:t.over25,safe:t.over25>=.62,surprise:t.over25>=.40&&t.over25<.62},{type:"over35",pick:"3,5 Üst",prob:t.over35,safe:t.over35>=.58,surprise:t.over35>=.34&&t.over35<.58},{type:"six",pick:"6+ Gol",prob:t.six,safe:t.six>=.34,surprise:t.six>=.12&&t.six<.34},{type:"btts",pick:"KG Var",prob:t.btts,safe:t.btts>=.58,surprise:t.btts>=.40&&t.btts<.58}];
-   if(t.firstOver15!==null)opts.push({type:"firstOver15",pick:"İlk Yarı 1,5 Üst",prob:t.firstOver15,safe:t.firstOver15>=.42,surprise:t.firstOver15>=.25&&t.firstOver15<.42});if(t.first!==null)opts.push({type:"first",pick:"İlk Yarı KG",prob:t.first,safe:t.first>=.50,surprise:t.first>=.34&&t.first<.50});if(t.second!==null)opts.push({type:"second",pick:"İkinci Yarı KG",prob:t.second,safe:t.second>=.55,surprise:t.second>=.38&&t.second<.55});const iy=cIYMS(m,iyRows);if(iy)opts.push({type:"iyms",pick:iy.pick,prob:iy.p,safe:iy.p>=.24,surprise:iy.p>=.16&&iy.p<.24});
+   const opts=[{type:"result",pick:"1",prob:t.one,safe:t.one>=.60,surprise:t.one<Math.max(t.draw,t.two)&&t.one>=.20&&t.one<=.46},{type:"result",pick:"X",prob:t.draw,safe:false,surprise:t.draw>=.25&&t.draw<=.42},{type:"result",pick:"2",prob:t.two,safe:t.two>=.70,surprise:t.two<Math.max(t.one,t.draw)&&t.two>=.20&&t.two<=.46},{type:"over25",pick:"2,5 Üst",prob:t.over25,safe:t.over25>=.62,surprise:t.over25>=.40&&t.over25<.62},{type:"over35",pick:"3,5 Üst",prob:t.over35,safe:false,surprise:t.over35>=.34&&t.over35<.58},{type:"six",pick:"6+ Gol",prob:t.six,safe:false,surprise:t.six>=.12&&t.six<.34},{type:"btts",pick:"KG Var",prob:t.btts,safe:t.btts>=.60,surprise:t.btts>=.40&&t.btts<.58}];
+   if(t.firstOver15!==null)opts.push({type:"firstOver15",pick:"İlk Yarı 1,5 Üst",prob:t.firstOver15,safe:t.firstOver15>=.50,surprise:t.firstOver15>=.25&&t.firstOver15<.42});if(t.first!==null)opts.push({type:"first",pick:"İlk Yarı KG",prob:t.first,safe:false,surprise:t.first>=.34&&t.first<.50});if(t.second!==null)opts.push({type:"second",pick:"İkinci Yarı KG",prob:t.second,safe:t.second>=.55,surprise:t.second>=.38&&t.second<.55});const iy=cIYMS(m,iyRows);if(iy)opts.push({type:"iyms",pick:iy.pick,prob:iy.p,safe:iy.p>=.24,surprise:iy.p>=.16&&iy.p<.24});
    // Kupon adayını model üretir; resmî oran eşleşmesi adayın gösterilmesini engellemez.
    // Oran yalnızca kaynakta gerçekten bulunduğunda eklenir; bulunamazsa arayüz bunu açıkça belirtir.
    const modelOpts=opts.map(o=>{const price=couponIddaaOdds({type:o.type,pick:o.pick,date:m.date,time:m.time,home:m.home,away:m.away});if(!price.missing&&Number.isFinite(Number(price.odd))&&Number(price.odd)>1){o.marketOdd=Number(price.odd);verifiedSelectionCount++;}return o;}).filter(o=>Number.isFinite(o.marketOdd)&&o.marketOdd>1);
@@ -8254,7 +8254,7 @@ async function kuponlariYenile(){
   const bankoRaw=choose(safePool,5),banko=bankoRaw.length===5?bankoRaw:[];
   const mixedMake=()=>{const a=choose(mixedPool.filter(x=>x.risk!=="Yüksek"),3),used=new Set(a.map(x=>x.matchKey)),b=choose(mixedPool.filter(x=>x.risk==="Yüksek"),2,used);return [...a,...b]};
   const mixedRaw=mixedMake(),mixed=mixedRaw.length===5?mixedRaw:[];
-  const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&o.safe&&Number.isFinite(o.marketOdd)&&o.marketOdd>1).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:"Orta"})}));const selected=choose(pool,count);return selected.length===count?selected:[]};
+  const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&(type==="six"?o.prob>=.50:o.safe)&&Number.isFinite(o.marketOdd)&&o.marketOdd>1).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:type==="six"?"Yüksek":"Orta"})}));const selected=choose(pool,count);return selected.length===count?selected:[]};
   const btts3=marketCoupon("btts",3),firstOver153=marketCoupon("firstOver15",3),six3=marketCoupon("six",3),over253=marketCoupon("over25",3),over353=marketCoupon("over35",3);
   const pack=arr=>arr.map(({score,matchKey,...x})=>x);
   // Aynı gün yeniden tarandığında önceki kupon kayıtlarını silme; eski seçimleri koru ve yenileri ekle.

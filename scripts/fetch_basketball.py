@@ -44,7 +44,7 @@ def espn_rows(payload,requested,key,label):
   d,t=local_date(e.get("date"),requested)
   st=(e.get("status") or {}).get("type") or (comp.get("status") or {}).get("type") or {}
   ht=h.get("team") or {};at=a.get("team") or {}
-  out.append({"id":key+"_"+str(e.get("id") or ""),"date":d,"time":t,
+  out.append({"id":(str(e.get("id") or "") if key=="nba" else key+"_"+str(e.get("id") or "")),"date":d,"time":t,
    "home":ht.get("displayName") or ht.get("name") or "","away":at.get("displayName") or at.get("name") or "",
    "homeId":key+"_"+str(ht.get("id") or ""),"awayId":key+"_"+str(at.get("id") or ""),
    "homeScore":number(h.get("score")),"awayScore":number(a.get("score")),
@@ -53,9 +53,21 @@ def espn_rows(payload,requested,key,label):
  return [x for x in out if x["id"] and x["home"] and x["away"]]
 
 def cba_rows(payload,requested,today):
- data=payload.get("data",payload.get("result",[])) if isinstance(payload,dict) else payload
- if isinstance(data,dict):data=data.get("list",data.get("records",data.get("rows",[])))
- if not isinstance(data,list):raise RuntimeError("CBA yanıt biçimi doğrulanamadı")
+ def locate_rows(obj):
+  if isinstance(obj,list):
+   if any(isinstance(v,dict) and any(k in v for k in ("schedule_id","scheduleId","home_team_name","homeTeamName")) for v in obj):return obj
+   for v in obj:
+    found=locate_rows(v)
+    if found is not None:return found
+  elif isinstance(obj,dict):
+   for v in obj.values():
+    found=locate_rows(v)
+    if found is not None:return found
+  return None
+ data=locate_rows(payload)
+ if data is None:
+  preview=json.dumps(payload,ensure_ascii=False)[:500]
+  raise RuntimeError("CBA yanıt biçimi doğrulanamadı: "+preview)
  out=[]
  for g in data:
   if not isinstance(g,dict):continue
@@ -63,14 +75,22 @@ def cba_rows(payload,requested,today):
   away=str(g.get("visiting_team_name") or g.get("visitingTeamName") or g.get("away_team_name") or "").strip()
   if not home or not away:continue
   raw=str(g.get("schedule_time") or g.get("scheduleTime") or g.get("game_time") or "")
-  d=raw[:10] if len(raw)>=10 and raw[4:5]=="-" else requested
-  clock=raw[11:16] if len(raw)>=16 and raw[10:11] in (" ","T") else ""
+  d=requested;clock=""
+  if raw:
+   try:
+    stamp=datetime.fromisoformat(raw.replace("Z","+00:00"))
+    if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=ZoneInfo("Asia/Shanghai"))
+    stamp=stamp.astimezone(TR);d=stamp.date().isoformat();clock=stamp.strftime("%H:%M")
+   except Exception:
+    if len(raw)>=10 and raw[4:5]=="-":d=raw[:10]
+    if len(raw)>=16:clock=raw[11:16]
   hs=number(g.get("home_team_score",g.get("homeTeamScore")))
   aws=number(g.get("visiting_team_score",g.get("visitingTeamScore",g.get("away_team_score"))))
   status=str(g.get("status") or g.get("game_status") or g.get("schedule_status") or "").lower()
   final=any(x in status for x in ("final","finish","ended","completed","post","完赛","已结束","结束"))
   has_score=hs is not None and aws is not None and (hs>0 or aws>0)
-  completed=has_score and (d<today or final)
+  result_flag=str(g.get("home_team_win") or g.get("homeTeamWin") or g.get("home_team_lose") or g.get("homeTeamLose") or "")=="1"
+  completed=has_score and (d<today or final or result_flag)
   gid=str(g.get("schedule_id") or g.get("scheduleId") or g.get("id") or "")
   out.append({"id":"cba_"+gid,"date":d,"time":clock,"home":home,"away":away,
    "homeId":"cba_"+str(g.get("home_team_id") or g.get("homeTeamId") or home),
@@ -110,7 +130,10 @@ def merge_rows(old_rows,fresh_rows,refresh_dates,today):
   if not isinstance(x,dict) or x.get("date") in refresh_dates:continue
   try:d=datetime.strptime(x.get("date",""),"%Y-%m-%d").date()
   except Exception:continue
-  if today-timedelta(days=60)<=d<=today+timedelta(days=3):kept.append(x)
+  if today-timedelta(days=60)<=d<=today+timedelta(days=3):
+   row=dict(x)
+   if row.get("league")=="NBA" and str(row.get("id","")).startswith("nba_"):row["id"]=str(row["id"])[4:]
+   kept.append(row)
  by_id={x["id"]:x for x in kept if x.get("id")}
  for x in fresh_rows:
   if x.get("id"):by_id[x["id"]]=x

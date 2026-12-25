@@ -77,9 +77,9 @@ try {
     dataUpdated: HISTORY_DATA_UPDATED,
     historyCount: HISTORY.length,
     generatedAt: new Date().toISOString(),
-    analysisRevision: "${meta.analysisRevision}",
     html: document.getElementById("donemAnalizleri").innerHTML
   }));
+  report.analysisRevision = meta.analysisRevision;
   if (!report.html || report.html.length < 100) {
     throw new Error("Analiz tamamlandı ancak rapor içeriği boş.");
   }

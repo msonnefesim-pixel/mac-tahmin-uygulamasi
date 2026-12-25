@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V783";
+const APP_VERSION = "V784";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4594,6 +4594,12 @@ function predictionRecordOutcome(rec,market){
  }
  return null;
 }
+function predictionRefreshSuccessSummary(){
+ const list=$("predictionsList");if(!list)return;
+ let box=$("predictionsSuccessSummary");
+ if(!box){box=document.createElement("div");box.id="predictionsSuccessSummary";list.insertBefore(box,list.firstChild)}
+ box.innerHTML=predictionsSuccessSummary();
+}
 function predictionsSuccessSummary(){
  const rows=successRead().filter(r=>r.type==="prediction");
  let won=0,lost=0,pending=0;
@@ -4608,7 +4614,7 @@ async function tahminlerRender(background=false){
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
  const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
- if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length)return;
+ if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length){predictionRefreshSuccessSummary();return;}
  // V745: Önce cihazdaki son başarılı görünümü göster; ağ ve model yenilemesi bunun arkasından sürer.
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
@@ -4708,7 +4714,7 @@ async function tahminlerRender(background=false){
  status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
 
  predictionPreloadReadyKey=preloadKey;
- list.innerHTML=successSummaryHtml+(shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>");
+ list.innerHTML="<div id='predictionsSuccessSummary'>"+successSummaryHtml+"</div>"+(shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>");
  list.dataset.viewKey=viewKey;
  try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,html:list.innerHTML,updatedAt:Date.now()}))}catch(e){}
 }

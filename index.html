@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V778";
+const APP_VERSION = "V779";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3493,7 +3493,9 @@ async function successLoadIYMS(){
    const get=keys=>{for(const k of keys)if(m[k]!==undefined&&m[k]!==null&&m[k]!==""){const n=Number(m[k]);if(Number.isFinite(n))return n}return null};
    const htHome=get(["ht_home","home_ht","halftime_home"]),htAway=get(["ht_away","away_ht","halftime_away"]),ftHome=get(["ft_home","home_ft","home_score"]),ftAway=get(["ft_away","away_ft","away_score"]);
    const date=String(m.date||m.match_date||m.fixture_date||"").slice(0,10),home=successNorm(m.home||m.home_team||m.home_name||""),away=successNorm(m.away||m.away_team||m.away_name||"");
-   if(date&&home&&away&&![htHome,htAway,ftHome,ftAway].some(x=>x===null))map.set([date,home,away].join("|"),{code:outcome(htHome,htAway)+"/"+outcome(ftHome,ftAway),htHome,htAway,ftHome,ftAway});
+   const hasHalf=htHome!==null&&htAway!==null;
+   // V779: Tam zamanlı skor, devre skoru bulunmasa da sonuç sayacında kullanılmalı.
+   if(date&&home&&away&&ftHome!==null&&ftAway!==null)map.set([date,home,away].join("|"),{code:hasHalf?outcome(htHome,htAway)+"/"+outcome(ftHome,ftAway):null,htHome,htAway,ftHome,ftAway});
    if(i%400===399)await new Promise(resolve=>setTimeout(resolve,0));
   }
   successIYMSIndex=map;return map;

@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 const reportPath = "period-analysis.json";
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -24,16 +25,20 @@ try {
     { timeout: 12 * 60 * 1000 }
   );
 
+  const sourceHtml = await readFile("index.html", "utf8");
+  const analysisRevision = createHash("sha256").update(sourceHtml).digest("hex");
   const meta = await page.evaluate(() => ({
     appVersion: APP_VERSION,
     dataUpdated: HISTORY_DATA_UPDATED,
     historyCount: HISTORY.length
   }));
+  meta.analysisRevision = analysisRevision;
 
   try {
     const old = JSON.parse(await readFile(reportPath, "utf8"));
     const reusable = old.dataUpdated === meta.dataUpdated &&
       old.historyCount === meta.historyCount &&
+      old.analysisRevision === meta.analysisRevision &&
       old.html && old.html.length > 100;
     if (reusable) {
       if (old.appVersion !== meta.appVersion) {
@@ -72,6 +77,7 @@ try {
     dataUpdated: HISTORY_DATA_UPDATED,
     historyCount: HISTORY.length,
     generatedAt: new Date().toISOString(),
+    analysisRevision: "${meta.analysisRevision}",
     html: document.getElementById("donemAnalizleri").innerHTML
   }));
   if (!report.html || report.html.length < 100) {

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Server-side basketball schedules and results for YaPaYCiN."""
-import concurrent.futures, json, os, sys, urllib.parse, urllib.request
+import concurrent.futures, json, os, re, sys, time, urllib.parse, urllib.request
+from html.parser import HTMLParser
+from html import unescape
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 ESPN_BASE="https://site.api.espn.com/apis/site/v2/sports/basketball"
 EURO="https://api-live.euroleague.net/v2/competitions"
 TR=ZoneInfo("Europe/Istanbul")
+CN=ZoneInfo("Asia/Shanghai")
+XINGYUN="https://xingyunzhibo.com/en/leagues/cba"
 HEADERS={"Accept":"application/json","User-Agent":"Mozilla/5.0 (compatible; YaPaYCiN/1.0)"}
 ESPN_LEAGUES={
  "nba":("nba","NBA"),"wnba":("wnba","WNBA"),"nbl":("nbl","Avustralya NBL"),
@@ -50,6 +54,68 @@ def espn_rows(payload,requested,key,label):
    "completed":st.get("completed") is True or st.get("state")=="post","state":st.get("state") or "",
    "league":label,"source":"ESPN"})
  return [x for x in out if x["id"] and x["home"] and x["away"]]
+
+
+class MatchLinkParser(HTMLParser):
+ def __init__(self):
+  super().__init__();self.rows=[];self.current=None
+ def handle_starttag(self,tag,attrs):
+  if tag=="a":
+   attrs=dict(attrs);href=attrs.get("href","")
+   if "/en/matches/" in href:self.current={"href":href,"text":attrs.get("aria-label") or attrs.get("title") or ""}
+ def handle_data(self,data):
+  if self.current is not None:self.current["text"]+=" "+data
+ def handle_endtag(self,tag):
+  if tag=="a" and self.current is not None:
+   self.current["text"]=" ".join(self.current["text"].split());self.rows.append(self.current);self.current=None
+
+def xingyun_rows(rows):
+ out=[];date_re=re.compile(r"([A-Z][a-z]{2} \d{1,2}, \d{4}),?\s+(\d{1,2}:\d{2})")
+ for item in rows:
+  text=unescape(item.get("text",""));m=date_re.search(text)
+  if not m:continue
+  try:dt=datetime.strptime(m.group(1)+" "+m.group(2),"%b %d, %Y %H:%M").replace(tzinfo=CN).astimezone(TR)
+  except Exception:continue
+  rest=text[m.end():].strip()
+  rest=re.sub(r"^(Chinese Basketball Association|CBA)\s*","",rest,flags=re.I)
+  rest=re.sub(r"\s+(Match details|Take a look)$","",rest,flags=re.I).strip()
+  status="pre"
+  for word,state in (("In progress","in"),("Live now","in"),("Final","post"),("Finished","post"),("Upcoming","pre"),("Status updating","in"),("Postponed","postponed"),("Cancelled","cancelled")):
+   if re.search(r"\b"+re.escape(word)+r"\b",rest,re.I):
+    status=state;rest=re.sub(r"\s*"+re.escape(word)+r"\s*$","",rest,flags=re.I).strip();break
+  home=away="";hs=aws=None
+  score=re.match(r"^(.*?)\s+(\d{1,3})\s*:\s*(\d{1,3})\s+(.*)$",rest)
+  if score:home=score.group(1).strip();hs=float(score.group(2));aws=float(score.group(3));away=score.group(4).strip()
+  else:
+   pair=re.split(r"\s+[—–-]\s+",rest,maxsplit=1)
+   if len(pair)==2:home,away=pair[0].strip(),pair[1].strip()
+  home=re.sub(r"\s+(Final|In progress|Live now|Upcoming|Status updating|Postponed|Cancelled)$","",home,flags=re.I).strip()
+  away=re.sub(r"\s+(Final|In progress|Live now|Upcoming|Status updating|Postponed|Cancelled)$","",away,flags=re.I).strip()
+  if not home or not away:continue
+  completed=status=="post" and hs is not None and aws is not None
+  slug=item.get("href","").rstrip("/").split("/")[-1]
+  out.append({"id":"cba_"+slug,"date":dt.date().isoformat(),"time":dt.strftime("%H:%M"),"home":home,"away":away,
+   "homeId":"cba_"+home.lower(),"awayId":"cba_"+away.lower(),"homeScore":hs,"awayScore":aws,
+   "completed":completed,"state":status,"league":"Çin CBA","source":"Xingyun Live"})
+ return out
+
+def fetch_cba_xingyun():
+ all_rows={};errors=[]
+ for page in range(1,11):
+  url=XINGYUN+("?page="+str(page) if page>1 else "")
+  try:
+   req=urllib.request.Request(url,headers={**HEADERS,"Accept":"text/html,application/xhtml+xml"})
+   with urllib.request.urlopen(req,timeout=25) as res:
+    if res.status!=200:raise RuntimeError("HTTP "+str(res.status))
+    body=res.read().decode("utf-8","replace")
+   parser=MatchLinkParser();parser.feed(body);rows=xingyun_rows(parser.rows)
+   for row in rows:all_rows[row["id"]]=row
+   print(f"Xingyun CBA page {page}: {len(rows)} kayıt")
+   if not rows:break
+   time.sleep(0.4)
+  except Exception as e:
+   errors.append({"source":"cba","page":page,"error":str(e)});print("XINGYUN_CBA_ERROR",page,str(e));break
+ return list(all_rows.values()),errors
 
 def euro_rows(payload,league,season):
  out=[]
@@ -124,6 +190,10 @@ def main():
   if source_days_ok[key]>0 and source_days_failed[key]==0:initialized[key]=True
   old_rows=old.get(key,[]) if isinstance(old.get(key),list) else []
   all_data[key]=merge_rows(old_rows,fresh[key],refresh_dates[key],today)
+ cba_rows,cba_errors=fetch_cba_xingyun()
+ errors.extend(cba_errors)
+ if cba_rows:initialized["cba"]=True
+ all_data["cba"]=merge_rows(old.get("cba",[]) if isinstance(old.get("cba"),list) else [],cba_rows,set(x["date"] for x in cba_rows),today)
  start=today.year if today.month>=7 else today.year-1;euro={}
  for league,code in (("euroleague","E"),("eurocup","U")):
   season=f"{code}{start}";url=f"{EURO}/{code}/seasons/{season}/games?limit=500&offset=0"

@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V784";
+const APP_VERSION = "V785";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4594,14 +4594,14 @@ function predictionRecordOutcome(rec,market){
  }
  return null;
 }
-function predictionRefreshSuccessSummary(){
+function predictionRefreshSuccessSummary(dateFilter){
  const list=$("predictionsList");if(!list)return;
  let box=$("predictionsSuccessSummary");
  if(!box){box=document.createElement("div");box.id="predictionsSuccessSummary";list.insertBefore(box,list.firstChild)}
- box.innerHTML=predictionsSuccessSummary();
+ box.innerHTML=predictionsSuccessSummary(dateFilter);
 }
-function predictionsSuccessSummary(){
- const rows=successRead().filter(r=>r.type==="prediction");
+function predictionsSuccessSummary(dateFilter){
+ const rows=successRead().filter(r=>r.type==="prediction"&&(!dateFilter||String(r.date||"").slice(0,10)===String(dateFilter).slice(0,10)));
  let won=0,lost=0,pending=0;
  for(const rec of rows){const market=(rec.markets||[])[0];if(!market){pending++;continue}const result=predictionRecordOutcome(rec,market);if(result===null)pending++;else if(result)won++;else lost++}
  const done=won+lost,pct=done?Math.round(won/done*100):0;
@@ -4614,7 +4614,7 @@ async function tahminlerRender(background=false){
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
  const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
- if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length){predictionRefreshSuccessSummary();return;}
+ if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length){predictionRefreshSuccessSummary(selectedDate);return;}
  // V745: Önce cihazdaki son başarılı görünümü göster; ağ ve model yenilemesi bunun arkasından sürer.
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
@@ -4710,7 +4710,7 @@ async function tahminlerRender(background=false){
  for(const item of shown)predictionRecordStore(item.m,item.best);
  const predictionArchive=successRead().filter(r=>r.type==="prediction");
  if(predictionArchive.length&&!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions"&&token===predictionListRenderToken)tahminlerRender(true)}).catch(()=>{});
- const successSummaryHtml=predictionsSuccessSummary();
+ const successSummaryHtml=predictionsSuccessSummary(selectedDate);
  status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
 
  predictionPreloadReadyKey=preloadKey;

@@ -140,25 +140,25 @@ def main():
  with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
   futures={pool.submit(fetch_espn,j):j for j in jobs}
   for f in concurrent.futures.as_completed(futures):
-   key,slug,label,day=futures[f];refresh_dates[key].add(day)
+   key,slug,label,day=futures[f]
    try:
-    k,d,rows=f.result();fresh[k].extend(rows);source_days_ok[k]+=1
+    k,d,rows=f.result();refresh_dates[k].add(d);fresh[k].extend(rows);source_days_ok[k]+=1
    except Exception as e:
     source_days_failed[key]+=1;errors.append({"source":key,"date":day,"error":str(e)})
  for key in ESPN_LEAGUES:
-  if source_days_ok[key]>0:initialized[key]=True
+  if source_days_ok[key]>0 and source_days_failed[key]==0:initialized[key]=True
   old_rows=old.get(key,[]) if isinstance(old.get(key),list) else []
   all_data[key]=merge_rows(old_rows,fresh[key],refresh_dates[key],today)
  cba_refresh=days if not initialized.get("cba") else days[-3:]
- cba_fresh=[];cba_ok=0;cba_failed=0
+ cba_fresh=[];cba_ok=0;cba_failed=0;cba_success_dates=set()
  for day in cba_refresh:
   try:
    payload=get_json(CBA_BASE+"?"+urllib.parse.urlencode({"auto":0,"day":day}),20)
-   cba_fresh.extend(cba_rows(payload,day,today_s));cba_ok+=1
+   cba_fresh.extend(cba_rows(payload,day,today_s));cba_success_dates.add(day);cba_ok+=1
   except Exception as e:
    cba_failed+=1;errors.append({"source":"cba","date":day,"error":str(e)})
- if cba_ok>0:initialized["cba"]=True
- all_data["cba"]=merge_rows(old.get("cba",[]) if isinstance(old.get("cba"),list) else [],cba_fresh,set(cba_refresh),today)
+ if cba_ok>0 and cba_failed==0:initialized["cba"]=True
+ all_data["cba"]=merge_rows(old.get("cba",[]) if isinstance(old.get("cba"),list) else [],cba_fresh,cba_success_dates,today)
  start=today.year if today.month>=7 else today.year-1;euro={}
  for league,code in (("euroleague","E"),("eurocup","U")):
   season=f"{code}{start}";url=f"{EURO}/{code}/seasons/{season}/games?limit=500&offset=0"

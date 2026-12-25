@@ -60,16 +60,33 @@ try {
 
   console.log("Merkezi geçmiş model testi başlıyor:", meta);
   await page.evaluate(() => testleriHesaplaLegacy(true));
-  await Promise.race([
-    page.waitForFunction(() =>
-      analysisRunning === false &&
-      document.getElementById("analizDurum")?.textContent.includes("Analiz tamamlandı.") &&
-      document.getElementById("donemAnalizleri")?.innerHTML.length > 100,
-      null,
-      { timeout: 60 * 60 * 1000 }
-    ),
-    pageError
-  ]);
+  // GitHub Actions günlüklerinde hesaplamanın gerçekten ilerleyip ilerlemediğini görünür kıl.
+  const heartbeat = setInterval(async () => {
+    try {
+      const status = await page.evaluate(() => ({
+        running: analysisRunning,
+        text: document.getElementById("analizDurum")?.textContent || "",
+        reportBytes: document.getElementById("donemAnalizleri")?.innerHTML.length || 0
+      }));
+      console.log("Geçmiş test ilerleme nabzı:", status);
+    } catch (error) {
+      console.warn("İlerleme nabzı okunamadı:", error.message);
+    }
+  }, 15000);
+  try {
+    await Promise.race([
+      page.waitForFunction(() =>
+        analysisRunning === false &&
+        document.getElementById("analizDurum")?.textContent.includes("Analiz tamamlandı.") &&
+        document.getElementById("donemAnalizleri")?.innerHTML.length > 100,
+        null,
+        { timeout: 60 * 60 * 1000 }
+      ),
+      pageError
+    ]);
+  } finally {
+    clearInterval(heartbeat);
+  }
 
   const report = await page.evaluate(() => ({
     schemaVersion: 1,

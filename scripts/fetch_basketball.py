@@ -101,7 +101,7 @@ def xingyun_rows(rows):
 
 def fetch_cba_xingyun():
  all_rows={};errors=[]
- for page in range(1,11):
+ for page in range(1,10):
   url=XINGYUN+("?page="+str(page) if page>1 else "")
   try:
    req=urllib.request.Request(url,headers={**HEADERS,"Accept":"text/html,application/xhtml+xml"})

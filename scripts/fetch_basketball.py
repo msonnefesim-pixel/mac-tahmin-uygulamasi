@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 
 ESPN_BASE="https://site.api.espn.com/apis/site/v2/sports/basketball"
 EURO="https://api-live.euroleague.net/v2/competitions"
-CBA_BASE="https://data-server.cbaleague.com/api/schedules/day"
 TR=ZoneInfo("Europe/Istanbul")
 HEADERS={"Accept":"application/json","User-Agent":"Mozilla/5.0 (compatible; YaPaYCiN/1.0)"}
 ESPN_LEAGUES={
@@ -51,57 +50,6 @@ def espn_rows(payload,requested,key,label):
    "completed":st.get("completed") is True or st.get("state")=="post","state":st.get("state") or "",
    "league":label,"source":"ESPN"})
  return [x for x in out if x["id"] and x["home"] and x["away"]]
-
-def cba_rows(payload,requested,today):
- def locate_rows(obj):
-  if isinstance(obj,list):
-   if not obj:return []
-   if any(isinstance(v,dict) and any(k in v for k in ("schedule_id","scheduleId","home_team_name","homeTeamName")) for v in obj):return obj
-   for v in obj:
-    found=locate_rows(v)
-    if found is not None:return found
-  elif isinstance(obj,dict):
-   for key in ("data","list","records","rows","scheduleList","schedules","result"):
-    v=obj.get(key)
-    if isinstance(v,list):return v
-   for v in obj.values():
-    found=locate_rows(v)
-    if found is not None:return found
-  return None
- data=locate_rows(payload)
- if data is None:
-  preview=json.dumps(payload,ensure_ascii=False)[:500]
-  raise RuntimeError("CBA yanıt biçimi doğrulanamadı: "+preview)
- out=[]
- for g in data:
-  if not isinstance(g,dict):continue
-  home=str(g.get("home_team_name") or g.get("homeTeamName") or g.get("home_name") or "").strip()
-  away=str(g.get("visiting_team_name") or g.get("visitingTeamName") or g.get("away_team_name") or "").strip()
-  if not home or not away:continue
-  raw=str(g.get("schedule_time") or g.get("scheduleTime") or g.get("game_time") or "")
-  d=requested;clock=""
-  if raw:
-   try:
-    stamp=datetime.fromisoformat(raw.replace("Z","+00:00"))
-    if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=ZoneInfo("Asia/Shanghai"))
-    stamp=stamp.astimezone(TR);d=stamp.date().isoformat();clock=stamp.strftime("%H:%M")
-   except Exception:
-    if len(raw)>=10 and raw[4:5]=="-":d=raw[:10]
-    if len(raw)>=16:clock=raw[11:16]
-  hs=number(g.get("home_team_score",g.get("homeTeamScore")))
-  aws=number(g.get("visiting_team_score",g.get("visitingTeamScore",g.get("away_team_score"))))
-  status=str(g.get("status") or g.get("game_status") or g.get("schedule_status") or "").lower()
-  final=any(x in status for x in ("final","finish","ended","completed","post","完赛","已结束","结束"))
-  has_score=hs is not None and aws is not None and (hs>0 or aws>0)
-  result_flag=str(g.get("home_team_win") or g.get("homeTeamWin") or g.get("home_team_lose") or g.get("homeTeamLose") or "")=="1"
-  completed=has_score and (d<today or final or result_flag)
-  gid=str(g.get("schedule_id") or g.get("scheduleId") or g.get("id") or "")
-  out.append({"id":"cba_"+gid,"date":d,"time":clock,"home":home,"away":away,
-   "homeId":"cba_"+str(g.get("home_team_id") or g.get("homeTeamId") or home),
-   "awayId":"cba_"+str(g.get("visiting_team_id") or g.get("visitingTeamId") or away),
-   "homeScore":hs,"awayScore":aws,"completed":completed,"state":"post" if completed else ("in" if has_score else "pre"),
-   "league":"Çin CBA","source":"cba"})
- return [x for x in out if x["id"]!="cba_" and x["date"] and x["home"] and x["away"]]
 
 def euro_rows(payload,league,season):
  out=[]
@@ -176,16 +124,6 @@ def main():
   if source_days_ok[key]>0 and source_days_failed[key]==0:initialized[key]=True
   old_rows=old.get(key,[]) if isinstance(old.get(key),list) else []
   all_data[key]=merge_rows(old_rows,fresh[key],refresh_dates[key],today)
- cba_refresh=days if not initialized.get("cba") else days[-3:]
- cba_fresh=[];cba_ok=0;cba_failed=0;cba_success_dates=set()
- for day in cba_refresh:
-  try:
-   payload=get_json(CBA_BASE+"?"+urllib.parse.urlencode({"auto":0,"day":day}),20)
-   cba_fresh.extend(cba_rows(payload,day,today_s));cba_success_dates.add(day);cba_ok+=1
-  except Exception as e:
-   cba_failed+=1;errors.append({"source":"cba","date":day,"error":str(e)})
- if cba_ok>0 and cba_failed==0:initialized["cba"]=True
- all_data["cba"]=merge_rows(old.get("cba",[]) if isinstance(old.get("cba"),list) else [],cba_fresh,cba_success_dates,today)
  start=today.year if today.month>=7 else today.year-1;euro={}
  for league,code in (("euroleague","E"),("eurocup","U")):
   season=f"{code}{start}";url=f"{EURO}/{code}/seasons/{season}/games?limit=500&offset=0"
@@ -203,7 +141,6 @@ def main():
  with open("basketball.json.tmp","w",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False,separators=(",",":"))
  os.replace("basketball.json.tmp","basketball.json")
  for key,(slug,label) in ESPN_LEAGUES.items():print(f"{label}: {len(result[key])} maç; gün başarılı {source_days_ok[key]}, başarısız {source_days_failed[key]}")
- print(f"Çin CBA: {len(result['cba'])} maç; gün başarılı {cba_ok}, başarısız {cba_failed}")
  print(f"EuroLeague: {len(result['euroleague'])} maç; EuroCup: {len(result['eurocup'])} maç")
  for e in errors[:40]:print("SOURCE_ERROR",json.dumps(e,ensure_ascii=False))
  print("basketball.json bytes:",os.path.getsize("basketball.json"))

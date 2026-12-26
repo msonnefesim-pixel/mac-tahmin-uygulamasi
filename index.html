@@ -4629,17 +4629,17 @@ function predictionsSuccessSummary(dateFilter){
  const done=won+lost,pct=done?Math.round(won/done*100):0;
  return "<div class='success-grid' style='margin:9px 0 12px'><div class='success-stat'><b>"+won+"</b><span>✅ Tutan</span></div><div class='success-stat'><b>"+lost+"</b><span>❌ Yatan</span></div><div class='success-stat'><b>"+pending+"</b><span>⏳ Bekleyen</span></div></div><div class='small' style='margin:-5px 0 10px;text-align:right'>Başarı oranı: <b style='color:#f5c400'>%"+pct+"</b> · "+done+" sonuçlanan / "+rows.length+" kayıt</div>";
 }
-async function predictionLoadStaticCache(){
- if(predictionStaticCache)return predictionStaticCache;
+async function predictionLoadStaticCache(requireFresh=true){
  if(!predictionStaticCachePromise){
   predictionStaticCachePromise=fetch("./prediction-cache.json?v="+APP_VERSION,{cache:"no-store"})
    .then(response=>response.ok?response.json():null)
-   .then(data=>{
-    if(!data||data.appVersion!==APP_VERSION||data.historyUpdated!==HISTORY_DATA_UPDATED||data.iddaaUpdatedAt!==iddaaSourceUpdatedAt)return null;
-    predictionStaticCache=data;return data;
-   }).catch(()=>null);
+   .catch(()=>null);
  }
- return predictionStaticCachePromise;
+ const data=predictionStaticCache||await predictionStaticCachePromise;
+ if(data)predictionStaticCache=data;
+ if(!data||data.appVersion!==APP_VERSION)return null;
+ if(requireFresh&&(data.historyUpdated!==HISTORY_DATA_UPDATED||data.iddaaUpdatedAt!==iddaaSourceUpdatedAt))return null;
+ return data;
 }
 function schedulePredictionPreload(){
  if(!footballIndexesReady)return;
@@ -4652,6 +4652,16 @@ async function tahminlerRender(background=false){
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
+ // V800: Önceden hazırlanmış tahmini veri indeksleri/oranlar yüklenmeden göster; veri sürümleri hazır olunca aşağıda doğrula.
+ predictionLoadStaticCache(false).then(data=>{
+  if(token!==predictionListRenderToken||activeTabName!=="predictions")return;
+  const cached=data?.views?.[viewKey];
+  if(cached&&typeof cached.html==="string"&&cached.html.length>0&&
+     (list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
+   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";
+   status.textContent=selectedDate+" · Önceden hazırlanmış tahminler gösteriliyor; güncel veriler doğrulanıyor.";
+  }
+ }).catch(()=>{});
  const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
  if(predictionPreloadReadyKey===preloadKey&&list.children.length)return;
  // V745: Önce cihazdaki son başarılı görünümü göster; ağ ve model yenilemesi bunun arkasından sürer.

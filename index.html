@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V815";
+const APP_VERSION = "V816";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2722,7 +2722,8 @@ async function matchAbsenceAnnotate(root){
   if(!card.isConnected)continue;
   const box=document.createElement("div");box.style.cssText="margin-top:8px;padding:8px;border:1px solid #65512b;border-left:4px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.5";
   const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: "+(data.source||"Kaynak")+" listesinde doğrulanmış cezalı yok; sakatlık kaydı ayrıca doğrulanamadı.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
-  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: Premier League resmî ceza listesi + ESPN sakatlık akışı · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
+  const leagueSlug=matchAbsenceLeagueSlug(card.dataset.absenceLeague),sourceLabel=leagueSlug==="eng.1"?"ESPN sakatlık akışı + Premier League resmî ceza listesi":"ESPN sakatlık akışı";
+  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: "+sourceLabel+" · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
   card.appendChild(box);
  }
 }

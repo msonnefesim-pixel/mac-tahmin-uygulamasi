@@ -21,7 +21,7 @@ try {
 
   const report = await page.evaluate(async () => {
     const all = HISTORY.filter(m =>
-      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(m.date || "")) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(String(m.date || "")) &&
       Number.isFinite(Number(m.ft_home)) &&
       Number.isFinite(Number(m.ft_away)) &&
       Number(m.ft_home) >= 0 && Number(m.ft_away) >= 0
@@ -107,6 +107,9 @@ try {
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
     };
   });
+  if (!report.testedMatches || !report.groups.length) {
+    throw new Error("Kronolojik kör test geçerli maç bulamadı; boş test başarılı sayılmayacak.");
+  }
   await writeFile("prediction-backtest-report.json",JSON.stringify(report,null,2),"utf8");
   console.log("Premium tahmin kör testi tamamlandı:",JSON.stringify({
     appVersion:report.appVersion,

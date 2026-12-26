@@ -4993,6 +4993,7 @@ async function tahminlerRender(background=false){
   if(!rows.length)return;
   rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
   list.innerHTML="<div class='small' style='padding:5px 2px 10px;color:#aaa'>"+rows.length+" tahmin hazır · diğer maçlar hesaplanıyor…</div>"+predictionRowsHtml(rows.slice(0,150));
+  predictionRemoveStartedRows(list);
   predictionRefreshSuccessSummary();
   matchWeatherAnnotate(list).catch(()=>{});
   applyPredictionConfidenceFilter();

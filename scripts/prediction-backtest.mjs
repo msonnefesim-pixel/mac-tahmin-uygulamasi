@@ -1,0 +1,122 @@
+import { chromium } from "playwright";
+import { writeFile } from "node:fs/promises";
+
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const context = await browser.newContext({ timezoneId: "Europe/Istanbul" });
+try {
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  page.on("pageerror", error => { throw error; });
+  await page.goto("http://127.0.0.1:4173/index.html", {
+    waitUntil: "domcontentloaded",
+    timeout: 120_000
+  });
+  await page.waitForFunction(() =>
+    Array.isArray(HISTORY) && HISTORY.length > 0 &&
+    footballIndexesReady === true &&
+    typeof predictFootball === "function",
+    null,
+    { timeout: 15 * 60 * 1000 }
+  );
+
+  const report = await page.evaluate(async () => {
+    const all = HISTORY.filter(m =>
+      /^\\d{4}-\\d{2}-\\d{2}$/.test(String(m.date || "")) &&
+      Number.isFinite(Number(m.ft_home)) &&
+      Number.isFinite(Number(m.ft_away)) &&
+      Number(m.ft_home) >= 0 && Number(m.ft_away) >= 0
+    ).sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    const start = Math.floor(all.length * .75);
+    const test = all.slice(start);
+    const markets = {
+      result1: { label:"Maç sonucu 1", kind:"binary" },
+      resultX: { label:"Maç sonucu X", kind:"binary" },
+      result2: { label:"Maç sonucu 2", kind:"binary" },
+      under15: { label:"1,5 Alt", kind:"binary" },
+      btts: { label:"KG Var", kind:"binary" },
+      over25: { label:"2,5 Üst", kind:"binary" },
+      over35: { label:"3,5 Üst", kind:"binary" },
+      over45: { label:"4,5 Üst", kind:"binary" },
+      six: { label:"6+ Gol", kind:"binary" },
+      homeGoal: { label:"Ev sahibi 0,5 gol üstü", kind:"binary" },
+      awayGoal: { label:"Deplasman 0,5 gol üstü", kind:"binary" },
+      firstOver15: { label:"İY 1,5 Üst", kind:"binary" },
+      firstBtts: { label:"İY KG Var", kind:"binary" },
+      secondBtts: { label:"2. Yarı KG Var", kind:"binary" }
+    };
+    const makeBucket = () => ({
+      n:0, correct:0, brier:0, logLoss:0, probability:0, actual:0,
+      thresholds:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0}))
+    });
+    const groups = new Map();
+    const ensure = key => {
+      if(!groups.has(key))groups.set(key,{quality:key,markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()])),matches:0});
+      return groups.get(key);
+    };
+    const update = (bucket,p,y) => {
+      if(!Number.isFinite(p)||p<0||p>1||![0,1].includes(y))return;
+      bucket.n++;bucket.correct+=((p>=.5)===Boolean(y))?1:0;
+      bucket.brier+=(p-y)**2;
+      bucket.logLoss-=Math.log(Math.max(1e-9,Math.min(1-1e-9,y?p:1-p)));
+      bucket.probability+=p;bucket.actual+=y;
+      for(const threshold of bucket.thresholds)if(p>=threshold.min){threshold.n++;threshold.correct+=y?1:0;}
+    };
+    const outcome=(h,a)=>h>a?"1":h<a?"2":"X";
+    for(let i=0;i<test.length;i++){
+      const m=test[i];
+      let t;
+      try{t=predictFootball(m)}catch{continue}
+      if(!t)continue;
+      const quality=t.fallbackModel?"Yedek":(t.quality||"Bilinmiyor");
+      const group=ensure(quality);group.matches++;
+      const h=Number(m.ft_home),a=Number(m.ft_away),goals=h+a;
+      const htValid=m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&h>=Number(m.ht_home)&&a>=Number(m.ht_away);
+      const pOver45=predictionOverProbability(Number(t.expectedHome),Number(t.expectedAway),5);
+      const pUnder15=1-predictionOverProbability(Number(t.expectedHome),Number(t.expectedAway),2);
+      const items=[
+        ["result1",t.one,h>a?1:0],["resultX",t.draw,h===a?1:0],["result2",t.two,h<a?1:0],
+        ["under15",pUnder15,goals<=1?1:0],["btts",t.btts,h>0&&a>0?1:0],
+        ["over25",t.over25,goals>=3?1:0],["over35",t.over35,goals>=4?1:0],
+        ["over45",pOver45,goals>=5?1:0],["six",t.six,goals>=6?1:0],
+        ["homeGoal",1-Math.exp(-Number(t.expectedHome)),h>=1?1:0],
+        ["awayGoal",1-Math.exp(-Number(t.expectedAway)),a>=1?1:0]
+      ];
+      if(htValid){
+        const hh=Number(m.ht_home),ha=Number(m.ht_away),sh=h-hh,sa=a-ha;
+        items.push(["firstOver15",t.firstOver15,hh+ha>=2?1:0]);
+        items.push(["firstBtts",t.first,hh>0&&ha>0?1:0]);
+        items.push(["secondBtts",t.second,sh>0&&sa>0?1:0]);
+      }
+      for(const [key,p,y] of items)update(group.markets[key],Number(p),y);
+      if(i%50===49)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    const finishBucket=b=>({
+      n:b.n,
+      hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,
+      brier:b.n?Number((b.brier/b.n).toFixed(4)):null,
+      logLoss:b.n?Number((b.logLoss/b.n).toFixed(4)):null,
+      meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,
+      actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,
+      calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,
+      thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null}))
+    });
+    return {
+      schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
+      totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
+      testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
+      groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
+    };
+  });
+  await writeFile("prediction-backtest-report.json",JSON.stringify(report,null,2),"utf8");
+  console.log("Premium tahmin kör testi tamamlandı:",JSON.stringify({
+    appVersion:report.appVersion,
+    testedMatches:report.testedMatches,
+    testStartDate:report.testStartDate,
+    testEndDate:report.testEndDate,
+    groups:report.groups.map(g=>({quality:g.quality,matches:g.matches}))
+  },null,2));
+  console.log(JSON.stringify(report,null,2));
+} finally {
+  await context.close();
+  await browser.close();
+}

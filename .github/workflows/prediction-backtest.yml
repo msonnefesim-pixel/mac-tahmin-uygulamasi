@@ -1,0 +1,46 @@
+name: Premium Tahmin Kör Testi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/prediction-backtest.mjs"
+      - ".github/workflows/prediction-backtest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+      - name: Node ortamını hazırla
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright ve Chromium kur
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Yerel uygulama sunucusunu başlat
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/yapaycin-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/yapaycin-http.log
+          exit 1
+      - name: Market ve kalite grupları için kronolojik kör test
+        run: node scripts/prediction-backtest.mjs
+      - name: Test raporunu sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: premium-prediction-walk-forward-report
+          path: prediction-backtest-report.json
+          if-no-files-found: error
+          retention-days: 30

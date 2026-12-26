@@ -32,15 +32,15 @@ try {
   const cache = await page.evaluate(async () => {
     const start = today();
     const end = dateAdd(start, 7);
-    const dates = [...new Set(FIXTURES
-      .filter(m => {
-        const d = String(m.date || "").slice(0, 10);
-        return d >= start && d <= end &&
-          /^\d{1,2}:\d{2}$/.test(String(m.time || "")) &&
-          !macBasladiMi(m);
-      })
-      .map(m => String(m.date).slice(0, 10))
-    )].sort();
+    const upcoming = FIXTURES.filter(m => {
+      const d = String(m.date || "").slice(0, 10);
+      const time = String(m.time || "").trim();
+      if (d < start || d > end || !/^\\d{1,2}:\\d{2}$/.test(time)) return false;
+      const kickoff = Date.parse(d + "T" + time + ":00+03:00");
+      return Number.isFinite(kickoff) && kickoff > Date.now();
+    });
+    const dates = [...new Set(upcoming.map(m => String(m.date).slice(0, 10)))].sort();
+    console.log("Önbellek fikstür taraması:", { start, end, fixtures: FIXTURES.length, upcoming: upcoming.length, dates });
 
     const views = {};
     const dateInput = document.getElementById("predictionsDate");

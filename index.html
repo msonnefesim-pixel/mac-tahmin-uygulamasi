@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V797";
+const APP_VERSION = "V798";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4664,9 +4664,12 @@ async function tahminlerRender(background=false){
  if(!iddaaYuklendi){status.textContent="Maçlar hazır · Resmî oranlar arka planda yenileniyor.";preview();if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});return}
  // V746: Oran akışı hazır olsa bile önce maç önizlemesini çiz; pahalı model/oran eşleştirmesi ekranı bloke etmesin.
  preview();
+ await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+ if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
  for(let i=0;i<fixtures.length;i++){
   if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
+  if(i%2===0){await footballYield();if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;}
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
   if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality==="Sınırlı"){qualityRejected++;continue}modelEligible++;
   const event=iddaaFindEventForFixture(m);
@@ -4726,10 +4729,8 @@ async function tahminlerRender(background=false){
    if(best.source==="Resmî piyasa")marketOnly++;
    rows.push({m,best});
   }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
-  if(i%7===7||i===fixtures.length-1){
-   status.textContent="Tahminler hazırlanıyor: "+(i+1)+" / "+fixtures.length+" maç";
-   // Her küçük grupta ana iş parçacığını serbest bırak; listeyi sürekli yeniden çizme.
-   await footballYield();
+  if(i%7===6||i===fixtures.length-1){
+   status.textContent="Tahminler güncelleniyor: "+(i+1)+" / "+fixtures.length+" maç";
    if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
   }
  }

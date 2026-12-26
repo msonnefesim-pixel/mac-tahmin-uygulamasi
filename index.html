@@ -2632,41 +2632,53 @@ const DAILY_ESPN_CACHE=new Map();
 const MATCH_ABSENCE_CACHE=new Map();
 const MATCH_ABSENCE_TEAM_ALIASES={"manutd":"manchesterunited","manunited":"manchesterunited","psg":"parissaintgermain","parissg":"parissaintgermain","bayernmunchen":"bayernmunich","inter":"intermilan","internazionale":"intermilan","atletico":"atleticomadrid","sportinglisbon":"sportingcp","slbenfica":"benfica","fcporto":"porto","fenerbahceistanbul":"fenerbahce","galatasarayistanbul":"galatasaray","besiktasistanbul":"besiktas"};
 function matchAbsenceTeamKey(value){let k=teamNameKey(value).replace(/^(fc|cf|afc|sc|ac|fk|sk|club)/,"").replace(/(fc|cf|afc|sc|ac|fk|sk|club)$/,"");return MATCH_ABSENCE_TEAM_ALIASES[k]||k;}
-function matchAbsenceLeagueSlug(leagueId){const key=String(leagueId||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");return DAILY_ESPN_LEAGUES[key]||"";}
-function matchAbsenceArray(value){if(Array.isArray(value))return value;if(Array.isArray(value?.items))return value.items;if(Array.isArray(value?.athletes))return value.athletes;return [];}
+function matchAbsenceLeagueSlug(leagueId){const raw=String(leagueId||"").trim(),key=raw.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");return DAILY_ESPN_LEAGUES[key]||(/^([a-z]{2,4})\.(\d+)$/i.test(raw)?raw.toLowerCase():"");}
+function matchAbsenceArray(value){
+ if(Array.isArray(value))return value;
+ if(typeof value==="string"){try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:matchAbsenceArray(parsed)}catch(e){return []}}
+ if(Array.isArray(value?.items))return value.items;
+ if(Array.isArray(value?.athletes))return value.athletes;
+ if(Array.isArray(value?.injuries))return value.injuries;
+ return [];
+}
 function matchAbsenceStatus(entry){
- const parts=[entry?.status?.type?.description,entry?.status?.name,entry?.status?.description,entry?.type?.description,entry?.type?.name,entry?.details?.type?.description,entry?.details?.type?.name,entry?.details?.detail,entry?.shortComment,entry?.longComment,entry?.comment].filter(Boolean).join(" ");
+ const parts=[entry?.status?.type?.description,entry?.status?.name,entry?.status?.description,entry?.type?.description,entry?.type?.name,entry?.details?.type?.description,entry?.details?.type?.name,entry?.details?.detail,entry?.shortComment,entry?.longComment,entry?.comment,entry?.reason,entry?.description].filter(Boolean).join(" ");
  const t=teamNameKey(parts);
- if(/suspension|suspended|ban|redcard|disciplin/.test(t))return "Cezalı";
+ if(/suspension|suspended|ban|redcard|yellowcard|disciplin|cardaccumulation|cards/.test(t))return "Cezalı";
  if(/questionable|doubtful|daytoday|gametimedecision|uncertain/.test(t))return "Şüpheli";
  if(/out|injur|illness|hamstring|ankle|knee|muscle|fracture|surgery|concussion|strain|ligament|sakat/.test(t))return "Sakat";
  return "";
 }
-function matchAbsenceEntryName(entry){const a=entry?.athlete||entry?.player||entry?.participant||{};return a.displayName||a.fullName||a.name||entry?.displayName||entry?.fullName||entry?.name||"";}
+function matchAbsenceEntryName(entry){const a=entry?.athlete||entry?.player||entry?.participant||{};return a.displayName||a.display_name||a.fullName||a.full_name||a.name||entry?.displayName||entry?.display_name||entry?.fullName||entry?.full_name||entry?.name||"";}
 async function matchAbsenceLeagueFeed(slug){
  if(!slug)return null;
  if(MATCH_ABSENCE_CACHE.has(slug))return MATCH_ABSENCE_CACHE.get(slug);
  const promise=(async()=>{try{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
   try{
    const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(slug)+"/injuries",{cache:"no-store",signal:controller.signal});
    if(!response.ok)return null;
    const payload=await response.json();
    const rows=Array.isArray(payload?.teams)?payload.teams:Array.isArray(payload?.items)?payload.items:Array.isArray(payload)?payload:[];
    if(!rows.length)return null;
-   return rows.map(row=>{
+   const parsed=[];
+   for(const row of rows){
     const team=row?.team||row?.competitor||row||{};
-    const name=team.displayName||team.name||team.shortDisplayName||row.displayName||row.name||"";
+    const name=team.displayName||team.display_name||team.name||team.shortDisplayName||row.displayName||row.display_name||row.name||"";
     const entries=matchAbsenceArray(row?.injuries??row?.athletes??team?.injuries);
-    const players=entries.map(entry=>({name:matchAbsenceEntryName(entry),status:matchAbsenceStatus(entry),detail:[entry?.details?.detail,entry?.details?.type?.description,entry?.type?.description,entry?.status?.type?.description].filter(Boolean).join(" · ")})).filter(x=>x.name&&x.status);
-    return {name,key:matchAbsenceTeamKey(name),players,reported:true};
-   }).filter(x=>x.key);
+    const players=entries.map(entry=>({name:matchAbsenceEntryName(entry),status:matchAbsenceStatus(entry),detail:[entry?.details?.detail,entry?.details?.type?.description,entry?.type?.description,entry?.status?.type?.description,entry?.reason].filter(Boolean).join(" · ")})).filter(x=>x.name&&x.status);
+    if(name)parsed.push({name,key:matchAbsenceTeamKey(name),players,reported:true});
+    else if(row?.athlete||row?.player){
+     const player=matchAbsenceEntryName(row),teamName=row?.team?.displayName||row?.team?.display_name||row?.team?.name||row?.teamName||"";
+     const status=matchAbsenceStatus(row);
+     if(player&&teamName&&status){let found=parsed.find(x=>x.key===matchAbsenceTeamKey(teamName));if(!found){found={name:teamName,key:matchAbsenceTeamKey(teamName),players:[],reported:true};parsed.push(found)}found.players.push({name:player,status,detail:row?.details?.detail||row?.reason||""});}
+    }
+   }
+   return parsed.filter(x=>x.key);
   }finally{clearTimeout(timer)}
  }catch(e){return null}})();
  MATCH_ABSENCE_CACHE.set(slug,promise);
- const result=await promise;
- if(!result)MATCH_ABSENCE_CACHE.delete(slug);
- return result;
+ const result=await promise;if(!result)MATCH_ABSENCE_CACHE.delete(slug);return result;
 }
 async function matchAbsenceForTeam(team,leagueId){
  const slug=matchAbsenceLeagueSlug(leagueId);if(!slug)return {state:"unsupported",players:[]};
@@ -2684,7 +2696,7 @@ async function matchAbsenceAnnotate(root){
   const [home,away]=await Promise.all([matchAbsenceForTeam(card.dataset.absenceHome,card.dataset.absenceLeague),matchAbsenceForTeam(card.dataset.absenceAway,card.dataset.absenceLeague)]);
   if(!card.isConnected)continue;
   const box=document.createElement("div");box.style.cssText="margin-top:8px;padding:8px;border:1px solid #65512b;border-left:4px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.5";
-  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: Kaynakta bildirilen eksik yok.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
+  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: ESPN kaynağında bildirilen eksik yok.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
   box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: ESPN · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
   card.appendChild(box);
  }
@@ -2696,6 +2708,7 @@ function matchAbsenceObserveAll(){
  observer.observe(document.body,{childList:true,subtree:true});matchAbsenceAnnotate(document).catch(()=>{});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",matchAbsenceObserveAll,{once:true});else matchAbsenceObserveAll();
+
 
 /* V378: Günlük sonuç taramasında kısmi lig yanıtları tam sonuç gibi önbelleğe alınmaz. */
 function dailyEspnDate(value){

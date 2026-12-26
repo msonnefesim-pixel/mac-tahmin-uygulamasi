@@ -1920,7 +1920,7 @@ let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), 
 let footballIndexesReady=false;
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
-let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, predictionPreloadReadyKey="", goalListRenderTokens={};
+let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, predictionPreloadReadyKey="", predictionPreloadTimer=0, goalListRenderTokens={};
 let liveFootballMatches=[];
 let basketballLoading=false,basketballRenderToken=0;
 let IDDAA_EVENTS=[], IDDAA_COMPETITIONS=new Map(), IDDAA_INDEX=new Map(), IDDAA_BY_DATE=new Map(), IDDAA_MATCH_CACHE=new Map(), IDDAA_MOVEMENTS=new Map(), iddaaUpdated="", iddaaSourceUpdatedAt="", iddaaShown=20;
@@ -2819,6 +2819,7 @@ async function refreshRecentHistoryAndIndexes(startup=false){
   await buildIndexesAsync();
   detectiveArchiveIndexHistory=null;
   footballIndexesReady=true;
+  schedulePredictionPreload();
   const status=$("sayilar");
   if(status)status.textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Sonuç güncellemesi: "+new Date().toLocaleTimeString("tr-TR")+" · Yeni sonuç: "+added.length;
   if(activeTabName==="ligRadar")ligRadarRender();
@@ -4628,6 +4629,11 @@ function predictionsSuccessSummary(dateFilter){
  const done=won+lost,pct=done?Math.round(won/done*100):0;
  return "<div class='success-grid' style='margin:9px 0 12px'><div class='success-stat'><b>"+won+"</b><span>✅ Tutan</span></div><div class='success-stat'><b>"+lost+"</b><span>❌ Yatan</span></div><div class='success-stat'><b>"+pending+"</b><span>⏳ Bekleyen</span></div></div><div class='small' style='margin:-5px 0 10px;text-align:right'>Başarı oranı: <b style='color:#f5c400'>%"+pct+"</b> · "+done+" sonuçlanan / "+rows.length+" kayıt</div>";
 }
+function schedulePredictionPreload(){
+ if(!footballIndexesReady)return;
+ if(predictionPreloadTimer)clearTimeout(predictionPreloadTimer);
+ predictionPreloadTimer=setTimeout(()=>{predictionPreloadTimer=0;if(activeTabName!=="predictions"&&footballIndexesReady)tahminlerRender(true)},1200);
+}
 async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
@@ -4635,7 +4641,7 @@ async function tahminlerRender(background=false){
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
  const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
- if(!background&&predictionPreloadReadyKey===preloadKey&&list.children.length){predictionRefreshSuccessSummary(selectedDate);return;}
+ if(predictionPreloadReadyKey===preloadKey&&list.children.length){predictionRefreshSuccessSummary(selectedDate);return;}
  // V745: Önce cihazdaki son başarılı görünümü göster; ağ ve model yenilemesi bunun arkasından sürer.
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
@@ -4656,7 +4662,7 @@ async function tahminlerRender(background=false){
   if(list.dataset.viewKey===viewKey&&list.children.length)return;
   const upcoming=fixtures.slice(0,30);
   list.dataset.previewOnly="1";
-  list.innerHTML=upcoming.length?upcoming.map(m=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><span class='small' style='color:#f5c400;text-align:right'>Analiz hazırlanıyor…</span></div>").join(""):"<div class='small' style='padding:12px 2px'>Seçilen tarihte henüz başlamamış maç bulunamadı.</div>";
+  list.innerHTML=upcoming.length?upcoming.map(m=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Seçilen tarihte henüz başlamamış maç bulunamadı.</div>";
   list.dataset.viewKey=viewKey;
  };
  if(!FIXTURES.length){status.textContent="Fikstür verileri bekleniyor; maç listesi gelir gelmez gösterilecek.";return}
@@ -4730,7 +4736,7 @@ async function tahminlerRender(background=false){
    rows.push({m,best});
   }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
   if(i%7===6||i===fixtures.length-1){
-   status.textContent="Tahminler güncelleniyor: "+(i+1)+" / "+fixtures.length+" maç";
+   status.textContent="Tahminler arka planda hazırlanıyor…";
    if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
   }
  }
@@ -4740,7 +4746,7 @@ async function tahminlerRender(background=false){
  const predictionArchive=successRead().filter(r=>r.type==="prediction");
  if(predictionArchive.length&&!successIYMSIndex)successLoadIYMS().then(()=>{if(activeTabName==="predictions"&&token===predictionListRenderToken)tahminlerRender(true)}).catch(()=>{});
  const successSummaryHtml=predictionsSuccessSummary(selectedDate);
- status.textContent=selectedDate+" · "+marketName+" · "+fixtures.length+" maç tarandı · "+shown.length+" tahmin · Model uygun: "+modelEligible+" · Oran eşleşen: "+oddsMatched+" · Veri az: "+sampleRejected+" · Kalite filtresi: "+qualityRejected+" · Yedek model: "+fallbackRejected+" · Model verisi yok: "+modelMissing+(marketOnly?" · Piyasa olasılığı: "+marketOnly:"");
+ status.textContent=selectedDate+" · "+marketName+" · "+shown.length+" tahmin hazır.";
 
  predictionPreloadReadyKey=preloadKey;
  list.innerHTML="<div id='predictionsSuccessSummary'>"+successSummaryHtml+"</div>"+(shown.length?shown.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>");
@@ -8086,7 +8092,7 @@ async function iddaaBaslat(force=false){
   }
   iddaaUpdated=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
   iddaaYuklendi=true;
-  if(activeTabName==="predictions")tahminlerRender();
+  if(activeTabName==="predictions")tahminlerRender();else schedulePredictionPreload();
   scheduleHighGoalExpectationPreload();
   iddaaLigSecimHazirla();
   iddaaMarketSecenekleriHazirla();

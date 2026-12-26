@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V794";
+const APP_VERSION = "V795";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4714,11 +4714,17 @@ async function tahminlerRender(background=false){
   }  // V680: Çifte şans iki sonucu kapsadığı için ham olasılığı doğal olarak yüksek görünür.
   // "Tüm tahminler" sıralamasında tek-sonuçlu marketlerle adil olmayan karşılaştırmaya girmez;
   // kullanıcı Çifte Şans filtresini seçerse 1X / X2 / 12 tahminleri aynen listelenir.
-  const candidates=selectedMarket==="all"?opts.filter(o=>o.market!=="doubleChance"):opts.filter(o=>o.market===selectedMarket);
+  // V795: Her maç için önce TÜM desteklenen marketler arasından tek bir ana tahmin seç.
+  // Filtre, maçın ana tahmini belirlendikten sonra uygulanır; böylece aynı maç
+  // +6, 3.5 Üst ve 1/X/2 filtrelerinde ayrı ayrı yeniden tahmin edilmez.
+  const candidates=opts.filter(o=>o.market!=="doubleChance");
   const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
   if(opts.length)oddsMatched++;
-  if(best){if(best.source==="Resmî piyasa")marketOnly++;rows.push({m,best})}
-  else oddsPendingFixtures.push({m,reason:opts.length?"Seçilen tahmin türünde doğrulanmış oran yok":"Doğrulanmış oran eşleşmesi yok"});
+  if(best){
+   if(selectedMarket!=="all"&&best.market!==selectedMarket)continue;
+   if(best.source==="Resmî piyasa")marketOnly++;
+   rows.push({m,best});
+  }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
   if(i%4===3||i===fixtures.length-1){
    status.textContent="Tahminler hazırlanıyor: "+(i+1)+" / "+fixtures.length+" maç";
    await footballYield();

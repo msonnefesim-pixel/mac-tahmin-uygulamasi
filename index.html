@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V791";
+const APP_VERSION = "V792";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4307,7 +4307,7 @@ function surprizStrictOutcome(m,aliases){
   // API'de n alanı bazı marketlerde sıra/kod olabiliyor; varsa insanın gördüğü name alanını esas al.
   const named=o&&o.name!==undefined&&o.name!==null?String(o.name).trim():"";
   const raw=o&&o.n!==undefined&&o.n!==null?String(o.n).trim():"";
-  const label=named&&!/^\\d+(?:[.,]\\d+)?$/.test(named)?named:(raw||named);
+  const label=named&&!/^\d+(?:[.,]\d+)?$/.test(named)?named:(raw||named);
   return !!label&&keys.includes(iddaaNorm(label));
  });
  if(matches.length!==1)return null;
@@ -4644,7 +4644,7 @@ async function tahminlerRender(background=false){
    status.textContent=selectedDate+" · Kayıtlı tahminler gösteriliyor; güncel veriler arka planda kontrol ediliyor.";
   }
  }catch(e){}
- const fixtureSource=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const fixtureSource=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  // V791: Aynı maç farklı lig/sağlayıcı kayıtlarıyla birden fazla kez gelirse tek fikstür olarak işle.
  const fixtureSeen=new Set(),fixtures=[];
  for(const match of fixtureSource){
@@ -7564,7 +7564,7 @@ async function detectiveFetchSportScoreResults(date){
      if(v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v)))return Number(v);
     }
     const textScore=typeof m.score==="string"?m.score:typeof m.result==="string"?m.result:"";
-    const pair=textScore.match(/(\\d+)\\s*[-:]\\s*(\\d+)/);
+    const pair=textScore.match(/(\d+)\\s*[-:]\\s*(\d+)/);
     return pair?Number(pair[home?1:2]):null;
    };
    const output=[];
@@ -9244,7 +9244,7 @@ function ligRadarRender(){
  for(const leagueInfo of powerCatalog){
   const allLeagueRows=ligRadarCacheByLeague.get(leagueInfo.key)||[];
   let leagueLatest="";
-  for(const item of allLeagueRows){const d=String(item.m.date||"").slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>leagueLatest)leagueLatest=d}
+  for(const item of allLeagueRows){const d=String(item.m.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>leagueLatest)leagueLatest=d}
   let leagueCutoff="";
   if(period!=="all"&&leagueLatest){
    const dt=new Date(leagueLatest+"T12:00:00");dt.setDate(dt.getDate()-Number(period));

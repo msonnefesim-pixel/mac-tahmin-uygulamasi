@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V818";
+const APP_VERSION = "V819";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2720,10 +2720,14 @@ async function matchAbsenceAnnotate(root){
   card.dataset.absenceChecked="1";
   const [home,away]=await Promise.all([matchAbsenceForTeam(card.dataset.absenceHome,card.dataset.absenceLeague),matchAbsenceForTeam(card.dataset.absenceAway,card.dataset.absenceLeague)]);
   if(!card.isConnected)continue;
-  const box=document.createElement("div");box.style.cssText="margin-top:8px;padding:8px;border:1px solid #65512b;border-left:4px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.5";
-  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: "+(data.source||"Kaynak")+" listesinde doğrulanmış cezalı yok; sakatlık kaydı ayrıca doğrulanamadı.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
-  const leagueSlug=matchAbsenceLeagueSlug(card.dataset.absenceLeague),leagueCode=String(card.dataset.absenceLeague||"").toUpperCase(),sourceLabel=leagueSlug==="eng.1"?"ESPN sakatlık akışı + Premier League resmî ceza listesi":leagueSlug?"ESPN sakatlık akışı":/^(ENG_6|ENG_7)/.test(leagueCode)?"Bu İngiltere alt ligi için ücretsiz ve doğrulanmış oyuncu eksik akışı bulunmuyor":"Bu lig için doğrulanmış ücretsiz oyuncu eksik akışı bulunmuyor";
-  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: "+sourceLabel+" · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
+  // Yalnızca doğrulanmış oyuncu kaydı varsa alan ayır; "bilgi yok" mesajları maç kartını şişirmesin.
+  const reported=[];
+  if(home.state==="reported"&&home.players?.length)reported.push({name:card.dataset.absenceHome,data:home});
+  if(away.state==="reported"&&away.players?.length)reported.push({name:card.dataset.absenceAway,data:away});
+  if(!reported.length)continue;
+  const box=document.createElement("div");box.style.cssText="margin-top:6px;padding:6px 8px;border:1px solid #65512b;border-left:3px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.4";
+  const leagueSlug=matchAbsenceLeagueSlug(card.dataset.absenceLeague),sourceLabel=leagueSlug==="eng.1"?"ESPN + Premier League ceza listesi":"ESPN";
+  box.innerHTML="<b>🩺 SAKAT / CEZALI</b>"+reported.map(x=>"<div style='margin-top:3px'><b>"+x.name+"</b>: "+x.data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ")+"</div>").join("")+"<small style='display:block;margin-top:4px;color:#aaa'>Kaynak: "+sourceLabel+" · Tahmin yüzdelerine dahil değildir.</small>";
   card.appendChild(box);
  }
 }
@@ -4898,26 +4902,30 @@ async function tahminlerRender(background=false){
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
- // V800: Önceden hazırlanmış tahmini veri indeksleri/oranlar yüklenmeden göster; veri sürümleri hazır olunca aşağıda doğrula.
+ // V819: Önceki başarılı ekranı senkron olarak göster; ağ/cache kontrolü bunun arkasından yenilesin.
+ const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
+ try{
+  const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
+  if(saved&&saved.key===viewKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
+   list.innerHTML=saved.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.stalePreview=saved.dataKey===preloadKey?"0":"1";
+   applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
+   status.textContent=saved.dataKey===preloadKey
+    ?selectedDate+" · Kayıtlı tahminler anında gösterildi."
+    :selectedDate+" · Son kayıtlı tahminler gösterildi; güncel veriler arka planda yenileniyor.";
+  }
+ }catch(e){}
+ // Önceden hazırlanmış sunucu önbelleğini de paralelde kontrol et.
  predictionLoadStaticCache(false).then(data=>{
   if(token!==predictionListRenderToken||activeTabName!=="predictions")return;
   const cached=data?.views?.[viewKey];
   if(cached&&typeof cached.html==="string"&&cached.html.length>0&&
-     (list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
-   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
-   status.textContent=selectedDate+" · Önceden hazırlanmış tahminler gösteriliyor; güncel veriler doğrulanıyor.";
+     (list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1"||list.dataset.stalePreview==="1")){
+   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";list.dataset.stalePreview="0";applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
+   status.textContent=selectedDate+" · Hazır tahminler gösteriliyor; güncel veriler doğrulanıyor.";
   }
  }).catch(()=>{});
- const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
  if(predictionPreloadReadyKey===preloadKey&&list.children.length)return;
- // V745: Önce cihazdaki son başarılı görünümü göster; ağ ve model yenilemesi bunun arkasından sürer.
- try{
-  const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
-  if(saved&&saved.key===viewKey&&saved.dataKey===preloadKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
-   list.innerHTML=saved.html;list.dataset.viewKey=viewKey;
-   status.textContent=selectedDate+" · Kayıtlı tahminler gösteriliyor; güncel veriler arka planda kontrol ediliyor.";
-  }
- }catch(e){}
+ // Yerel son görünüm yukarıda senkron gösterildi; burada yalnızca güncel veri yenilemesi sürer.
  const fixtureSource=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  // V791: Aynı maç farklı lig/sağlayıcı kayıtlarıyla birden fazla kez gelirse tek fikstür olarak işle.
  const fixtureSeen=new Set(),fixtures=[];

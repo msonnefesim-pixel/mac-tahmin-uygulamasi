@@ -4650,7 +4650,7 @@ function applyPredictionConfidenceFilter(){
  const list=$("predictionsList");if(!list)return;
  const control=$("predictionsConfidence"),minimum=Number(control?.value||0);
  for(const row of list.querySelectorAll("[data-prediction-row='1']")){
-  const match=String(row.textContent||"").match(/%(\\d+(?:\\.\\d+)?)/);
+  const match=String(row.textContent||"").match(/%(\d+(?:\.\d+)?)/);
   const probability=match?Number(match[1]):NaN;
   row.style.display=minimum===0||Number.isFinite(probability)&&probability>=minimum?"":"none";
  }

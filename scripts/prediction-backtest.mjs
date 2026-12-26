@@ -98,12 +98,12 @@ try {
     for(let i=0;i<test.length;i++){
       const m=test[i];
       const fold=foldGroups[Math.min(2,Math.floor(i*3/test.length))];
-      fold.startDate ??= m.date;
-      fold.endDate=m.date;
-      fold.matches++;
       let t;
       try{t=predictFootball(m)}catch{continue}
       if(!t)continue;
+      fold.startDate ??= m.date;
+      fold.endDate=m.date;
+      fold.matches++;
       const quality=t.fallbackModel?"Yedek":(t.quality||"Bilinmiyor");
       const group=ensure(quality);group.matches++;
       const agreementKey=agreementBand(Number(t.marketAgreement));

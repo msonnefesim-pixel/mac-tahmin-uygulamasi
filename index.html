@@ -4791,7 +4791,7 @@ async function tahminlerRender(background=false){
   const cached=data?.views?.[viewKey];
   if(cached&&typeof cached.html==="string"&&cached.html.length>0&&
      (list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
-   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";applyPredictionConfidenceFilter();
+   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
    status.textContent=selectedDate+" · Önceden hazırlanmış tahminler gösteriliyor; güncel veriler doğrulanıyor.";
   }
  }).catch(()=>{});
@@ -4830,6 +4830,7 @@ async function tahminlerRender(background=false){
  if(cachedView&&typeof cachedView.html==="string"){
   list.innerHTML=cachedView.html;
   list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
+  matchWeatherAnnotate(list).catch(()=>{});
   predictionPreloadReadyKey=preloadKey;
   status.textContent=selectedDate+" · "+(marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahminler")+" · "+Number(cachedView.count||0)+" tahmin hazır.";
   return;

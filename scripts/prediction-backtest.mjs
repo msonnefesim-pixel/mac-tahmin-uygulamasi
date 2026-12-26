@@ -55,9 +55,22 @@ try {
       thresholds:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0}))
     });
     const groups = new Map();
+    const agreementGroups = new Map();
+    const makeGroup = key => ({quality:key,markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()])),matches:0});
     const ensure = key => {
-      if(!groups.has(key))groups.set(key,{quality:key,markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()])),matches:0});
+      if(!groups.has(key))groups.set(key,makeGroup(key));
       return groups.get(key);
+    };
+    const agreementBand = value => {
+      if(!Number.isFinite(value))return "Bilinmiyor";
+      if(value<.40)return "<0,40";
+      if(value<.60)return "0,40–0,59";
+      if(value<.80)return "0,60–0,79";
+      return "≥0,80";
+    };
+    const ensureAgreement = key => {
+      if(!agreementGroups.has(key))agreementGroups.set(key,makeGroup(key));
+      return agreementGroups.get(key);
     };
     const update = (bucket,p,y) => {
       if(!Number.isFinite(p)||p<0||p>1||![0,1].includes(y))return;
@@ -75,6 +88,8 @@ try {
       if(!t)continue;
       const quality=t.fallbackModel?"Yedek":(t.quality||"Bilinmiyor");
       const group=ensure(quality);group.matches++;
+      const agreementKey=agreementBand(Number(t.marketAgreement));
+      const agreementGroup=ensureAgreement(agreementKey);agreementGroup.matches++;
       const h=Number(m.ft_home),a=Number(m.ft_away),goals=h+a;
       const htValid=m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&h>=Number(m.ht_home)&&a>=Number(m.ht_away);
       const pOver45=predictionOverProbability(Number(t.expectedHome),Number(t.expectedAway),5);
@@ -93,7 +108,10 @@ try {
         items.push(["firstBtts",t.first,hh>0&&ha>0?1:0]);
         items.push(["secondBtts",t.second,sh>0&&sa>0?1:0]);
       }
-      for(const [key,p,y] of items)update(group.markets[key],Number(p),y);
+      for(const [key,p,y] of items){
+        update(group.markets[key],Number(p),y);
+        update(agreementGroup.markets[key],Number(p),y);
+      }
       if(i%50===49)await new Promise(resolve=>setTimeout(resolve,0));
     }
     const finishBucket=b=>({
@@ -110,7 +128,8 @@ try {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
       diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
       testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
-      groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
+      groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
+      marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
     };
   });
   if (!report.testedMatches || !report.groups.length) {

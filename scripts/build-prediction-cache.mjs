@@ -44,6 +44,7 @@ try {
     if (!dates.length) throw new Error("Gelecek yedi gün için saatli fikstür bulunamadı; önbellek boş yayımlanmayacak.");
 
     const views = {};
+    const list = document.getElementById("predictionsList");
     const dateInput = document.getElementById("predictionsDate");
     const marketSelect = document.getElementById("predictionsMarket");
     if (!dateInput || !marketSelect) throw new Error("Tahminler ekranı bulunamadı.");

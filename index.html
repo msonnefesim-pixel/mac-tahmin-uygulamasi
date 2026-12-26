@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V820";
+const APP_VERSION = "V821";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4652,10 +4652,27 @@ function predictionMarketImplied(m){
  return valid.map(x=>({name:String(x.o.n||x.o.name||x.o.no||"Seçim"),odd:x.odd,prob:(1/x.odd)/sum})).sort((a,b)=>b.prob-a.prob)[0];
 }
 /* V695 · Tahminler başarı sayacı: her maç ilk kez listelendiğinde tek kayıt */
-function predictionRecordStore(m,best){
- if(!m||!best||String(m.date||"").slice(0,10)<today())return;
- successStore({type:"prediction",date:String(m.date).slice(0,10),league:String(m.league||""),league_id:String(m.league_id||""),home:String(m.home||""),away:String(m.away||""),markets:[{key:String(best.market||""),label:String(best.label||best.market||""),pick:String(best.pick||""),prob:Number(best.prob)||0}]});
+function predictionRecordStoreBatch(items){
+ const rows=successRead(),index=new Map();
+ rows.forEach((r,i)=>{if(r&&r.id)index.set(r.id,i)});
+ let changed=false;
+ for(const item of items){
+  const m=item&&item.m,best=item&&item.best;
+  if(!m||!best||!m.date||String(m.date).slice(0,10)<today())continue;
+  const id="prediction|"+successFixtureId(m),market={key:String(best.market||""),label:String(best.label||best.market||""),pick:String(best.pick||""),prob:Number(best.prob)||0};
+  if(!market.key)continue;
+  const at=index.get(id);
+  if(at!==undefined){
+   const existing=rows[at],markets=Array.isArray(existing.markets)?existing.markets:[];
+   if(!markets.some(x=>x&&x.key===market.key)){markets.push(market);existing.markets=markets;changed=true;}
+  }else{
+   const record={id,type:"prediction",date:String(m.date).slice(0,10),league:String(m.league||""),league_id:String(m.league_id||""),home:String(m.home||""),away:String(m.away||""),markets:[market],recordedAt:Date.now()};
+   rows.push(record);index.set(id,rows.length-1);changed=true;
+  }
+ }
+ if(changed)successWrite(rows);
 }
+function predictionRecordStore(m,best){predictionRecordStoreBatch([{m,best}]);}
 function predictionRecordOutcome(rec,market){
  const id=successFixtureId(rec);let score=successIYMSIndex&&successIYMSIndex.get(id);
  // V786: Sonuç indeksi bazen takım adını/tarihi farklı biçimde tutar.
@@ -4723,7 +4740,7 @@ function predictionRecordOutcome(rec,market){
  }
  if(key==="secondHalf"){
   if(!hasHalf||homeSecond===null||awaySecond===null)return null;
-  const match=pick.match(/[0-9]+[,.]?[0-9]*/),line=match?Number(match[0].replace(",",".")):NaN;
+  const match=pick.match(/2Y\\s*([0-9]+[,.]?[0-9]*)/i)||pick.match(/([0-9]+[,.]?[0-9]*)/),line=match?Number(match[1].replace(",",".")):NaN;
   return Number.isFinite(line)?homeSecond+awaySecond>line:null;
  }
  return null;
@@ -4734,6 +4751,15 @@ function predictionRefreshSuccessSummary(dateFilter){
  // Özeti liste kutusunun DIŞINDA tut: liste her yenilendiğinde innerHTML ile temizlenmesin.
  if(!box){box=document.createElement("div");box.id="predictionsSuccessSummary";list.parentNode.insertBefore(box,list)}
  box.innerHTML=predictionsSuccessSummary(dateFilter);
+ // Sonuç indeksi ilk açılışta hazır değilse arka planda kur; tamamlanınca ölçeği yenile.
+ if(!successIYMSIndex&&!box.dataset.outcomeLoading&&successRead().some(r=>r.type==="prediction")){
+  box.dataset.outcomeLoading="1";
+  successLoadIYMS().then(()=>{
+   if(!box.isConnected)return;
+   box.dataset.outcomeLoading="0";
+   box.innerHTML=predictionsSuccessSummary(dateFilter);
+  }).catch(()=>{box.dataset.outcomeLoading="0";});
+ }
 }
 function predictionsSuccessSummary(dateFilter){
  const rows=successRead().filter(r=>r.type==="prediction"&&(!dateFilter||String(r.date||"").slice(0,10)===String(dateFilter).slice(0,10)));
@@ -4991,6 +5017,8 @@ async function tahminlerRender(background=false){
  const predictionRowsHtml=items=>items.map(({m,best})=>"<div data-prediction-row='1' data-absence-home='"+liveEsc(m.home)+"' data-absence-away='"+liveEsc(m.away)+"' data-absence-league='"+liveEsc(m.league_id||"")+"' data-weather-home='"+liveEsc(m.home)+"' data-weather-date='"+liveEsc(m.date)+"' data-weather-time='"+liveEsc(m.time||"")+"' style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join("");
  const renderReadyPredictions=()=>{
   if(!rows.length)return;
+  // Her yeni parti tahmini tek seferde arşivle; tutan/yatan ölçeği bu kayıtlardan beslenir.
+  predictionRecordStoreBatch(rows);
   rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
   list.innerHTML="<div class='small' style='padding:5px 2px 10px;color:#aaa'>"+rows.length+" tahmin hazır · diğer maçlar hesaplanıyor…</div>"+predictionRowsHtml(rows.slice(0,150));
   predictionRemoveStartedRows(list);

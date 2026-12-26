@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V812";
+const APP_VERSION = "V813";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2632,7 +2632,7 @@ const DAILY_ESPN_CACHE=new Map();
 const MATCH_ABSENCE_CACHE=new Map();
 const MATCH_ABSENCE_TEAM_ALIASES={"manutd":"manchesterunited","manunited":"manchesterunited","psg":"parissaintgermain","parissg":"parissaintgermain","bayernmunchen":"bayernmunich","inter":"intermilan","internazionale":"intermilan","atletico":"atleticomadrid","sportinglisbon":"sportingcp","slbenfica":"benfica","fcporto":"porto","fenerbahceistanbul":"fenerbahce","galatasarayistanbul":"galatasaray","besiktasistanbul":"besiktas"};
 function matchAbsenceTeamKey(value){let k=teamNameKey(value).replace(/^(fc|cf|afc|sc|ac|fk|sk|club)/,"").replace(/(fc|cf|afc|sc|ac|fk|sk|club)$/,"");return MATCH_ABSENCE_TEAM_ALIASES[k]||k;}
-function matchAbsenceLeagueSlug(leagueId){const raw=String(leagueId||"").trim(),key=raw.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");return DAILY_ESPN_LEAGUES[key]||(/^([a-z]{2,4})\.(\d+)$/i.test(raw)?raw.toLowerCase():"");}
+function matchAbsenceLeagueSlug(leagueId){const raw=String(leagueId||"").trim(),normalized=raw.replace(/^ESPN_/i,""),key=normalized.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");return DAILY_ESPN_LEAGUES[key]||(/^([a-z]{2,4})\.(\d+)$/i.test(normalized)?normalized.toLowerCase():"");}
 function matchAbsenceArray(value){
  if(Array.isArray(value))return value;
  if(typeof value==="string"){try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:matchAbsenceArray(parsed)}catch(e){return []}}

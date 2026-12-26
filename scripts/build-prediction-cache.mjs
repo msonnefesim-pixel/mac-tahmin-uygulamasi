@@ -62,7 +62,6 @@ try {
       const holder = document.createElement("div");
       holder.innerHTML = saved.html;
       const predictionCount = holder.querySelectorAll("[data-prediction-row='1']").length;
-      if (!predictionCount) throw new Error("Bu tarihte doğrulanmış premium tahmin bulunamadı: " + date);
       views[date + "|all"] = {
         html: saved.html,
         count: predictionCount

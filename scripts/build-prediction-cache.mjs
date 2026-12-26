@@ -56,14 +56,21 @@ try {
       await tahminlerRender(true);
 
       const saved = JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1") || "null");
-      if (!saved || saved.key !== date + "|all" || !saved.html) {
+      // Tahminler zaten statik önbellekten ekrana geldiyse localStorage kaydı bulunmayabilir.
+      // Üretim betiği hem yeni hesaplanan görünümü hem de doğrulanmış ekrandaki görünümü alır.
+      const renderedHtml = saved?.key === date + "|all" && saved.html
+        ? saved.html
+        : list.dataset.viewKey === date + "|all" && list.dataset.previewOnly !== "1"
+          ? list.innerHTML
+          : "";
+      if (!renderedHtml) {
         throw new Error("Tahmin önbelleği üretilemedi: " + date);
       }
       const holder = document.createElement("div");
-      holder.innerHTML = saved.html;
+      holder.innerHTML = renderedHtml;
       const predictionCount = holder.querySelectorAll("[data-prediction-row='1']").length;
       views[date + "|all"] = {
-        html: saved.html,
+        html: renderedHtml,
         count: predictionCount
       };
     }

@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V809";
+const APP_VERSION = "V810";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2628,6 +2628,75 @@ function scoreCenterSubTab(tab){
 }
 const DAILY_ESPN_LEAGUES={ENG_1:"eng.1",ENG_2:"eng.2",ENG_3:"eng.3",ENG_4:"eng.4",ENG_5:"eng.5",ESP_1:"esp.1",ESP_2:"esp.2",GER_1:"ger.1",GER_2:"ger.2",GER_3:"ger.3",ITA_1:"ita.1",ITA_2:"ita.2",FRA_1:"fra.1",FRA_2:"fra.2",NED_1:"ned.1",NED_2:"ned.2",POR_1:"por.1",TUR_1:"tur.1",TUR_2:"tur.2",USA_1:"usa.1",USA_2:"usa.usl.2",SCO_1:"sco.1",SCO_2:"sco.2",SCO_3:"sco.3",SCO_4:"sco.4",BEL_1:"bel.1",BEL_2:"bel.2",GRE_1:"gre.1",GRE_2:"gre.2",AUT_1:"aut.1",SUI_1:"sui.1",DEN_1:"den.1",NOR_1:"nor.1",SWE_1:"swe.1",POL_1:"pol.1",BRA_1:"bra.1",BRA_2:"bra.2",ARG_1:"arg.1",ARG_2:"arg.2",MEX_1:"mex.1",MEX_2:"mex.2",JPN_1:"jpn.1",AUS_1:"aus.1",CHN_1:"chn.1",SAU_1:"ksa.1",COL_1:"col.1",CHI_1:"chi.1",RSA_1:"rsa.1",IND_1:"ind.1",BOL_1:"bol.1",UEFA_CHAMPIONS:"uefa.champions",UEFA_EUROPA:"uefa.europa",UEFA_CONFERENCE:"uefa.europa.conf"};
 const DAILY_ESPN_CACHE=new Map();
+
+const MATCH_ABSENCE_CACHE=new Map();
+const MATCH_ABSENCE_TEAM_ALIASES={"manutd":"manchesterunited","manunited":"manchesterunited","psg":"parissaintgermain","parissg":"parissaintgermain","bayernmunchen":"bayernmunich","inter":"intermilan","internazionale":"intermilan","atletico":"atleticomadrid","sportinglisbon":"sportingcp","slbenfica":"benfica","fcporto":"porto","fenerbahceistanbul":"fenerbahce","galatasarayistanbul":"galatasaray","besiktasistanbul":"besiktas"};
+function matchAbsenceTeamKey(value){let k=teamNameKey(value).replace(/^(fc|cf|afc|sc|ac|fk|sk|club)/,"").replace(/(fc|cf|afc|sc|ac|fk|sk|club)$/,"");return MATCH_ABSENCE_TEAM_ALIASES[k]||k;}
+function matchAbsenceLeagueSlug(leagueId){const key=String(leagueId||"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");return DAILY_ESPN_LEAGUES[key]||"";}
+function matchAbsenceArray(value){if(Array.isArray(value))return value;if(Array.isArray(value?.items))return value.items;if(Array.isArray(value?.athletes))return value.athletes;return [];}
+function matchAbsenceStatus(entry){
+ const parts=[entry?.status?.type?.description,entry?.status?.name,entry?.status?.description,entry?.type?.description,entry?.type?.name,entry?.details?.type?.description,entry?.details?.type?.name,entry?.details?.detail,entry?.shortComment,entry?.longComment,entry?.comment].filter(Boolean).join(" ");
+ const t=teamNameKey(parts);
+ if(/suspension|suspended|ban|redcard|disciplin/.test(t))return "Cezalı";
+ if(/questionable|doubtful|daytoday|gametimedecision|uncertain/.test(t))return "Şüpheli";
+ if(/out|injur|illness|hamstring|ankle|knee|muscle|fracture|surgery|concussion|strain|ligament|sakat/.test(t))return "Sakat";
+ return "";
+}
+function matchAbsenceEntryName(entry){const a=entry?.athlete||entry?.player||entry?.participant||{};return a.displayName||a.fullName||a.name||entry?.displayName||entry?.fullName||entry?.name||"";}
+async function matchAbsenceLeagueFeed(slug){
+ if(!slug)return null;
+ if(MATCH_ABSENCE_CACHE.has(slug))return MATCH_ABSENCE_CACHE.get(slug);
+ const promise=(async()=>{try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{
+   const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+encodeURIComponent(slug)+"/injuries",{cache:"no-store",signal:controller.signal});
+   if(!response.ok)return null;
+   const payload=await response.json();
+   const rows=Array.isArray(payload?.teams)?payload.teams:Array.isArray(payload?.items)?payload.items:Array.isArray(payload)?payload:[];
+   if(!rows.length)return null;
+   return rows.map(row=>{
+    const team=row?.team||row?.competitor||row||{};
+    const name=team.displayName||team.name||team.shortDisplayName||row.displayName||row.name||"";
+    const entries=matchAbsenceArray(row?.injuries??row?.athletes??team?.injuries);
+    const players=entries.map(entry=>({name:matchAbsenceEntryName(entry),status:matchAbsenceStatus(entry),detail:[entry?.details?.detail,entry?.details?.type?.description,entry?.type?.description,entry?.status?.type?.description].filter(Boolean).join(" · ")})).filter(x=>x.name&&x.status);
+    return {name,key:matchAbsenceTeamKey(name),players,reported:true};
+   }).filter(x=>x.key);
+  }finally{clearTimeout(timer)}
+ }catch(e){return null}})();
+ MATCH_ABSENCE_CACHE.set(slug,promise);
+ const result=await promise;
+ if(!result)MATCH_ABSENCE_CACHE.delete(slug);
+ return result;
+}
+async function matchAbsenceForTeam(team,leagueId){
+ const slug=matchAbsenceLeagueSlug(leagueId);if(!slug)return {state:"unsupported",players:[]};
+ const feed=await matchAbsenceLeagueFeed(slug);if(!feed)return {state:"unknown",players:[]};
+ const row=feed.find(x=>x.key===matchAbsenceTeamKey(team));
+ return row?{state:row.players.length?"reported":"clear",players:row.players}:{state:"unknown",players:[]};
+}
+async function matchAbsenceAnnotate(root){
+ if(!root)return;
+ const cards=[];if(root.matches?.("[data-absence-home]"))cards.push(root);
+ if(root.querySelectorAll)cards.push(...root.querySelectorAll("[data-absence-home]"));
+ for(const card of cards){
+  if(card.dataset.absenceChecked==="1")continue;
+  card.dataset.absenceChecked="1";
+  const [home,away]=await Promise.all([matchAbsenceForTeam(card.dataset.absenceHome,card.dataset.absenceLeague),matchAbsenceForTeam(card.dataset.absenceAway,card.dataset.absenceLeague)]);
+  if(!card.isConnected)continue;
+  const box=document.createElement("div");box.style.cssText="margin-top:8px;padding:8px;border:1px solid #65512b;border-left:4px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.5";
+  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: Kaynakta bildirilen eksik yok.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
+  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: ESPN · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
+  card.appendChild(box);
+ }
+}
+function matchAbsenceObserveAll(){
+ if(typeof MutationObserver==="undefined"||!document.body||document.body.dataset.absenceObserver==="1")return;
+ document.body.dataset.absenceObserver="1";
+ const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1&&(node.matches?.("[data-absence-home]")||node.querySelector?.("[data-absence-home]")))matchAbsenceAnnotate(node).catch(()=>{});});
+ observer.observe(document.body,{childList:true,subtree:true});matchAbsenceAnnotate(document).catch(()=>{});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",matchAbsenceObserveAll,{once:true});else matchAbsenceObserveAll();
+
 /* V378: Günlük sonuç taramasında kısmi lig yanıtları tam sonuç gibi önbelleğe alınmaz. */
 function dailyEspnDate(value){
  const d=new Date(value);if(!Number.isFinite(d.getTime()))return "";
@@ -4842,7 +4911,7 @@ async function tahminlerRender(background=false){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
- const predictionRowsHtml=items=>items.map(({m,best})=>"<div data-prediction-row='1' data-weather-home='"+liveEsc(m.home)+"' data-weather-date='"+liveEsc(m.date)+"' data-weather-time='"+liveEsc(m.time||"")+"' style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join("");
+ const predictionRowsHtml=items=>items.map(({m,best})=>"<div data-prediction-row='1' data-absence-home='"+liveEsc(m.home)+"' data-absence-away='"+liveEsc(m.away)+"' data-absence-league='"+liveEsc(m.league_id||"")+"' data-weather-home='"+liveEsc(m.home)+"' data-weather-date='"+liveEsc(m.date)+"' data-weather-time='"+liveEsc(m.time||"")+"' style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join("");
  const renderReadyPredictions=()=>{
   if(!rows.length)return;
   rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
@@ -8189,7 +8258,7 @@ function istatistikDedektifiRender(){
    const venueLine=(title,data)=>"<div class='small'>"+title+": "+(data?"<b>"+data.wins+"G - "+data.draws+"B - "+data.losses+"M</b> · Attığı "+data.scored.toFixed(2)+"/maç · Yediği "+data.conceded.toFixed(2)+"/maç · "+data.sample+" maç":"Bu sahada yeterli doğrulanmış maç yok")+"</div>";
    return "<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Genel maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>⏱️ Devrelere göre gol performansı</b>"+periodLine("İlk yarı",stats.firstHalf)+periodLine("İkinci yarı",stats.secondHalf)+"</div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>🏟️ Saha durumuna göre performans</b>"+venueLine("Evinde",stats.homeVenue)+venueLine("Deplasmanda",stats.awayVenue)+"</div></div>";
   };
-  return "<article class='match' data-weather-home='"+iddaaEsc(m.home)+"' data-weather-date='"+iddaaEsc(m.date)+"' data-weather-time='"+iddaaEsc(m.time||"")+"'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";
+  return "<article class='match' data-absence-home='"+iddaaEsc(m.home)+"' data-absence-away='"+iddaaEsc(m.away)+"' data-absence-league='"+iddaaEsc(m.league_id||"")+"' data-weather-home='"+iddaaEsc(m.home)+"' data-weather-date='"+iddaaEsc(m.date)+"' data-weather-time='"+iddaaEsc(m.time||"")+"'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";
  });
  const upcomingCards=cards.filter((card,index)=>!detectiveMatchStarted(fixtures[index]));
  area.innerHTML=upcomingCards.length?upcomingCards.join(""):"<div class='panel'>Şu anda yaklaşan maç yok. Başlayan maçlar Geçmiş Maçlar sekmesine taşındı.</div>";matchWeatherAnnotate(area).catch(()=>{});

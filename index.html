@@ -4776,6 +4776,7 @@ async function tahminlerRender(background=false){
   }
  }
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
+ rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.time).localeCompare(String(b.m.date+" "+b.m.time)));
  const shown=rows.slice(0,150),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
  status.textContent=selectedDate+" · "+marketName+" · "+shown.length+" tahmin hazır.";
 

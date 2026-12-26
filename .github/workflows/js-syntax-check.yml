@@ -25,3 +25,5 @@ jobs:
           for f in /tmp/script-*.js; do echo "Checking $f"; node --check "$f"; done
           echo "Running official odds and match integrity tests"
           node scripts/test-iddaa-integrity.js
+          node --check scripts/build-prediction-cache.mjs
+          node --check scripts/prediction-backtest.mjs

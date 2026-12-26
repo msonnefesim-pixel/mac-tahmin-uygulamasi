@@ -1,0 +1,75 @@
+name: Premium Tahmin Önbelleğini Üret
+
+on:
+  workflow_run:
+    workflows: ["Mac Verilerini Getir", "Update Iddaa Odds"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "fixtures.json"
+      - "history.json"
+      - "iddaa.json"
+      - "scripts/build-prediction-cache.mjs"
+      - ".github/workflows/build-prediction-cache.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: premium-prediction-cache
+  cancel-in-progress: true
+
+jobs:
+  build-cache:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Güncel main deposunu indir
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Node ortamını hazırla
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Playwright ve Chromium kur
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Yerel uygulama sunucusunu başlat
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/yapaycin-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then
+              echo "Yerel uygulama hazır."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/yapaycin-http.log
+          exit 1
+
+      - name: Gelecek yedi günün premium tahminlerini önceden hesapla
+        run: node scripts/build-prediction-cache.mjs
+
+      - name: Hazır tahminleri depoya kaydet
+        run: |
+          test -s prediction-cache.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prediction-cache.json
+          if git diff --cached --quiet; then
+            echo "Tahmin önbelleği değişmedi."
+            exit 0
+          fi
+          git commit -m "Premium tahminleri önceden hesapla"
+          git pull --rebase origin main
+          git push origin HEAD:main

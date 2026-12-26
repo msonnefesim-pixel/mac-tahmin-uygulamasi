@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V808";
+const APP_VERSION = "V809";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4769,7 +4769,9 @@ async function predictionExtraRender(){
 const matchWeatherLocationCache=new Map(),matchWeatherForecastCache=new Map();
 async function matchWeatherLocation(team){const key=String(team||'').trim().toLowerCase();if(!key)return null;if(matchWeatherLocationCache.has(key))return matchWeatherLocationCache.get(key);const p=(async()=>{try{const u='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(team)+'&count=10&language=en&format=json';const r=await fetch(u);if(!r.ok)return null;const d=await r.json();const a=Array.isArray(d.results)?d.results:[];const n=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');const x=a.find(v=>n(v.name)===n(team));return x&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))?{lat:Number(x.latitude),lon:Number(x.longitude),timezone:x.timezone||'auto'}:null;}catch(e){return null;}})();matchWeatherLocationCache.set(key,p);return p;}
 async function matchWeatherAtKickoff(team,date,time){const l=await matchWeatherLocation(team);if(!l)return null;const h=String(time||'').slice(0,2);if(!/^\d{2}$/.test(h))return null;const k=[l.lat,l.lon,date,h].join('|');if(matchWeatherForecastCache.has(k))return matchWeatherForecastCache.get(k);const p=(async()=>{try{const u='https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&hourly=precipitation_probability,precipitation,wind_gusts_10m,weather_code&forecast_days=7&timezone='+encodeURIComponent(l.timezone);const r=await fetch(u);if(!r.ok)return null;const d=await r.json();const i=(d.hourly.time||[]).indexOf(String(date)+'T'+h+':00');if(i<0)return null;const pp=Number(d.hourly.precipitation_probability[i]||0),rain=Number(d.hourly.precipitation[i]||0),gust=Number(d.hourly.wind_gusts_10m[i]||0),code=Number(d.hourly.weather_code[i]||0),a=[];if(pp>=65||rain>=2.5)a.push('kuvvetli yağış');if(gust>=55)a.push('kuvvetli rüzgâr');if([45,48].includes(code))a.push('sis');if([71,73,75,77,85,86].includes(code))a.push('kar');if([95,96,99].includes(code))a.push('fırtına');return a.length?a:null;}catch(e){return null;}})();matchWeatherForecastCache.set(k,p);return p;}
-async function matchWeatherAnnotate(root){if(!root)return;for(const card of Array.from(root.querySelectorAll('[data-weather-home]'))){if(card.dataset.weatherChecked==='1')continue;card.dataset.weatherChecked='1';const a=await matchWeatherAtKickoff(card.dataset.weatherHome,card.dataset.weatherDate,card.dataset.weatherTime);if(!a||!card.isConnected)continue;const w=document.createElement('div');w.style.cssText='margin-top:8px;padding:8px;border:1px solid #9b3d27;border-left:4px solid #ff7043;border-radius:7px;background:#291712;color:#ffd0b8;font-weight:800';w.textContent='⚠️ DİKKAT: Maç saatinde olumsuz hava bekleniyor ('+a.join(', ')+').';card.appendChild(w);}}
+async function matchWeatherAnnotate(root){if(!root)return;const cards=[];if(root.matches&&root.matches("[data-weather-home]"))cards.push(root);if(root.querySelectorAll)cards.push(...root.querySelectorAll("[data-weather-home]"));for(const card of cards){if(card.dataset.weatherChecked==="1")continue;card.dataset.weatherChecked="1";const a=await matchWeatherAtKickoff(card.dataset.weatherHome,card.dataset.weatherDate,card.dataset.weatherTime);if(!a||!card.isConnected)continue;const w=document.createElement("div");w.style.cssText="margin-top:8px;padding:8px;border:1px solid #9b3d27;border-left:4px solid #ff7043;border-radius:7px;background:#291712;color:#ffd0b8;font-weight:800";w.textContent="⚠️ DİKKAT: Maç saatinde olumsuz hava bekleniyor ("+a.join(", ")+").";card.appendChild(w);}}
+function matchWeatherObserveAll(){if(typeof MutationObserver==="undefined"||!document.body||document.body.dataset.weatherObserver==="1")return;document.body.dataset.weatherObserver="1";const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1&&(node.matches?.("[data-weather-home]")||node.querySelector?.("[data-weather-home]")))matchWeatherAnnotate(node).catch(()=>{});});observer.observe(document.body,{childList:true,subtree:true});matchWeatherAnnotate(document).catch(()=>{});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",matchWeatherObserveAll,{once:true});else matchWeatherObserveAll();
 function applyPredictionConfidenceFilter(){
  const list=$("predictionsList");if(!list)return;
  const control=$("predictionsConfidence"),minimum=Number(control?.value||0);
@@ -6241,10 +6243,10 @@ function sporTotoKarIsikKuponOlustur(){
  }
  const rankedMatches=sporTotoData.matches.map(m=>{
   const p=sporTotoTahminCached(m);
-  if(!p)return {number:m.number,home:m.home,away:m.away,picks:[],kind:"VERİ YETERSİZ",confidence:"Tahmin üretilemedi",gap:Infinity,top:null,second:null};
+  if(!p)return {number:m.number,home:m.home,away:m.away,date:m.date||"",time:m.time||"",picks:[],kind:"VERİ YETERSİZ",confidence:"Tahmin üretilemedi",gap:Infinity,top:null,second:null};
   const ranked=[["1",p.one],["X",p.draw],["2",p.two]].sort((a,b)=>b[1]-a[1]);
   const top=ranked[0],drawCandidate=top[0]!=="X"&&p.draw>=.23&&(top[1]-p.draw)<=.12,second=drawCandidate?["X",p.draw]:ranked[1],gap=top[1]-second[1];
-  return {number:m.number,home:m.home,away:m.away,picks:[top[0]],kind:"BANKO ADAYI",confidence:(p.fallback?"Genel ortalama · düşük güven · ":"")+"En yüksek olasılık %"+(top[1]*100).toFixed(0),gap,top,second,fallback:!!p.fallback};
+  return {number:m.number,home:m.home,away:m.away,date:m.date||"",time:m.time||"",picks:[top[0]],kind:"BANKO ADAYI",confidence:(p.fallback?"Genel ortalama · düşük güven · ":"")+"En yüksek olasılık %"+(top[1]*100).toFixed(0),gap,top,second,fallback:!!p.fallback};
  });
  const uncertain=rankedMatches.filter(m=>m.top&&!m.fallback).sort((a,b)=>a.gap-b.gap);
  const styles=[
@@ -6278,7 +6280,7 @@ function sporTotoKarIsikKuponRender(){
   const rows=coupon.matches.map(m=>{
    if(m.picks.length)columns*=m.picks.length;
    if(m.picks.length===1)bankos++;else if(m.picks.length===2)doubles++;else noData++;
-   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #49412a"><span style="min-width:0"><b>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small style="display:block;color:#c9bd91">'+m.kind+' · '+m.confidence+'</small></span><b style="color:#ffe45c;white-space:nowrap">'+(m.picks.length?m.picks.map(k=>k==="X"?"X (0)":k).join(" / "):"—")+'</b></div>';
+   return '<div data-weather-home="'+sporTotoEsc(m.home)+'" data-weather-date="'+sporTotoEsc(m.date||"")+'" data-weather-time="'+sporTotoEsc(m.time||"")+'" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #49412a"><span style="min-width:0"><b>'+m.number+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'</b><small style="display:block;color:#c9bd91">'+m.kind+' · '+m.confidence+'</small></span><b style="color:#ffe45c;white-space:nowrap">'+(m.picks.length?m.picks.map(k=>k==="X"?"X (0)":k).join(" / "):"—")+'</b></div>';
   }).join("");
   return '<details '+(index===0?'open':'')+' style="margin:9px 0;padding:9px;border:1px solid #6d5920;border-radius:10px;background:#19170f"><summary style="cursor:pointer;color:#ffe45c;font-weight:800">'+(index+1)+'. '+coupon.name+'<small style="display:block;color:#c9bd91;font-weight:400;margin-top:3px">'+coupon.desc+'</small></summary><div style="margin-top:8px"><b>'+bankos+' banko · '+doubles+' çift · '+noData+' verisiz</b><br><b>Toplam kolon: '+columns.toLocaleString("tr-TR")+'</b><br><b style="color:#7ee081">Tahmini kupon bedeli: '+sporTotoKuponBedeli(columns).toLocaleString("tr-TR")+' TL</b><small style="display:block;color:#aaa">10 TL/kolon varsayımıyla hesaplanır.</small>'+(columns>64?'<div style="margin-top:7px;padding:7px;background:#3a1717;border:1px solid #9b3939;border-radius:6px;color:#ffaaaa">⚠️ Yüksek bedel: kuponu onaylamadan önce kolon sayısını ve resmî bedeli kontrol et.</div>':'')+rows+'</div></details>';
  }).join("");
@@ -9676,7 +9678,7 @@ function sporTotoRender(){
   const info=sporTotoAnaKuponSatirBilgisi(m),p=info.p,picks=info.picks;
   const pickLabel=picks.length?picks.map(x=>x==="X"?"0":x).join(" / "):"—";
   const probText=p?'BANKO ADAYI · 1 '+(p.one*100).toFixed(0)+'% · X '+(p.draw*100).toFixed(0)+'% · 2 '+(p.two*100).toFixed(0)+'%':'Tahmin verisi hazırlanıyor…';
-  return '<article id="sporTotoSatir'+Number(m.number)+'" class="toto-main-row toto-compact-row '+(picks.length?'has-pick':'')+'"><div class="toto-main-row-head"><span class="toto-main-team">'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small class="toto-analysis-slot">'+sporTotoEsc(probText)+'</small></span><b class="toto-main-pick">'+sporTotoEsc(pickLabel)+'</b></div></article>';
+  return '<article id="sporTotoSatir'+Number(m.number)+'" data-weather-home="'+sporTotoEsc(m.home)+'" data-weather-date="'+sporTotoEsc(m.date||"")+'" data-weather-time="'+sporTotoEsc(m.time||"")+'" class="toto-main-row toto-compact-row '+(picks.length?'has-pick':'')+'"><div class="toto-main-row-head"><span class="toto-main-team">'+Number(m.number)+'. '+sporTotoEsc(m.home)+' – '+sporTotoEsc(m.away)+'<small class="toto-analysis-slot">'+sporTotoEsc(probText)+'</small></span><b class="toto-main-pick">'+sporTotoEsc(pickLabel)+'</b></div></article>';
  }).join("");
  list.innerHTML='<article class="toto-main-coupon"><h3>1. BANKO KUPONU</h3><div class="toto-multi-desc">En yüksek olasılıklı tek seçimler</div><div id="sporTotoAnaKuponStats" class="toto-multi-stat"></div><div class="toto-main-rows">'+(rows||"Geçerli maç bulunamadı.")+'</div></article>';
  sporTotoAnaKuponIstatistikleriniYaz();

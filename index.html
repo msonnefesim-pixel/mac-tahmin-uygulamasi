@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V817";
+const APP_VERSION = "V818";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4725,9 +4725,10 @@ function predictionRecordOutcome(rec,market){
  return null;
 }
 function predictionRefreshSuccessSummary(dateFilter){
- const list=$("predictionsList");if(!list)return;
+ const list=$("predictionsList");if(!list||!list.parentNode)return;
  let box=$("predictionsSuccessSummary");
- if(!box){box=document.createElement("div");box.id="predictionsSuccessSummary";list.insertBefore(box,list.firstChild)}
+ // Özeti liste kutusunun DIŞINDA tut: liste her yenilendiğinde innerHTML ile temizlenmesin.
+ if(!box){box=document.createElement("div");box.id="predictionsSuccessSummary";list.parentNode.insertBefore(box,list)}
  box.innerHTML=predictionsSuccessSummary(dateFilter);
 }
 function predictionsSuccessSummary(dateFilter){
@@ -4892,6 +4893,8 @@ function applyPredictionConfidenceFilter(){
 async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
+ // V818: Tutan/yatan ölçeğini her açılışta göster; liste HTML'i yenilense de özet kalıcı kalsın.
+ predictionRefreshSuccessSummary();
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const viewKey=selectedDate+"|"+selectedMarket;
@@ -4943,6 +4946,7 @@ async function tahminlerRender(background=false){
   matchWeatherAnnotate(list).catch(()=>{});
   predictionPreloadReadyKey=preloadKey;
   status.textContent=selectedDate+" · "+(marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahminler")+" · "+Number(cachedView.count||0)+" tahmin hazır.";
+  predictionRefreshSuccessSummary();
   return;
  }
  // V746: Oran akışı hazır olsa bile önce maç önizlemesini çiz; pahalı model/oran eşleştirmesi ekranı bloke etmesin.
@@ -4955,6 +4959,7 @@ async function tahminlerRender(background=false){
   if(!rows.length)return;
   rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
   list.innerHTML="<div class='small' style='padding:5px 2px 10px;color:#aaa'>"+rows.length+" tahmin hazır · diğer maçlar hesaplanıyor…</div>"+predictionRowsHtml(rows.slice(0,150));
+  predictionRefreshSuccessSummary();
   matchWeatherAnnotate(list).catch(()=>{});
   applyPredictionConfidenceFilter();
   list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";
@@ -5040,6 +5045,7 @@ async function tahminlerRender(background=false){
  predictionPreloadReadyKey=preloadKey;
  list.innerHTML=shown.length?predictionRowsHtml(shown):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>";
  list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
+ predictionRefreshSuccessSummary();
  try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,dataKey:preloadKey,html:list.innerHTML,updatedAt:Date.now()}))}catch(e){}
 }
 const SECTION_GUIDES={

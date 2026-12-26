@@ -1,0 +1,50 @@
+name: Premier League Ceza Verisini Güncelle
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/fetch-pl-suspensions.py"
+      - ".github/workflows/fetch-pl-suspensions.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: premier-league-suspensions
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Resmî ceza listesini indir ve JSON oluştur
+        run: python3 scripts/fetch-pl-suspensions.py
+      - name: Veriyi depoya kaydet
+        run: |
+          test -s premier-league-suspensions.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open("premier-league-suspensions.json",encoding="utf-8"))
+          assert d.get("players"), "Ceza listesi boş"
+          assert all(p.get("name") and p.get("club") and p.get("status")=="Cezalı" for p in d["players"])
+          print("Doğrulanan cezalı oyuncu:",len(d["players"]))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add premier-league-suspensions.json
+          if git diff --cached --quiet; then
+            echo "Ceza listesi değişmedi."
+            exit 0
+          fi
+          git commit -m "Premier League resmî ceza listesini güncelle"
+          git pull --rebase origin main
+          git push origin HEAD:main

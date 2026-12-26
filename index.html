@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V804";
+const APP_VERSION = "V805";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4663,59 +4663,80 @@ async function predictionExtraRender(){
  if(!footballIndexesReady||!FIXTURES.length){status.textContent="Fikstür ve geçmiş maç indeksleri hazırlanıyor; hazır olduğunda yeniden aç.";return;}
  const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===date&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  if(!fixtures.length){status.textContent=date+" · Başlamamış maç bulunamadı.";area.innerHTML="<div class='small'>Bu tarihte analiz edilecek maç yok.</div>";return;}
- status.textContent=date+" · "+fixtures.length+" maç için yarı ve gol profili hesaplanıyor...";
+ status.textContent=date+" · "+fixtures.length+" maç için bağımsız takım ve devre profili hesaplanıyor...";
  area.innerHTML="<div class='small'>Bağımsız analiz motoru çalışıyor...</div>";
  const cards=[];
  const pct=p=>"%"+(p*100).toFixed(1);
- const validHalf=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
- const rate=(rows,team,period,venue,predicate)=>{
-  const usable=rows.filter(validHalf).filter(x=>sameTeamName(x.home,team)===venue);
-  const chosen=usable.length>=3?usable:rows.filter(validHalf);
-  if(chosen.length<5)return {count:chosen.length,value:null};
-  let total=0,weight=0;
-  chosen.forEach((x,i)=>{const home=sameTeamName(x.home,team);let own=Number(home?x.ht_home:x.ht_away),opp=Number(home?x.ht_away:x.ht_home);if(period==="second"){own=Number(home?x.ft_home:x.ft_away)-own;opp=Number(home?x.ft_away:x.ft_home)-opp;}const w=Math.pow(.88,i);total+=(predicate(own,opp)?1:0)*w;weight+=w;});
-  return {count:chosen.length,value:weight?total/weight:null};
+ const validFull=m=>Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=0&&Number(m.ft_away)>=0;
+ const validHalf=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&validFull(m)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
+ const weightedVenue=(rows,team,wantHome,scored)=>{
+  let sum=0,weights=0,count=0;
+  rows.forEach((row,i)=>{
+   if(!validFull(row))return;
+   const isHome=sameTeamName(row.home,team);
+   if(isHome!==wantHome)return;
+   const value=Number(scored?(isHome?row.ft_home:row.ft_away):(isHome?row.ft_away:row.ft_home));
+   const w=Math.pow(.88,i);sum+=value*w;weights+=w;count++;
+  });
+  return {value:weights?sum/weights:null,count};
+ };
+ const weightedAll=(rows,team,scored)=>{
+  let sum=0,weights=0,count=0;
+  rows.forEach((row,i)=>{
+   if(!validFull(row))return;
+   const isHome=sameTeamName(row.home,team);
+   const value=Number(scored?(isHome?row.ft_home:row.ft_away):(isHome?row.ft_away:row.ft_home));
+   const w=Math.pow(.88,i);sum+=value*w;weights+=w;count++;
+  });
+  return {value:weights?sum/weights:null,count};
+ };
+ const fullTeamProfile=(rows,team,wantHome,scored,baseline)=>{
+  const venue=weightedVenue(rows,team,wantHome,scored);
+  const all=venue.count>=3?venue:weightedAll(rows,team,scored);
+  if(!Number.isFinite(all.value))return {value:null,count:all.count,venueCount:venue.count,source:"Yetersiz geçmiş"};
+  return {value:(all.value*all.count+baseline*4)/(all.count+4),count:all.count,venueCount:venue.count,source:venue.count>=3?(wantHome?"İç saha":"Deplasman"):"Son maçlar (saha karması)"};
  };
  for(let i=0;i<fixtures.length;i++){
   if(token!==predictionExtraToken)return;
   if(i%8===0){status.textContent=date+" · "+i+" / "+fixtures.length+" maç incelendi · "+cards.length+" aday";await footballYield();if(token!==predictionExtraToken)return;}
-  const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");
-  let t=predictionCache.get(key);if(t===undefined||!t){t=predictFootball(m);if(t)predictionCache.set(key,t);}
-  if(!t||t.fallbackModel||Number(t.homeSamples)<5||Number(t.awaySamples)<5||t.quality!=="İyi")continue;
+  const m=fixtures[i];
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10);
+  const leagueGoal=leagueAverage(m.league_id,m.date);
+  if(homeRows.filter(validFull).length<5||awayRows.filter(validFull).length<5||!Number.isFinite(leagueGoal)||leagueGoal<=0)continue;
+  const hAttack=fullTeamProfile(homeRows,m.home,true,true,leagueGoal);
+  const hDefence=fullTeamProfile(homeRows,m.home,true,false,leagueGoal);
+  const aAttack=fullTeamProfile(awayRows,m.away,false,true,leagueGoal);
+  const aDefence=fullTeamProfile(awayRows,m.away,false,false,leagueGoal);
+  if([hAttack,hDefence,aAttack,aDefence].some(x=>!Number.isFinite(x.value)))continue;
+  let expectedHome=Math.max(.05,Math.min(3.8,hAttack.value*aDefence.value/leagueGoal*1.06));
+  let expectedAway=Math.max(.05,Math.min(3.8,aAttack.value*hDefence.value/leagueGoal/1.06));
+  const h2h=headToHeadGoalRates(m.home,m.away,m.date),h2hSamples=h2h?.samples||0;
+  if(h2h&&h2hSamples>=3){const w=Math.min(.12,h2hSamples*.012);expectedHome=expectedHome*(1-w)+h2h.home*w;expectedAway=expectedAway*(1-w)+h2h.away*w;}
   const firstL=halfGoalLambdas(m.home,m.away,m,"first"),secondL=halfGoalLambdas(m.home,m.away,m,"second");
   if(!firstL||!secondL||firstL.samples<5||secondL.samples<5)continue;
-  const homeVenue=rate(homeRows,m.home,"full",true,(a,b)=>a>0),awayVenue=rate(awayRows,m.away,"full",false,(a,b)=>a>0);
-  const firstHome=rate(homeRows,m.home,"first",true,(a,b)=>a>0),firstAway=rate(awayRows,m.away,"first",false,(a,b)=>a>0);
-  const secondHome=rate(homeRows,m.home,"second",true,(a,b)=>a>0),secondAway=rate(awayRows,m.away,"second",false,(a,b)=>a>0);
-  const h2h=headToHeadGoalRates(m.home,m.away,m.date);
-  const h2hSamples=h2h?.samples||0;
-  const candidates=[];
-  const add=(label,prob,samples,detail,min=.55)=>{
-   if(Number.isFinite(prob)&&prob>=min&&samples>=5)candidates.push({label,prob,samples,detail});
-  };
-  add("+6 Gol",Number(t.six),Math.min(t.homeSamples,t.awaySamples),"Tam maç gol beklentisi "+(Number(t.expectedHome)+Number(t.expectedAway)).toFixed(2));
-  add("İlk Yarı KG Var",Number(t.first),Math.min(firstL.samples,firstHome.count,firstAway.count),"İY ev/deplasman gol eğilimi "+pct(firstHome.value??0)+" / "+pct(firstAway.value??0),.50);
-  add("2. Yarı KG Var",Number(t.second),Math.min(secondL.samples,secondHome.count,secondAway.count),"2Y ev/deplasman gol eğilimi "+pct(secondHome.value??0)+" / "+pct(secondAway.value??0),.50);
+  const firstHomeBtts=btts(firstL.home,firstL.away),secondHomeBtts=btts(secondL.home,secondL.away);
   const first15=totalOver15(firstL.home,firstL.away);
-  add("İlk Yarı 1,5 Üst",first15,firstL.samples,"İlk yarı gol beklentisi "+(firstL.home+firstL.away).toFixed(2),.58);
-  const over45=predictionOverProbability(t.expectedHome,t.expectedAway,5);
-  add("4,5 Üst",over45,Math.min(t.homeSamples,t.awaySamples),"Tam maç gol beklentisi "+(t.expectedHome+t.expectedAway).toFixed(2),.52);
-  add("3,5 Üst",Number(t.over35),Math.min(t.homeSamples,t.awaySamples),"Tam maç gol beklentisi "+(t.expectedHome+t.expectedAway).toFixed(2),.58);
-  if(h2hSamples>=3&&h2h.over35Rate!=null&&Number(t.over35)>=.58&&h2h.over35Rate<.20) {
-   const idx=candidates.findIndex(x=>x.label==="3,5 Üst");if(idx>=0)candidates.splice(idx,1);
-  }
-  const sample=Math.min(t.homeSamples,t.awaySamples,firstL.samples,secondL.samples);
-  const agreement=Number(t.methodAgreement)||0;
-  const confidence=Math.min(95,Math.round(45+Math.min(sample,10)*2.2+agreement*18+(h2hSamples>=3?4:0)));
+  const over45=totalOver45(expectedHome,expectedAway),over35=totalOver35(expectedHome,expectedAway),plus6=sixPlus(expectedHome,expectedAway);
+  const candidates=[];
+  const add=(label,prob,samples,detail,min=.55)=>{if(Number.isFinite(prob)&&prob>=min&&samples>=5)candidates.push({label,prob,samples,detail});};
+  add("+6 Gol",plus6,Math.min(hAttack.count,aAttack.count),"Bağımsız tam maç gol beklentisi "+(expectedHome+expectedAway).toFixed(2));
+  add("İlk Yarı KG Var",firstHomeBtts,firstL.samples,"İY gol beklentisi "+(firstL.home+firstL.away).toFixed(2)+" · "+firstL.source,.50);
+  add("2. Yarı KG Var",secondHomeBtts,secondL.samples,"2Y gol beklentisi "+(secondL.home+secondL.away).toFixed(2)+" · "+secondL.source,.50);
+  add("İlk Yarı 1,5 Üst",first15,firstL.samples,"İY gol beklentisi "+(firstL.home+firstL.away).toFixed(2),.58);
+  add("4,5 Üst",over45,Math.min(hAttack.count,aAttack.count),"Bağımsız tam maç gol beklentisi "+(expectedHome+expectedAway).toFixed(2),.52);
+  add("3,5 Üst",over35,Math.min(hAttack.count,aAttack.count),"Bağımsız tam maç gol beklentisi "+(expectedHome+expectedAway).toFixed(2),.58);
+  if(h2hSamples>=3&&h2h.over35Rate!=null&&h2h.over35Rate<.20){const idx=candidates.findIndex(x=>x.label==="3,5 Üst");if(idx>=0)candidates.splice(idx,1);}
+  const sample=Math.min(hAttack.count,hDefence.count,aAttack.count,aDefence.count,firstL.samples,secondL.samples);
+  const coverage=Math.min(1,sample/10),halfCoverage=Math.min(1,Math.min(firstL.samples,secondL.samples)/10);
+  const confidence=Math.min(92,Math.round(52+coverage*20+halfCoverage*14+(h2hSamples>=3?4:0)));
   if(confidence<65)continue;
-  for(const pick of candidates){pick.confidence=confidence;pick.h2hSamples=h2hSamples;pick.venueEvidence={home:homeVenue.count,away:awayVenue.count};}
-  if(candidates.length)cards.push({m,picks:candidates.sort((a,b)=>b.prob-a.prob),confidence,sample});
+  for(const pick of candidates){pick.confidence=confidence;pick.h2hSamples=h2hSamples;}
+  if(candidates.length)cards.push({m,picks:candidates.sort((a,b)=>b.prob-a.prob),confidence,sample,expectedHome,expectedAway,hAttack,hDefence,aAttack,aDefence});
  }
  if(token!==predictionExtraToken)return;
  cards.sort((a,b)=>b.confidence-a.confidence||b.picks[0].prob-a.picks[0].prob);
- area.innerHTML=cards.length?cards.slice(0,60).map(x=>"<article class='panel' style='border-left-color:#9b7cff'><b>"+liveEsc(x.m.home)+" – "+liveEsc(x.m.away)+"</b><div class='small'>"+liveEsc(x.m.date)+" · "+liveEsc(x.m.time)+" · "+liveEsc(leagueView(x.m))+"</div>"+x.picks.map(p=>"<div style='display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #34303e'><span><b>"+liveEsc(p.label)+"</b><small class='small' style='display:block'>"+liveEsc(p.detail)+" · "+p.samples+" örnek</small></span><span style='text-align:right;white-space:nowrap'><b style='color:#c6a8ff'>"+pct(p.prob)+"</b><small class='small' style='display:block'>Güven %"+x.confidence+"</small></span></div>").join("")+"<div class='small' style='margin-top:5px'>İY/2Y örnekleri: "+x.sample+" · İkili rekabet: "+(x.picks[0].h2hSamples||0)+" maç</div></article>").join(""):"<div class='panel'>Bu tarihte gelişmiş analiz eşiklerini geçen aday bulunamadı. Veri yetersizliğinde tahmin üretilmedi.</div>";
- status.textContent=date+" · "+fixtures.length+" maç incelendi · "+cards.length+" gelişmiş aday · aynı maçta birden fazla seçim mümkün.";
+ area.innerHTML=cards.length?cards.slice(0,60).map(x=>"<article class='panel' style='border-left-color:#9b7cff'><b>"+liveEsc(x.m.home)+" – "+liveEsc(x.m.away)+"</b><div class='small'>"+liveEsc(x.m.date)+" · "+liveEsc(x.m.time)+" · "+liveEsc(leagueView(x.m))+"</div><div class='small' style='margin:5px 0'>Ekstra gol beklentisi: "+x.expectedHome.toFixed(2)+" – "+x.expectedAway.toFixed(2)+" · İç saha/deplasman örnekleri: "+x.hAttack.venueCount+"/"+x.aAttack.venueCount+"</div>"+x.picks.map(p=>"<div style='display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #34303e'><span><b>"+liveEsc(p.label)+"</b><small class='small' style='display:block'>"+liveEsc(p.detail)+" · "+p.samples+" örnek</small></span><span style='text-align:right;white-space:nowrap'><b style='color:#c6a8ff'>"+pct(p.prob)+"</b><small class='small' style='display:block'>Model güven puanı "+x.confidence+"</small></span></div>").join("")+"<div class='small' style='margin-top:5px'>İY/2Y örnekleri: "+x.sample+" · İkili rekabet: "+(x.picks[0].h2hSamples||0)+" maç</div></article>").join(""):"<div class='panel'>Bu tarihte bağımsız gelişmiş analiz eşiklerini geçen aday bulunamadı. Veri yetersizliğinde tahmin üretilmedi.</div>";
+ status.textContent=date+" · "+fixtures.length+" maç incelendi · "+cards.length+" bağımsız gelişmiş aday · ana tahmin motoru kullanılmadı.";
 }
 function applyPredictionConfidenceFilter(){
  const list=$("predictionsList");if(!list)return;

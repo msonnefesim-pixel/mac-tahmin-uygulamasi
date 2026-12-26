@@ -20,12 +20,18 @@ try {
   );
 
   const report = await page.evaluate(async () => {
-    const all = HISTORY.filter(m =>
-      /^\d{4}-\d{2}-\d{2}$/.test(String(m.date || "")) &&
-      Number.isFinite(Number(m.ft_home)) &&
-      Number.isFinite(Number(m.ft_away)) &&
-      Number(m.ft_home) >= 0 && Number(m.ft_away) >= 0
-    ).sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    const diagnostics = {
+      historyLength: HISTORY.length,
+      sample: HISTORY.slice(0, 3).map(m => ({ date:m.date, ft_home:m.ft_home, ft_away:m.ft_away, keys:Object.keys(m||{}) }))
+    };
+    const all = HISTORY.filter(m => {
+      const date = String(m.date || "").slice(0, 10);
+      return date.length === 10 && Number.isFinite(Date.parse(date + "T00:00:00Z")) &&
+        m.ft_home !== null && m.ft_home !== undefined && m.ft_home !== "" &&
+        m.ft_away !== null && m.ft_away !== undefined && m.ft_away !== "" &&
+        Number.isFinite(Number(m.ft_home)) && Number.isFinite(Number(m.ft_away)) &&
+        Number(m.ft_home) >= 0 && Number(m.ft_away) >= 0;
+    }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
     const test = all.slice(start);
     const markets = {
@@ -102,7 +108,7 @@ try {
     });
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
-      totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
+      diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
       testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
     };

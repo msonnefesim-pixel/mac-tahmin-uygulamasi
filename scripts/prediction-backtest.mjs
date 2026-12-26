@@ -70,8 +70,13 @@ try {
       if(!Number.isFinite(value))return "Bilinmiyor";
       if(value<.40)return "<0,40";
       if(value<.60)return "0,40–0,59";
-      if(value<.80)return "0,60–0,79";
-      return "≥0,80";
+      if(value<.70)return "0,60–0,69";
+      if(value<.80)return "0,70–0,79";
+      if(value<.85)return "0,80–0,84";
+      if(value<.90)return "0,85–0,89";
+      if(value<.95)return "0,90–0,94";
+      if(value<.98)return "0,95–0,97";
+      return "0,98–1,00";
     };
     const ensureAgreement = key => {
       if(!agreementGroups.has(key))agreementGroups.set(key,makeGroup(key));

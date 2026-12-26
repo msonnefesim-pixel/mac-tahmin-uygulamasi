@@ -35,7 +35,7 @@ try {
     const upcoming = FIXTURES.filter(m => {
       const d = String(m.date || "").slice(0, 10);
       const time = String(m.time || "").trim();
-      if (d < start || d > end || !/^\\d{1,2}:\\d{2}$/.test(time)) return false;
+      if (d < start || d > end || !/^\d{1,2}:\d{2}$/.test(time)) return false;
       const kickoff = Date.parse(d + "T" + time + ":00+03:00");
       return Number.isFinite(kickoff) && kickoff > Date.now();
     });

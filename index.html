@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V790";
+const APP_VERSION = "V791";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4644,7 +4644,14 @@ async function tahminlerRender(background=false){
    status.textContent=selectedDate+" · Kayıtlı tahminler gösteriliyor; güncel veriler arka planda kontrol ediliyor.";
   }
  }catch(e){}
- const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const fixtureSource=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ // V791: Aynı maç farklı lig/sağlayıcı kayıtlarıyla birden fazla kez gelirse tek fikstür olarak işle.
+ const fixtureSeen=new Set(),fixtures=[];
+ for(const match of fixtureSource){
+  const fixtureKey=[String(match.date||"").slice(0,10),successNorm(match.home),successNorm(match.away)].join("|");
+  if(fixtureSeen.has(fixtureKey))continue;
+  fixtureSeen.add(fixtureKey);fixtures.push(match);
+ }
  const preview=()=>{
   if(list.dataset.viewKey===viewKey&&list.children.length)return;
   const upcoming=fixtures.slice(0,150);

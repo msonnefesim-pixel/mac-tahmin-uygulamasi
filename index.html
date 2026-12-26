@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V819";
+const APP_VERSION = "V820";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4894,6 +4894,31 @@ function applyPredictionConfidenceFilter(){
   row.style.display=minimum===0||Number.isFinite(probability)&&probability>=minimum?"":"none";
  }
 }
+function predictionRemoveStartedRows(root){
+ if(!root)return 0;
+ let removed=0;
+ root.querySelectorAll("[data-prediction-row='1']").forEach(row=>{
+  const date=row.dataset.weatherDate||"",time=row.dataset.weatherTime||"";
+  if(date&&time&&macBasladiMi({date,time,home:row.dataset.weatherHome||"",away:row.dataset.weatherAway||""})){
+   row.remove();removed++;
+  }
+ });
+ if(removed){
+  const remaining=root.querySelectorAll("[data-prediction-row='1']").length;
+  const status=$("predictionsStatus");
+  if(status)status.textContent=remaining
+   ?remaining+" tahmin listede · başlayan "+removed+" maç kaldırıldı."
+   :"Seçilen tarihte başlamamış maç kalmadı; başlayan maçlar listeden kaldırıldı.";
+ }
+ return removed;
+}
+function predictionStartedMatchWatcher(){
+ if(activeTabName!=="predictions")return;
+ const list=$("predictionsList");if(!list)return;
+ predictionRemoveStartedRows(list);
+}
+setInterval(predictionStartedMatchWatcher,15000);
+
 async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
@@ -4907,7 +4932,7 @@ async function tahminlerRender(background=false){
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
   if(saved&&saved.key===viewKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
-   list.innerHTML=saved.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.stalePreview=saved.dataKey===preloadKey?"0":"1";
+   list.innerHTML=saved.html;predictionRemoveStartedRows(list);list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.stalePreview=saved.dataKey===preloadKey?"0":"1";
    applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
    status.textContent=saved.dataKey===preloadKey
     ?selectedDate+" · Kayıtlı tahminler anında gösterildi."
@@ -4920,7 +4945,7 @@ async function tahminlerRender(background=false){
   const cached=data?.views?.[viewKey];
   if(cached&&typeof cached.html==="string"&&cached.html.length>0&&
      (list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1"||list.dataset.stalePreview==="1")){
-   list.innerHTML=cached.html;list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";list.dataset.stalePreview="0";applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
+   list.innerHTML=cached.html;predictionRemoveStartedRows(list);list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";list.dataset.stalePreview="0";applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
    status.textContent=selectedDate+" · Hazır tahminler gösteriliyor; güncel veriler doğrulanıyor.";
   }
  }).catch(()=>{});
@@ -4950,6 +4975,7 @@ async function tahminlerRender(background=false){
  const cachedView=staticCache?.views?.[viewKey];
  if(cachedView&&typeof cachedView.html==="string"){
   list.innerHTML=cachedView.html;
+  predictionRemoveStartedRows(list);
   list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
   matchWeatherAnnotate(list).catch(()=>{});
   predictionPreloadReadyKey=preloadKey;
@@ -5052,6 +5078,7 @@ async function tahminlerRender(background=false){
 
  predictionPreloadReadyKey=preloadKey;
  list.innerHTML=shown.length?predictionRowsHtml(shown):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>";
+ predictionRemoveStartedRows(list);
  list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
  predictionRefreshSuccessSummary();
  try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,dataKey:preloadKey,html:list.innerHTML,updatedAt:Date.now()}))}catch(e){}

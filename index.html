@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V811";
+const APP_VERSION = "V812";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2680,11 +2680,37 @@ async function matchAbsenceLeagueFeed(slug){
  MATCH_ABSENCE_CACHE.set(slug,promise);
  const result=await promise;if(!result)MATCH_ABSENCE_CACHE.delete(slug);return result;
 }
+const MATCH_PL_DISCIPLINE_URL="https://www.premierleague.com/en/news/4425344?%24web_only=true";
+let MATCH_PL_DISCIPLINE_CACHE=null;
+async function matchPremierLeagueDiscipline(){
+ if(MATCH_PL_DISCIPLINE_CACHE)return MATCH_PL_DISCIPLINE_CACHE;
+ MATCH_PL_DISCIPLINE_CACHE=(async()=>{try{
+  const response=await fetch(MATCH_PL_DISCIPLINE_URL,{cache:"no-store"});
+  if(!response.ok)return null;
+  const html=await response.text(),doc=new DOMParser().parseFromString(html,"text/html");
+  const tables=[...doc.querySelectorAll("table")];
+  for(const table of tables){
+   const header=teamNameKey(table.querySelector("tr")?.textContent||"");
+   if(!header.includes("player")||!header.includes("club")||!header.includes("suspendedfor"))continue;
+   const rows=[...table.querySelectorAll("tr")].slice(1),clubs={LIV:"Liverpool",HUL:"Hull",ARS:"Arsenal",AVL:"Aston Villa",BOU:"Bournemouth",BRE:"Brentford",BHA:"Brighton",CHE:"Chelsea",COV:"Coventry",CRY:"Crystal Palace",EVE:"Everton",FUL:"Fulham",IPS:"Ipswich",LEE:"Leeds",MCI:"Manchester City",MUN:"Manchester United",NEW:"Newcastle",NFO:"Nottingham Forest",SUN:"Sunderland",TOT:"Tottenham"};
+   const parsed=[];
+   for(const tr of rows){const cells=[...tr.querySelectorAll("th,td")].map(x=>x.textContent.trim());if(cells.length<2)continue;const club=clubs[cells[1].toUpperCase()]||cells[1];if(!cells[0]||!club)continue;let found=parsed.find(x=>x.key===matchAbsenceTeamKey(club));if(!found){found={name:club,key:matchAbsenceTeamKey(club),players:[],reported:true};parsed.push(found)}found.players.push({name:cells[0],status:"Cezalı",detail:cells[3]||"Premier League ceza listesi"});}
+   return parsed.length?parsed:null;
+  }
+  return null;
+ }catch(e){return null}})();
+ const result=await MATCH_PL_DISCIPLINE_CACHE;if(!result)MATCH_PL_DISCIPLINE_CACHE=null;return result;
+}
 async function matchAbsenceForTeam(team,leagueId){
- const slug=matchAbsenceLeagueSlug(leagueId);if(!slug)return {state:"unsupported",players:[]};
- const feed=await matchAbsenceLeagueFeed(slug);if(!feed)return {state:"unknown",players:[]};
- const row=feed.find(x=>x.key===matchAbsenceTeamKey(team));
- return row?{state:row.players.length?"reported":"clear",players:row.players}:{state:"unknown",players:[]};
+ const slug=matchAbsenceLeagueSlug(leagueId);if(!slug)return {state:"unsupported",players:[],source:""};
+ const [feed,plFeed]=await Promise.all([matchAbsenceLeagueFeed(slug),slug==="eng.1"?matchPremierLeagueDiscipline():Promise.resolve(null)]);
+ const key=matchAbsenceTeamKey(team),row=feed?.find(x=>x.key===key),plRow=plFeed?.find(x=>x.key===key);
+ const players=[...(row?.players||[]),...(plRow?.players||[])];
+ const unique=players.filter((p,i,a)=>a.findIndex(x=>matchAbsenceTeamKey(x.name)===matchAbsenceTeamKey(p.name))===i);
+ if(unique.length)return {state:"reported",players:unique,source:plRow?"Premier League + ESPN":"ESPN"};
+ if(row)return {state:"clear",players:[],source:"ESPN"};
+ if(plRow)return {state:"clear",players:[],source:"Premier League ceza listesi"};
+ return {state:"unknown",players:[],source:""};
 }
 async function matchAbsenceAnnotate(root){
  if(!root)return;
@@ -2696,8 +2722,8 @@ async function matchAbsenceAnnotate(root){
   const [home,away]=await Promise.all([matchAbsenceForTeam(card.dataset.absenceHome,card.dataset.absenceLeague),matchAbsenceForTeam(card.dataset.absenceAway,card.dataset.absenceLeague)]);
   if(!card.isConnected)continue;
   const box=document.createElement("div");box.style.cssText="margin-top:8px;padding:8px;border:1px solid #65512b;border-left:4px solid #d4a83e;border-radius:7px;background:#211d12;color:#f4e2aa;font-size:11px;line-height:1.5";
-  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: ESPN kaynağında bildirilen eksik yok.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
-  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: ESPN · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
+  const teamLine=(name,data)=>{if(data.state==="unsupported")return "<b>"+name+"</b>: Bu lig için doğrulanmış eksik kaynağı yok.";if(data.state==="unknown")return "<b>"+name+"</b>: Sakat/cezalı bilgisi bulunamadı.";if(data.state==="clear")return "<b>"+name+"</b>: "+(data.source||"Kaynak")+" listesinde doğrulanmış cezalı yok; sakatlık kaydı ayrıca doğrulanamadı.";return "<b>"+name+"</b>: "+data.players.map(p=>p.status+" — "+p.name+(p.detail?" ("+p.detail+")":"")).join("; ");};
+  box.innerHTML="<b>🩺 SAKAT / CEZALI BİLGİSİ</b><div style='margin-top:4px'>"+teamLine(card.dataset.absenceHome,home)+"</div><div style='margin-top:3px'>"+teamLine(card.dataset.absenceAway,away)+"</div><small style='display:block;margin-top:5px;color:#aaa'>Kaynak: Premier League resmî ceza listesi + ESPN sakatlık akışı · Bilgi tahmin yüzdelerine dahil edilmez.</small>";
   card.appendChild(box);
  }
 }

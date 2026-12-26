@@ -61,6 +61,10 @@ try {
     });
     const groups = new Map();
     const agreementGroups = new Map();
+    const foldGroups = Array.from({length:3}, (_, index) => ({
+      fold:index+1, startDate:null, endDate:null, matches:0,
+      markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()]))
+    }));
     const makeGroup = key => ({quality:key,markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()])),matches:0});
     const ensure = key => {
       if(!groups.has(key))groups.set(key,makeGroup(key));
@@ -93,6 +97,10 @@ try {
     const outcome=(h,a)=>h>a?"1":h<a?"2":"X";
     for(let i=0;i<test.length;i++){
       const m=test[i];
+      const fold=foldGroups[Math.min(2,Math.floor(i*3/test.length))];
+      fold.startDate ??= m.date;
+      fold.endDate=m.date;
+      fold.matches++;
       let t;
       try{t=predictFootball(m)}catch{continue}
       if(!t)continue;
@@ -121,6 +129,7 @@ try {
       for(const [key,p,y] of items){
         update(group.markets[key],Number(p),y);
         update(agreementGroup.markets[key],Number(p),y);
+        update(fold.markets[key],Number(p),y);
       }
       if(i%25===0 || i===test.length-1) console.log(`Kör test ilerleme: ${i+1}/${test.length} maç`);
       if(i%10===9)await new Promise(resolve=>setTimeout(resolve,0));
@@ -140,7 +149,8 @@ try {
       diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
       testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
-      marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))}))
+      marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
+      chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))}))
     };
   });
   if (!report.testedMatches || !report.groups.length) {

@@ -1,20 +1,20 @@
 {
   "source": "Premier League resmî ceza listesi",
   "sourceUrl": "https://www.premierleague.com/en/news/4425344?%24web_only=true",
-  "updatedAt": "2026-12-26T14:05:11.280144+00:00",
+  "updatedAt": "2026-12-26T21:44:31.264664+00:00",
   "players": [
     {
       "name": "Joao Gomes",
       "club": "AVL",
       "clubName": "Aston Villa",
-      "matchweek": "GW17-18",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {
-      "name": "Caoimhin Kelleher",
-      "club": "BRE",
-      "clubName": "Brentford",
-      "matchweek": "GW17",
+      "name": "Adrien Truffert",
+      "club": "BOU",
+      "clubName": "Bournemouth",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {
@@ -25,45 +25,31 @@
       "status": "Cezalı"
     },
     {
-      "name": "James Garner",
-      "club": "EVE",
-      "clubName": "Everton",
-      "matchweek": "GW17",
+      "name": "Brooke Norton-Cuffy",
+      "club": "HUL",
+      "clubName": "Hull City",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {
-      "name": "Antonee Robinson",
-      "club": "FUL",
-      "clubName": "Fulham",
-      "matchweek": "GW17",
+      "name": "Lucas Gourna-Douath",
+      "club": "HUL",
+      "clubName": "Hull City",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {
-      "name": "Shea Charles",
-      "club": "FUL",
-      "clubName": "Fulham",
-      "matchweek": "GW17",
-      "status": "Cezalı"
-    },
-    {
-      "name": "Ethan Ampadu",
-      "club": "LEE",
-      "clubName": "Leeds United",
-      "matchweek": "GW17",
-      "status": "Cezalı"
-    },
-    {
-      "name": "Ronald Araujo",
+      "name": "Milos Kerkez",
       "club": "LIV",
       "clubName": "Liverpool",
-      "matchweek": "GW17",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {
-      "name": "Yoane Wissa",
-      "club": "NEW",
-      "clubName": "Newcastle United",
-      "matchweek": "GW17",
+      "name": "Nilson Angulo",
+      "club": "SUN",
+      "clubName": "Sunderland",
+      "matchweek": "GW18",
       "status": "Cezalı"
     }
   ]

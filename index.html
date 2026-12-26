@@ -4741,6 +4741,10 @@ async function tahminlerRender(background=false){
    if(selectedMarket!=="all"&&best.market!==selectedMarket)continue;
    if(best.source==="Resmî piyasa")marketOnly++;
    rows.push({m,best});
+   if(rows.length===1||rows.length%5===0){
+    renderReadyPredictions();
+    status.textContent=rows.length+" tahmin hazır · kalan maçlar hesaplanıyor.";
+   }
   }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
   if(i%7===6||i===fixtures.length-1){
    renderReadyPredictions();

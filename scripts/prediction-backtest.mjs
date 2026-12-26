@@ -7,6 +7,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   page.on("pageerror", error => { throw error; });
+  page.on("console", message => { if (message.type() === "log") console.log(message.text()); });
   await page.goto("http://127.0.0.1:4173/index.html", {
     waitUntil: "domcontentloaded",
     timeout: 120_000
@@ -33,7 +34,11 @@ try {
         Number(m.ft_home) >= 0 && Number(m.ft_away) >= 0;
     }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
-    const test = all.slice(start);
+    const candidates = all.slice(start);
+    // Keep a representative chronological sample so the browser does not stall on huge histories.
+    const test = candidates.length > 300
+      ? Array.from({length:300}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 299)])
+      : candidates;
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },
       resultX: { label:"Maç sonucu X", kind:"binary" },
@@ -112,7 +117,8 @@ try {
         update(group.markets[key],Number(p),y);
         update(agreementGroup.markets[key],Number(p),y);
       }
-      if(i%50===49)await new Promise(resolve=>setTimeout(resolve,0));
+      if(i%25===0 || i===test.length-1) console.log(`Kör test ilerleme: ${i+1}/${test.length} maç`);
+      if(i%10===9)await new Promise(resolve=>setTimeout(resolve,0));
     }
     const finishBucket=b=>({
       n:b.n,

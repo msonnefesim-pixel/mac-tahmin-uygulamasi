@@ -38,13 +38,12 @@ try {
     const old = JSON.parse(await readFile(reportPath, "utf8"));
     const reusable = old.dataUpdated === meta.dataUpdated &&
       old.historyCount === meta.historyCount &&
-      old.analysisRevision === meta.analysisRevision &&
       old.html && old.html.length > 100;
     if (reusable) {
       if (old.appVersion !== meta.appVersion) {
         old.appVersion = meta.appVersion;
         await writeFile(reportPath, JSON.stringify(old), "utf8");
-        console.log("Veri ve analiz örneklemi değişmedi; mevcut merkezi rapor yeni uygulama sürümüne bağlandı, ağır hesaplama atlandı.", meta);
+        console.log("Geçmiş veri zaman damgası ve maç sayısı değişmedi; mevcut doğrulanmış merkezi rapor yeni uygulama sürümüne bağlandı, ağır hesaplama atlandı.", meta);
       } else {
         console.log("Merkezi rapor zaten güncel; yeniden hesaplama atlandı.", meta);
       }

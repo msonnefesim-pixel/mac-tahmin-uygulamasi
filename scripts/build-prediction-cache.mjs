@@ -36,7 +36,7 @@ try {
       .filter(m => {
         const d = String(m.date || "").slice(0, 10);
         return d >= start && d <= end &&
-          /^\\d{1,2}:\\d{2}$/.test(String(m.time || "")) &&
+          /^\d{1,2}:\d{2}$/.test(String(m.time || "")) &&
           !macBasladiMi(m);
       })
       .map(m => String(m.date).slice(0, 10))
@@ -80,8 +80,11 @@ try {
   if (!cache.historyUpdated || !cache.iddaaUpdatedAt) {
     throw new Error("Tahmin önbelleği veri sürüm bilgileri eksik.");
   }
-  await writeFile("prediction-cache.json", JSON.stringify(cache), "utf8");
   const total = Object.values(cache.views).reduce((n, view) => n + view.count, 0);
+  if (!cache.dateCount || !Object.keys(cache.views).length || !total) {
+    throw new Error("Tahmin önbelleği boş üretildi; geçerli maç/tahmin bulunamadı. Boş önbellek yayınlanmayacak.");
+  }
+  await writeFile("prediction-cache.json", JSON.stringify(cache), "utf8");
   console.log("Premium tahmin önbelleği üretildi:", {
     appVersion: cache.appVersion,
     dateCount: cache.dateCount,

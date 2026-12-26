@@ -27,7 +27,7 @@ button.secondary,.tab-button{background:#292929;color:#fff;border:1px solid #555
 .tab-button.active{background:linear-gradient(145deg,#741326,#300b13);color:#fff;border-color:#ff536e;box-shadow:inset 0 0 9px #ff536e55,0 0 5px #ff304f,0 0 13px #c8102eaa,0 0 22px #c8102e55;text-shadow:0 0 7px #ff9aaa}
 .tab-button:active{transform:translateY(1px)}
 .tab-button:focus-visible{outline:2px solid #ff8295;outline-offset:2px}
-@media(prefers-reduced-motion:no-preference){.tab-button.active{animation:mainTabNeon 3.2s ease-in-out infinite alternate}@keyframes mainTabNeon{from{box-shadow:inset 0 0 7px #ff536e44,0 0 4px #ff304f,0 0 10px #c8102e77}to{box-shadow:inset 0 0 11px #ff536e66,0 0 7px #ff304f,0 0 17px #c8102eaa}}}
+.tab-button.active{animation:none;box-shadow:inset 0 0 5px #ff536e33,0 0 5px #c8102e66}
 .hidden{display:none!important}
 /* V616 - Gol Analiz Merkezi secim butonlari */
 #golAnalizAltMenu button[data-goal-tab]{
@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V795";
+const APP_VERSION = "V796";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4654,7 +4654,7 @@ async function tahminlerRender(background=false){
  }
  const preview=()=>{
   if(list.dataset.viewKey===viewKey&&list.children.length)return;
-  const upcoming=fixtures.slice(0,150);
+  const upcoming=fixtures.slice(0,30);
   list.innerHTML=upcoming.length?upcoming.map(m=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><span class='small' style='color:#f5c400;text-align:right'>Analiz hazırlanıyor…</span></div>").join(""):"<div class='small' style='padding:12px 2px'>Seçilen tarihte henüz başlamamış maç bulunamadı.</div>";
   list.dataset.viewKey=viewKey;
  };
@@ -4725,18 +4725,11 @@ async function tahminlerRender(background=false){
    if(best.source==="Resmî piyasa")marketOnly++;
    rows.push({m,best});
   }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
-  if(i%4===3||i===fixtures.length-1){
+  if(i%7===7||i===fixtures.length-1){
    status.textContent="Tahminler hazırlanıyor: "+(i+1)+" / "+fixtures.length+" maç";
+   // Her küçük grupta ana iş parçacığını serbest bırak; listeyi sürekli yeniden çizme.
    await footballYield();
    if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
-   // V747: Sonuçları tüm fikstür bitene kadar bekletme; her küçük grupta ekrana bas.
-   const partial=rows.slice(0,150);
-   const partialHtml=partial.length?partial.map(({m,best})=>"<div style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join(""):"";
-   if(partialHtml){
-    list.innerHTML=partialHtml+"<div class='small' style='padding:8px 2px;color:#bbb'>Diğer maçların analizi sürüyor…</div>";
-    list.dataset.viewKey=viewKey;
-    try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,html:list.innerHTML,updatedAt:Date.now(),partial:true}))}catch(e){}
-   }
   }
  }
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
@@ -5082,6 +5075,8 @@ function sekmeAc(name,fromBack=false){
   try{history.pushState({yapaycinTab:name,yapaycinGuard:true},"",location.href)}catch(e){}
  }
  if(activeTabName==="iyms"&&name!=="iyms")iymsRunToken++;
+ // Tahmin taramasını sekmeden çıkıldığı anda iptal et; ana iş parçacığını meşgul etmesin.
+ if(activeTabName==="predictions"&&name!=="predictions")predictionListRenderToken++;
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
@@ -5117,7 +5112,7 @@ function sekmeAc(name,fromBack=false){
    if(name==="golAnaliz")golAnalizAltSekme("sixPlus");
   if(name==="betTrends")istatistikDedektifiRender();
   if(name==="basketball")basketballRender(false);
- },35);
+ },0);
  });
 }
 

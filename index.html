@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V800";
+const APP_VERSION = "V801";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4633,7 +4633,8 @@ async function predictionLoadStaticCache(requireFresh=true){
  if(!predictionStaticCachePromise){
   predictionStaticCachePromise=fetch("./prediction-cache.json?v="+APP_VERSION,{cache:"no-store"})
    .then(response=>response.ok?response.json():null)
-   .catch(()=>null);
+   .then(data=>{if(!data||data.appVersion!==APP_VERSION)predictionStaticCachePromise=null;return data;})
+   .catch(()=>{predictionStaticCachePromise=null;return null;});
  }
  const data=predictionStaticCache||await predictionStaticCachePromise;
  if(data)predictionStaticCache=data;

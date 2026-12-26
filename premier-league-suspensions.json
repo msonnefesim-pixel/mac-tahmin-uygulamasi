@@ -1,0 +1,70 @@
+{
+  "source": "Premier League resmî ceza listesi",
+  "sourceUrl": "https://www.premierleague.com/en/news/4425344?%24web_only=true",
+  "updatedAt": "2026-12-26T14:05:11.280144+00:00",
+  "players": [
+    {
+      "name": "Joao Gomes",
+      "club": "AVL",
+      "clubName": "Aston Villa",
+      "matchweek": "GW17-18",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Caoimhin Kelleher",
+      "club": "BRE",
+      "clubName": "Brentford",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Levi Colwill",
+      "club": "CHE",
+      "clubName": "Chelsea",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "James Garner",
+      "club": "EVE",
+      "clubName": "Everton",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Antonee Robinson",
+      "club": "FUL",
+      "clubName": "Fulham",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Shea Charles",
+      "club": "FUL",
+      "clubName": "Fulham",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Ethan Ampadu",
+      "club": "LEE",
+      "clubName": "Leeds United",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Ronald Araujo",
+      "club": "LIV",
+      "clubName": "Liverpool",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Yoane Wissa",
+      "club": "NEW",
+      "clubName": "Newcastle United",
+      "matchweek": "GW17",
+      "status": "Cezalı"
+    }
+  ]
+}

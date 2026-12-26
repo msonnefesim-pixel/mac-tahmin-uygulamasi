@@ -57,7 +57,7 @@ try {
     };
     const makeBucket = () => ({
       n:0, correct:0, brier:0, logLoss:0, probability:0, actual:0,
-      thresholds:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0}))
+      thresholds:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0,actual:0}))
     });
     const groups = new Map();
     const agreementGroups = new Map();
@@ -88,7 +88,7 @@ try {
       bucket.brier+=(p-y)**2;
       bucket.logLoss-=Math.log(Math.max(1e-9,Math.min(1-1e-9,y?p:1-p)));
       bucket.probability+=p;bucket.actual+=y;
-      for(const threshold of bucket.thresholds)if(p>=threshold.min){threshold.n++;threshold.correct+=y?1:0;}
+      for(const threshold of bucket.thresholds)if(p>=threshold.min){threshold.n++;threshold.correct+=y?1:0;threshold.brier+=(p-y)**2;threshold.probability+=p;threshold.actual+=y;}
     };
     const outcome=(h,a)=>h>a?"1":h<a?"2":"X";
     for(let i=0;i<test.length;i++){
@@ -133,7 +133,7 @@ try {
       meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,
       actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,
       calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,
-      thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null}))
+      thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,confidence:x.n<30?"Yetersiz örneklem":x.n<60?"Ön değerlendirme":"Daha güçlü örneklem"}))
     });
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,

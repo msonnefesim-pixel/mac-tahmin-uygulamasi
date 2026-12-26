@@ -41,6 +41,7 @@ try {
     });
     const dates = [...new Set(upcoming.map(m => String(m.date).slice(0, 10)))].sort();
     console.log("Önbellek fikstür taraması:", { start, end, fixtures: FIXTURES.length, upcoming: upcoming.length, dates });
+    if (!dates.length) throw new Error("Gelecek yedi gün için saatli fikstür bulunamadı; önbellek boş yayımlanmayacak.");
 
     const views = {};
     const dateInput = document.getElementById("predictionsDate");

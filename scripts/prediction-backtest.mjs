@@ -61,6 +61,7 @@ try {
     });
     const groups = new Map();
     const agreementGroups = new Map();
+    const leagueGroups = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
       fold:index+1, startDate:null, endDate:null, matches:0,
       markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()]))
@@ -86,6 +87,10 @@ try {
       if(!agreementGroups.has(key))agreementGroups.set(key,makeGroup(key));
       return agreementGroups.get(key);
     };
+    const ensureLeague = key => {
+      if(!leagueGroups.has(key))leagueGroups.set(key,makeGroup(key));
+      return leagueGroups.get(key);
+    };
     const update = (bucket,p,y) => {
       if(!Number.isFinite(p)||p<0||p>1||![0,1].includes(y))return;
       bucket.n++;bucket.correct+=((p>=.5)===Boolean(y))?1:0;
@@ -108,6 +113,9 @@ try {
       const group=ensure(quality);group.matches++;
       const agreementKey=agreementBand(Number(t.marketAgreement));
       const agreementGroup=ensureAgreement(agreementKey);agreementGroup.matches++;
+      const leagueLabel=typeof finishedMatchesLeagueName==="function"?finishedMatchesLeagueName(m):String(m.league||m.league_name||m.competition||"Lig bilgisi yok");
+      const leagueKey=String(m.league_id||m.leagueId||"BILINMIYOR")+" | "+leagueLabel;
+      const leagueGroup=ensureLeague(leagueKey);leagueGroup.quality=leagueLabel;leagueGroup.matches++;
       const h=Number(m.ft_home),a=Number(m.ft_away),goals=h+a;
       const htValid=m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&h>=Number(m.ht_home)&&a>=Number(m.ht_away);
       const pOver45=predictionOverProbability(Number(t.expectedHome),Number(t.expectedAway),5);
@@ -130,6 +138,7 @@ try {
         update(group.markets[key],Number(p),y);
         update(agreementGroup.markets[key],Number(p),y);
         update(fold.markets[key],Number(p),y);
+        update(leagueGroup.markets[key],Number(p),y);
       }
       if(i%25===0 || i===test.length-1) console.log(`Kör test ilerleme: ${i+1}/${test.length} maç`);
       if(i%10===9)await new Promise(resolve=>setTimeout(resolve,0));
@@ -150,6 +159,7 @@ try {
       testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
+      leagueGroups:[...leagueGroups.values()].map(g=>({league:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})).sort((a,b)=>b.matches-a.matches),
       chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))}))
     };
   });

@@ -38,6 +38,7 @@ try {
     const old = JSON.parse(await readFile(reportPath, "utf8"));
     const reusable = old.dataUpdated === meta.dataUpdated &&
       old.historyCount === meta.historyCount &&
+      old.analysisRevision === meta.analysisRevision &&
       old.html && old.html.length > 100;
     if (reusable) {
       if (old.appVersion !== meta.appVersion) {

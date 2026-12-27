@@ -1,7 +1,7 @@
 {
   "source": "Premier League resmî ceza listesi",
   "sourceUrl": "https://www.premierleague.com/en/news/4425344?%24web_only=true",
-  "updatedAt": "2026-12-27T13:06:32.976538+00:00",
+  "updatedAt": "2026-12-27T22:11:38.163420+00:00",
   "players": [
     {
       "name": "Joao Gomes",
@@ -18,10 +18,10 @@
       "status": "Cezalı"
     },
     {
-      "name": "Levi Colwill",
-      "club": "CHE",
-      "clubName": "Chelsea",
-      "matchweek": "GW17",
+      "name": "Caleb Yirenkyi",
+      "club": "COV",
+      "clubName": "Coventry City",
+      "matchweek": "GW18",
       "status": "Cezalı"
     },
     {

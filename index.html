@@ -1882,7 +1882,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V822";
+const APP_VERSION = "V823";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1956,7 +1956,7 @@ const countries={
  KAZ:["🇰🇿","Kazakistan"],MKD:["🇲🇰","Kuzey Makedonya"],HKG:["🇭🇰","Hong Kong"],
  LVA:["🇱🇻","Letonya"],LTU:["🇱🇹","Litvanya"],TCD:["🇹🇩","Çad"],BHR:["🇧🇭","Bahreyn"],
  SYR:["🇸🇾","Suriye"],JOR:["🇯🇴","Ürdün"],GRD:["🇬🇩","Grenada"],LBY:["🇱🇾","Libya"],
- RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"],LIE:["🇱🇮","Lihtenştayn"]
+ RWA:["🇷🇼","Ruanda"],KWT:["🇰🇼","Kuveyt"],LIE:["🇱🇮","Lihtenştayn"],JAM:["🇯🇲","Jamaika"],TPE:["🇹🇼","Tayvan"],TWN:["🇹🇼","Tayvan"]
 };
 /* V401 · Yalnızca İsrail yerel liglerini filtrele; Avrupa kupalarındaki İsrail takımlarını dışlama */
 function isIsraeliLeagueMatch(m){
@@ -1989,7 +1989,7 @@ function countryInfo(m){
   ARGENTINA:"ARG",GREECE:"GRE",CROATIA:"CRO",SOUTH_AFRICA:"RSA",GERMANY:"GER",FRANCE:"FRA",PORTUGAL:"POR",
   HUNGARY:"HUN",ISRAEL:"ISR",UKRAINE:"UKR",CYPRUS:"CYP",CHAD:"TCD",LATVIA:"LVA",MACEDONIA_FYR:"MKD",
   LITHUANIA:"LTU",ECUADOR:"ECU",IRELAND_REPUBLIC:"IRL",URUGUAY:"URU",THAILAND:"THA",SWEDEN:"SWE",WALES:"WAL",
-  MOROCCO:"MAR",BAHRAIN:"BHR",SYRIA:"SYR",JORDAN:"JOR",SERBIA:"SRB",GRENADA:"GRD",LIBYA:"LBY",AUSTRALIA:"AUS",
+  MOROCCO:"MAR",JAMAICA:"JAM",TAIWAN:"TPE",CHINESE_TAIPEI:"TPE",BAHRAIN:"BHR",SYRIA:"SYR",JORDAN:"JOR",SERBIA:"SRB",GRENADA:"GRD",LIBYA:"LBY",AUSTRALIA:"AUS",
   AZERBAIJAN:"AZE",QATAR:"QAT",RWANDA:"RWA",HONG_KONG:"HKG",MALAYSIA:"MAS",KUWAIT:"KWT"
  };
  const archiveCode=raw.startsWith("ARCHIVE_")?archiveAliases[raw.slice(8)]:null;
@@ -6806,8 +6806,8 @@ async function testleriHesaplaLegacy(force=false){
   if(fallbackEligible){const x=modelScores.fallback;html+="<tr><td>Yedek Poisson (sınırlı geçmiş)</td><td>"+x.n+"</td><td>"+success(x.n,x.correct)+"</td><td>"+(x.n?(x.brier/x.n).toFixed(3):"-")+"</td></tr>";}
   html+="</table><small>Veri denetimi: "+allRows.length+" tekil ve geçerli maç kullanıldı; "+historyAudit.invalid+" hatalı kayıt, "+historyAudit.duplicate+" yinelenen kayıt ("+historyAudit.conflicting+" çelişkili tekrar grubu) dışarıda bırakıldı. Kör test kapsamı: ana model "+eligible+" maç, yedek model "+fallbackEligible+" maç, tahmin üretilemeyen "+excluded+" maç; gol marketleri "+marketEligible+" maçtan değerlendirildi. Kalibrasyon: kronolojik verinin %50–75 aralığı ("+calibrationSampleCount+" uygun maç). Kör test: son %25 ("+eligible+" ortak maç). Ayarlı ağırlıklar yalnızca kalibrasyon bölümünden öğrenildi; son test maçları ağırlık seçiminde kullanılmadı. "+(adaptiveWeights?"Ayarlı ağırlıklar: birleşik %"+(adaptiveWeights.blended*100).toFixed(0)+", temel %"+(adaptiveWeights.base*100).toFixed(0)+", son form %"+(adaptiveWeights.recent*100).toFixed(0)+".":"Kalibrasyon için 100 uygun maç bulunamadığından ayarlı model değerlendirilmedi.")+" Mevcut tahmin motorunun ağırlıkları değiştirilmez.</small></div>";
   const leagueRows=[...leagueStats.values()].sort((a,b)=>b.n-a.n),reliableLeagues=leagueRows.filter(x=>x.n>=30),smallLeagues=leagueRows.length-reliableLeagues.length;
-  html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. En çok test verisi olan ilk 25 lig gösterilir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
-  reliableLeagues.slice(0,25).forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
+  html+="<h3>🌍 Lig bazında model performansı</h3><div class='analysis-box'><small>Yalnızca en az 30 ortak test maçı bulunan ligler karşılaştırılır. Brier düşük, isabet yüksek olduğunda sonuç daha iyidir. Tüm güvenilir ligler gösterilir; her lig için en az 30 ortak test maçı gerekir.</small><table><tr><th>Lig</th><th>Test</th><th>Poisson Brier</th><th>Son form Brier</th><th>Birleşik Brier</th><th>Birleşik isabet</th><th>En iyi Brier</th><th>Örneklem düzeyi</th></tr>";
+  reliableLeagues.forEach(x=>{const best=[["Poisson",x.base.brier/x.n],["Son form",x.recent.brier/x.n],["Birleşik",x.ensemble.brier/x.n]].sort((a,b)=>a[1]-b[1])[0];html+="<tr><td>"+x.label+"</td><td>"+x.n+"</td><td>"+(x.base.brier/x.n).toFixed(3)+"</td><td>"+(x.recent.brier/x.n).toFixed(3)+"</td><td>"+(x.ensemble.brier/x.n).toFixed(3)+"</td><td>"+success(x.n,x.ensemble.correct)+"</td><td>"+best[0]+"</td><td>"+(x.n>=100?"Geniş":x.n>=50?"Orta":"Sınırlı")+"</td></tr>"});
   if(!reliableLeagues.length)html+="<tr><td colspan='8'>30 veya daha fazla test maçı bulunan lig yok.</td></tr>";
   html+="</table><small>Toplam "+leagueRows.length+" lig grubu bulundu; "+reliableLeagues.length+" lig güvenilir karşılaştırma eşiğini geçti, "+smallLeagues+" ligde örneklem 30 maçın altında kaldı. Yeterli veri olmayan ligler başarı sıralamasına alınmadı.</small>";
   const unknownLeagues=leagueRows.filter(x=>x.label.includes("Uluslararası / Diğer")||x.label.includes("Lig adı doğrulanamadı"));

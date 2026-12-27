@@ -59,9 +59,9 @@ try {
       const saved = JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1") || "null");
       // Tahminler zaten statik önbellekten ekrana geldiyse localStorage kaydı bulunmayabilir.
       // Üretim betiği hem yeni hesaplanan görünümü hem de doğrulanmış ekrandaki görünümü alır.
-      const renderedHtml = saved?.key === date + "|all" && saved.html
+      const renderedHtml = saved?.key === date + "|all|league-exclusion-v1" && saved.html
         ? saved.html
-        : list.dataset.viewKey === date + "|all" && list.dataset.previewOnly !== "1"
+        : list.dataset.viewKey === date + "|all|league-exclusion-v1" && list.dataset.previewOnly !== "1"
           ? list.innerHTML
           : "";
       if (!renderedHtml) {
@@ -70,7 +70,7 @@ try {
       const holder = document.createElement("div");
       holder.innerHTML = renderedHtml;
       const predictionCount = holder.querySelectorAll("[data-prediction-row='1']").length;
-      views[date + "|all"] = {
+      views[date + "|all|league-exclusion-v1"] = {
         html: renderedHtml,
         count: predictionCount
       };

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Fetch the Premier League's published suspended-player table into a static JSON file."""
 import json
-import os
 import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
-URL = "https://www.premierleague.com/en/news/4425344?%24web_only=true"
+URL = "https://www.premierleague.com/en/news/4425344/which-players-are-suspended-or-close-to-a-ban-in-fantasy"
+FALLBACK_URL = "https://www.premierleague.com/en/news/4425344?%24web_only=true"
 
 class Tables(HTMLParser):
     def __init__(self):
@@ -36,10 +36,30 @@ def norm(s):
     return re.sub(r"[^a-z]", "", s.lower())
 
 def main():
-    req=urllib.request.Request(URL, headers={"User-Agent":"Mozilla/5.0 YaPaYCiN-MacAnaliz/1.0"})
-    with urllib.request.urlopen(req, timeout=25) as response:
-        if response.status != 200: raise RuntimeError("Premier League sayfası HTTP " + str(response.status))
-        html=response.read().decode("utf-8","replace")
+    html = None
+    last_error = None
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-GB,en;q=0.9",
+        "Referer": "https://www.premierleague.com/",
+        "Cache-Control": "no-cache",
+    }
+    # Prefer the canonical article URL; retain the previous web-only URL as fallback.
+    for source_url in (URL, FALLBACK_URL):
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(source_url, headers=headers)
+                with urllib.request.urlopen(req, timeout=30) as response:
+                    html = response.read().decode("utf-8", "replace")
+                if html:
+                    break
+            except Exception as exc:
+                last_error = exc
+        if html:
+            break
+    if not html:
+        raise RuntimeError("Premier League sayfasına erişilemedi; mevcut JSON korundu. Son hata: " + str(last_error))
     parser=Tables(); parser.feed(html)
     clubs={"NFO":"Nottingham Forest","BRE":"Brentford","FUL":"Fulham","LEE":"Leeds United","LIV":"Liverpool","NEW":"Newcastle United","AVL":"Aston Villa","HUL":"Hull City","ARS":"Arsenal","BOU":"Bournemouth","BHA":"Brighton","CHE":"Chelsea","COV":"Coventry City","CRY":"Crystal Palace","EVE":"Everton","IPS":"Ipswich Town","MCI":"Manchester City","MUN":"Manchester United","SUN":"Sunderland","TOT":"Tottenham Hotspur"}
     found=None

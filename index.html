@@ -8296,6 +8296,7 @@ async function detectiveArchiveRender(resetCount=true,appendOnly=false){
 setInterval(()=>{
  if(activeTabName==="betTrends"&&!$("detectiveHistoryView")?.classList.contains("hidden")&&!footballRefreshBusy)detectiveArchiveRefresh();
 },20*60*1000);
+let detectiveH2HHistoryIndex=new Map();
 function detectiveH2HTeamKey(value){
  const base=typeof matchAbsenceTeamKey==="function"?matchAbsenceTeamKey(value):teamNameKey(value);
  const aliases={hull:"hullcity",leeds:"leedsunited",spurs:"tottenhamhotspur",tottenham:"tottenhamhotspur",mancity:"manchestercity",nottmforest:"nottinghamforest",newcastle:"newcastleunited",brighton:"brightonhovealbion",ipswich:"ipswichtown",westham:"westhamunited",wolves:"wolverhamptonwanderers",palace:"crystalpalace"};
@@ -8305,7 +8306,7 @@ function istatistikDedektifiHeadToHead(home,away,date){
  const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
  if(!h||!a||!/\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
  const key=[h,a].sort().join("|");
- let indexed=h2hHistoryIndex.get(key);
+ let indexed=detectiveH2HHistoryIndex.get(key);
  if(!indexed){
   const supplied=Object.values(H2H_HISTORY||{}).flatMap(rows=>Array.isArray(rows)?rows:[]);
   indexed=[...HISTORY,...supplied].filter(m=>{
@@ -8313,7 +8314,7 @@ function istatistikDedektifiHeadToHead(home,away,date){
    const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
    return mh&&ma&&[mh,ma].sort().join("|")===key;
   });
-  h2hHistoryIndex.set(key,indexed);
+  detectiveH2HHistoryIndex.set(key,indexed);
  }
  const unique=new Map();
  for(const m of indexed){

@@ -1883,7 +1883,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V829";
+const APP_VERSION = "V830";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4367,6 +4367,12 @@ async function baslat(force=false){
  }catch(e){
   dataHealthError(e);
   $("durum").textContent="Futbol veri hatası: "+e.message;
+  if(activeTabName==="betTrends"){
+   const detectiveStatus=$("detectiveStatus"),detectiveArea=$("detectiveMatches");
+   const reason=liveEsc(e&&e.message?e.message:"Bilinmeyen veri yükleme hatası");
+   if(detectiveStatus)detectiveStatus.textContent="Futbol verileri yüklenemedi: "+(e&&e.message?e.message:"Bilinmeyen hata");
+   if(detectiveArea)detectiveArea.innerHTML="<div class='panel'>Ana futbol veri yüklemesi tamamlanamadı. Hata: <b>"+reason+"</b><br><button type='button' class='secondary' onclick='baslat(true)'>↻ Futbol verilerini yeniden yükle</button></div>";
+  }
   if(activeTabName==="scoreCenter"){
    const status=$("scoreCenterStatus"),area=$("scoreCenterMatches");
    if(status)status.textContent="Geçmiş maç verileri yüklenemedi.";

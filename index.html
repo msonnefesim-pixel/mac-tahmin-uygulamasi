@@ -1433,6 +1433,25 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 #sporTotoBolumu .toto-main-team{display:block!important;flex:1 1 auto!important;min-width:0!important;padding-right:8px!important}
 #sporTotoBolumu .toto-main-pick{display:block!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;margin-left:auto!important;text-align:right!important;white-space:nowrap!important;padding-right:2px!important}
 
+
+/* V836 · Lig Radar: mobil öncelikli, bütünlüklü analiz ekranı */
+#ligRadarBolumu>h2{margin:4px 0 14px;padding:13px 15px;border:1px solid #287d59;border-left:5px solid #48e0a0;border-radius:13px;background:radial-gradient(circle at 92% 10%,#2c9b6b55,transparent 34%),linear-gradient(125deg,#102d25,#17212a 72%);color:#eafff3;font-size:19px;font-weight:950;letter-spacing:.35px;text-shadow:0 2px 12px #36d99a44}
+#ligRadarBolumu>.panel{border:1px solid #344d43;border-radius:13px;background:linear-gradient(145deg,#18251f,#171d25);box-shadow:0 5px 16px #0005}
+#ligRadarBolumu>.panel:first-of-type{position:relative;overflow:hidden;border:1px solid #328b66!important;border-left:5px solid #4ce5a2!important;background:radial-gradient(circle at 94% 18%,#43d99a26,transparent 30%),linear-gradient(125deg,#12382d,#18252d 72%)!important;padding:17px!important}
+#ligRadarBolumu>.panel:first-of-type:after{content:"📊";position:absolute;right:12px;bottom:-16px;font-size:76px;opacity:.12;pointer-events:none}
+#ligRadarBolumu>.panel:first-of-type>div:nth-child(2){font-size:20px!important;color:#f1fff7}
+#ligRadarBolumu>.panel:first-of-type .small{max-width:88%;color:#c5ddd1;line-height:1.55}
+#ligRadarBolumu>.panel:nth-of-type(2){display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:13px!important}
+#ligRadarBolumu>.panel:nth-of-type(2) label{margin:2px 0 5px!important;color:#a9e8ca;font-size:11px;font-weight:850!important}
+#ligRadarBolumu>.panel:nth-of-type(2) select{width:100%;min-width:0;min-height:43px;border:1px solid #426b58;border-radius:9px;background:#101a18;color:#f1fff7;padding:8px;font-size:12px}
+#ligRadarBolumu #ligRadarStandings{overflow:hidden;border-color:#6b5a2b;background:linear-gradient(145deg,#282516,#19231f)}
+#ligRadarBolumu #ligRadarStats{gap:8px;margin:10px 0}
+#ligRadarBolumu #ligRadarStats .summary-item{min-height:76px;border:1px solid #34795a!important;border-radius:11px;background:linear-gradient(145deg,#173b2c,#19252b)!important;box-shadow:inset 0 1px #ffffff12}
+#ligRadarBolumu #ligRadarStats .summary-number{font-size:21px;color:#8ff0b9!important}
+#ligRadarBolumu #ligRadarStats .summary-label{font-size:10px;color:#d3e8dc}
+#ligRadarBolumu #ligRadarStatus{display:block;margin:9px 2px;padding:9px 11px;border:1px solid #344d43;border-radius:9px;background:#151e1c;color:#b9d8c8;line-height:1.5}
+#ligRadarBolumu #ligRadarDetails .panel,#ligRadarBolumu #ligRadarTeamDetails .panel{border:1px solid #355d49;border-radius:12px;background:linear-gradient(145deg,#192a22,#1b222a)}
+@media(max-width:380px){#ligRadarBolumu>.panel:nth-of-type(2){gap:8px;padding:10px!important}#ligRadarBolumu>.panel:nth-of-type(2) select{font-size:11px;padding:7px 5px}#ligRadarBolumu #ligRadarStats .summary-item{min-height:68px}}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1469,7 +1488,6 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
     <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('ligRadar')"><b>📈 Lig Radar</b><small>Ülke, lig ve takım bazında geçmiş maç istatistikleri</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
-  <button id="basketballMenuLink" type="button" class="analysis-drawer-link basketball-menu-link" onclick="analysisMenuOpen('basketball')"><b>🏀 BASKETBOL ARENASI</b><small>🔥 NBA · WNBA · NBL · NCAA · G LEAGUE · ÇİN CBA · EUROLEAGUE · EUROCUP</small><span class="basketball-menu-badge">🏀 BASKETBOL</span></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
  </aside>
 </div>
@@ -1868,7 +1886,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V835";
+const APP_VERSION = "V836";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

@@ -1434,6 +1434,10 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 #sporTotoBolumu .toto-main-pick{display:block!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;margin-left:auto!important;text-align:right!important;white-space:nowrap!important;padding-right:2px!important}
 
 
+/* V837 · Gelişmiş Analizler menüsündeki Lig Radar kutusunu diğer kartlarla aynı görsel dilde öne çıkar. */
+.analysis-drawer .analysis-drawer-link[onclick="analysisMenuOpen('ligRadar')"]{
+ --menu-accent:#8af0b4;--menu-edge:#39a875;--menu-tint:#174331;--menu-glow:#6af0a888;
+}
 /* V836 · Lig Radar: mobil öncelikli, bütünlüklü analiz ekranı */
 #ligRadarBolumu>h2{margin:4px 0 14px;padding:13px 15px;border:1px solid #287d59;border-left:5px solid #48e0a0;border-radius:13px;background:radial-gradient(circle at 92% 10%,#2c9b6b55,transparent 34%),linear-gradient(125deg,#102d25,#17212a 72%);color:#eafff3;font-size:19px;font-weight:950;letter-spacing:.35px;text-shadow:0 2px 12px #36d99a44}
 #ligRadarBolumu>.panel{border:1px solid #344d43;border-radius:13px;background:linear-gradient(145deg,#18251f,#171d25);box-shadow:0 5px 16px #0005}
@@ -1886,7 +1890,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V836";
+const APP_VERSION = "V837";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

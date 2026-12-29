@@ -8303,7 +8303,7 @@ function detectiveH2HTeamKey(value){
 }
 function istatistikDedektifiHeadToHead(home,away,date){
  const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
- if(!h||!a||!/\\d{4}-\\d{2}-\\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
+ if(!h||!a||!/\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
  const key=[h,a].sort().join("|");
  let indexed=h2hHistoryIndex.get(key);
  if(!indexed){
@@ -8319,7 +8319,7 @@ function istatistikDedektifiHeadToHead(home,away,date){
  for(const m of indexed){
   if(!m||isIsraeliLeagueMatch(m))continue;
   const matchDate=String(m.date||"").slice(0,10);
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
   const fh=Number(m.ft_home),fa=Number(m.ft_away);
   if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
   const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);

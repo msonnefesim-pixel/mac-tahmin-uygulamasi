@@ -1883,7 +1883,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V831";
+const APP_VERSION = "V832";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8305,7 +8305,7 @@ async function detectiveArchiveRender(resetCount=true,appendOnly=false){
 setInterval(()=>{
  if(activeTabName==="betTrends"&&!$("detectiveHistoryView")?.classList.contains("hidden")&&!footballRefreshBusy)detectiveArchiveRefresh();
 },20*60*1000);
-let detectiveH2HHistoryIndex=new Map();
+let detectiveH2HHistoryIndex=new Map(),detectiveH2HHistoryIndexSource=null,detectiveH2HArchiveSource=null;
 function detectiveH2HTeamKey(value){
  const base=typeof matchAbsenceTeamKey==="function"?matchAbsenceTeamKey(value):teamNameKey(value);
  const aliases={hull:"hullcity",leeds:"leedsunited",spurs:"tottenhamhotspur",tottenham:"tottenhamhotspur",mancity:"manchestercity",nottmforest:"nottinghamforest",newcastle:"newcastleunited",brighton:"brightonhovealbion",ipswich:"ipswichtown",westham:"westhamunited",wolves:"wolverhamptonwanderers",palace:"crystalpalace"};
@@ -8315,27 +8315,34 @@ function istatistikDedektifiHeadToHead(home,away,date){
  const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
  if(!h||!a||!/\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
  const key=[h,a].sort().join("|");
- let indexed=detectiveH2HHistoryIndex.get(key);
- if(!indexed){
-  const supplied=Object.values(H2H_HISTORY||{}).flatMap(rows=>Array.isArray(rows)?rows:[]);
-  const historyRows=Array.isArray(HISTORY)?HISTORY:[];
-  indexed=[...historyRows,...supplied].filter(m=>{
-   if(!m)return false;
+ // V832: Tüm geçmişi her yeni eşleşme için yeniden tarama. Arşivi tek geçişte
+ // eşleşme anahtarlarına ayır; sonraki maç kartları O(1) indeks erişimi kullansın.
+ if(detectiveH2HHistoryIndexSource!==HISTORY||detectiveH2HArchiveSource!==H2H_HISTORY){
+  const grouped=new Map();
+  const add=(m)=>{
+   if(!m||isIsraeliLeagueMatch(m))return;
    const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
-   return mh&&ma&&[mh,ma].sort().join("|")===key;
-  });
-  detectiveH2HHistoryIndex.set(key,indexed);
+   if(!mh||!ma)return;
+   const pair=[mh,ma].sort().join("|");
+   if(!grouped.has(pair))grouped.set(pair,[]);
+   grouped.get(pair).push(m);
+  };
+  for(const m of (Array.isArray(HISTORY)?HISTORY:[]))add(m);
+  for(const rows of Object.values(H2H_HISTORY||{}))if(Array.isArray(rows))for(const m of rows)add(m);
+  detectiveH2HHistoryIndex.clear();
+  for(const [pair,rows] of grouped)detectiveH2HHistoryIndex.set(pair,rows);
+  detectiveH2HHistoryIndexSource=HISTORY;
+  detectiveH2HArchiveSource=H2H_HISTORY;
  }
+ const indexed=detectiveH2HHistoryIndex.get(key)||[];
  const unique=new Map();
  for(const m of indexed){
-  if(!m||isIsraeliLeagueMatch(m))continue;
   const matchDate=String(m.date||"").slice(0,10);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
   const fh=Number(m.ft_home),fa=Number(m.ft_away);
   if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
-  const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
-  if(!mh||!ma||[mh,ma].sort().join("|")!==key)continue;
-  const rowKey=matchDate+"|"+[mh,ma].sort().join("|");
+  const mh=detectiveH2HTeamKey(m.home);
+  const rowKey=matchDate+"|"+key;
   if(!unique.has(rowKey))unique.set(rowKey,{homeIsCurrentHome:mh===h,home:fh,away:fa});
  }
  let homeWins=0,awayWins=0,draws=0;

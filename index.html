@@ -1883,7 +1883,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V828";
+const APP_VERSION = "V829";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8309,7 +8309,8 @@ function istatistikDedektifiHeadToHead(home,away,date){
  let indexed=detectiveH2HHistoryIndex.get(key);
  if(!indexed){
   const supplied=Object.values(H2H_HISTORY||{}).flatMap(rows=>Array.isArray(rows)?rows:[]);
-  indexed=[...HISTORY,...supplied].filter(m=>{
+  const historyRows=Array.isArray(HISTORY)?HISTORY:[];
+  indexed=[...historyRows,...supplied].filter(m=>{
    if(!m)return false;
    const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
    return mh&&ma&&[mh,ma].sort().join("|")===key;
@@ -8387,7 +8388,8 @@ function istatistikDedektifiRender(){
  const cards=fixtures.map((m,index)=>{
   const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);
   const away=istatistikDedektifiTeamStats(m.away,m.league_id,m.date);
-  const headToHead=istatistikDedektifiHeadToHead(m.home,m.away,m.date);
+  let headToHead={homeWins:0,awayWins:0,draws:0,total:0};
+  try{headToHead=istatistikDedektifiHeadToHead(m.home,m.away,m.date)||headToHead;}catch(error){console.warn("Dedektif karşılıklı maç geçmişi atlandı:",error);}
   const dateLabel=new Date(String(m.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short"});
   const signals=[];
   if(home.sample>=3&&away.sample>=3){

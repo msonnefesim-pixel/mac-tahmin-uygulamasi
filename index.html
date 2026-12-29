@@ -1883,7 +1883,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V830";
+const APP_VERSION = "V831";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -1919,6 +1919,7 @@ let matchRenderObserver=null;
 function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m)}return map;}
 let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]}, overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
 let footballIndexesReady=false;
+let footballStartupError="";
 let hiddenLeagues=new Set();
 let iymsYuklendi=false, iymsLoading=false, iymsRunToken=0, couponBuildBusy=false, activeTabName="futbol", iddaaYuklendi=false, iddaaLoading=false, analysisRunning=false;
 let couponOpenCards=new Set(), halfBothOpenCards=new Set(), halfBothBuilding=false, halfBothForcePending=false, halfBothBuildSeq=0, surpriseRenderToken=0, predictionListRenderToken=0, predictionPreloadReadyKey="", predictionPreloadTimer=0, predictionStaticCache=null, predictionStaticCachePromise=null, goalListRenderTokens={};
@@ -4242,6 +4243,7 @@ async function baslat(force=false){
  const refreshButton=document.querySelector(".home-refresh-actions .status-refresh");
  if(footballRefreshBusy){if(force)$("durum").textContent="Futbol verileri zaten yenileniyor; mevcut işlem tamamlanınca güncel durum gösterilecek.";return;}
  footballIndexesReady=false;
+ footballStartupError="";
  footballRefreshBusy=true;
  if(force&&refreshButton){refreshButton.disabled=true;refreshButton.textContent="⏳ Veriler kontrol ediliyor...";}
  $("durum").textContent=force?"Güncel futbol verileri kontrol ediliyor...":"Kayıtlı futbol verileri açılıyor...";
@@ -4365,8 +4367,9 @@ async function baslat(force=false){
   scheduleFinishedMatchesAutoRefresh();
   if(activeTabName==="halfBoth")halfBothBuild(false);
  }catch(e){
+  footballStartupError=String(e&&e.message?e.message:"Bilinmeyen futbol veri yükleme hatası");
   dataHealthError(e);
-  $("durum").textContent="Futbol veri hatası: "+e.message;
+  $("durum").textContent="Futbol veri hatası: "+footballStartupError;
   if(activeTabName==="betTrends"){
    const detectiveStatus=$("detectiveStatus"),detectiveArea=$("detectiveMatches");
    const reason=liveEsc(e&&e.message?e.message:"Bilinmeyen veri yükleme hatası");
@@ -8349,8 +8352,13 @@ function istatistikDedektifiRender(){
  const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");
  if(!status||!summary||!area)return;
  if(!footballIndexesReady){
-  status.textContent="Futbol verileri ve geçmiş maç indeksleri hazırlanıyor...";
-  area.innerHTML="<div class='panel'>Gerçek maç geçmişi hazır olduğunda istatistikler otomatik gösterilecek.</div>";
+  if(footballStartupError&&!footballRefreshBusy){
+   status.textContent="Futbol verileri yüklenemedi: "+footballStartupError;
+   area.innerHTML="<div class='panel'>Ana futbol veri yüklemesi tamamlanamadı. Hata: <b>"+liveEsc(footballStartupError)+"</b><br><button type='button' class='secondary' onclick='baslat(true)'>↻ Futbol verilerini yeniden yükle</button></div>";
+  }else{
+   status.textContent=footballRefreshBusy?"Futbol verileri ve geçmiş maç indeksleri hazırlanıyor...":"Futbol verileri henüz yüklenmedi.";
+   area.innerHTML="<div class='panel'>"+(footballRefreshBusy?"Gerçek maç geçmişi hazır olduğunda istatistikler otomatik gösterilecek.":"Futbol verilerini yüklemek için ana ekrandan yenileme yapabilirsin.")+"</div>";
+  }
   return;
  }
  const now=Date.now(),todayKey=today();

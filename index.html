@@ -8296,26 +8296,33 @@ async function detectiveArchiveRender(resetCount=true,appendOnly=false){
 setInterval(()=>{
  if(activeTabName==="betTrends"&&!$("detectiveHistoryView")?.classList.contains("hidden")&&!footballRefreshBusy)detectiveArchiveRefresh();
 },20*60*1000);
+function detectiveH2HTeamKey(value){
+ const base=typeof matchAbsenceTeamKey==="function"?matchAbsenceTeamKey(value):teamNameKey(value);
+ const aliases={hull:"hullcity",leeds:"leedsunited",spurs:"tottenhamhotspur",tottenham:"tottenhamhotspur",mancity:"manchestercity",nottmforest:"nottinghamforest",newcastle:"newcastleunited",brighton:"brightonhovealbion",ipswich:"ipswichtown",westham:"westhamunited",wolves:"wolverhamptonwanderers",palace:"crystalpalace"};
+ return aliases[base]||base;
+}
 function istatistikDedektifiHeadToHead(home,away,date){
- const h=iddaaNorm(home),a=iddaaNorm(away),cutoff=String(date||"").slice(0,10);
- if(!h||!a||!/^\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
- const key=[h,a].sort().join("|"),supplied=Array.isArray(H2H_HISTORY&&H2H_HISTORY[key])?H2H_HISTORY[key]:[];
+ const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
+ if(!h||!a||!/\\d{4}-\\d{2}-\\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
+ const key=[h,a].sort().join("|");
  let indexed=h2hHistoryIndex.get(key);
  if(!indexed){
-  indexed=HISTORY.filter(m=>{
-   const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
+  const supplied=Object.values(H2H_HISTORY||{}).flatMap(rows=>Array.isArray(rows)?rows:[]);
+  indexed=[...HISTORY,...supplied].filter(m=>{
+   if(!m)return false;
+   const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
    return mh&&ma&&[mh,ma].sort().join("|")===key;
   });
   h2hHistoryIndex.set(key,indexed);
  }
  const unique=new Map();
- for(const m of [...supplied,...indexed]){
+ for(const m of indexed){
   if(!m||isIsraeliLeagueMatch(m))continue;
   const matchDate=String(m.date||"").slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
   const fh=Number(m.ft_home),fa=Number(m.ft_away);
   if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
-  const mh=iddaaNorm(m.home),ma=iddaaNorm(m.away);
+  const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
   if(!mh||!ma||[mh,ma].sort().join("|")!==key)continue;
   const rowKey=matchDate+"|"+[mh,ma].sort().join("|");
   if(!unique.has(rowKey))unique.set(rowKey,{homeIsCurrentHome:mh===h,home:fh,away:fa});

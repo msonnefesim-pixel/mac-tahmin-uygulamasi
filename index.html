@@ -1457,7 +1457,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <button id="scoreCenterButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('scoreCenter')"><span class="tab-icon">⚽</span><span class="tab-label">Özel Skor Merkezi</span></button>
  <button id="predictionsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('predictions')"><span class="tab-icon">🎯</span><span class="tab-label">Tahminler</span></button>
  <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
- <button id="ligRadarButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('ligRadar')"><span class="tab-icon">📊</span><span class="tab-label">Lig Radar</span></button>
+ <button id="basketballButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('basketball')"><span class="tab-icon">🏀</span><span class="tab-label">Basketbol</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
@@ -1468,6 +1468,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('oddsRadar')"><b>📡 Oran Radarı</b><small>Resmî oran hareketleri ve kayıt geçmişi</small></button>
   <button id="finishedMatchesMenuLink" type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('finishedMatches')"><b>🏁 Biten Maçlar Skorları</b><small>Tarihe, ülkeye ve lige göre doğrulanmış sonuçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('periodAnalysis')"><b>📊 Geçmiş Model Testi</b><small>Dönem doğrulaması, model karşılaştırması ve lig performansı</small></button>
+  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('ligRadar')"><b>📈 Lig Radar</b><small>Ülke, lig ve takım bazında geçmiş maç istatistikleri</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
   <button id="basketballMenuLink" type="button" class="analysis-drawer-link basketball-menu-link" onclick="analysisMenuOpen('basketball')"><b>🏀 BASKETBOL ARENASI</b><small>🔥 NBA · WNBA · NBL · NCAA · G LEAGUE · ÇİN CBA · EUROLEAGUE · EUROCUP</small><span class="basketball-menu-badge">🏀 BASKETBOL</span></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
@@ -1882,7 +1883,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V825";
+const APP_VERSION = "V826";
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3449,11 +3450,11 @@ function successRead(){
  try{
   const x=JSON.parse(localStorage.getItem(SUCCESS_ARCHIVE_KEY)||"[]");
   if(!Array.isArray(x))return [];
-  // V725: Yalnızca eski Tahminler ölçeği kayıtlarını temizle; diğer başarı karnesi arşivleri korunur.
-  if(localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="V824"){
+  // V826: Tahminler ölçeğini bir kez sıfırla; diğer başarı arşivlerine dokunma.
+  if(localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="V826"){
    const kept=x.filter(r=>!r||r.type!=="prediction");
    if(kept.length!==x.length)localStorage.setItem(SUCCESS_ARCHIVE_KEY,JSON.stringify(kept.slice(-2000)));
-   localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"V824");
+   localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"V826");
    return kept;
   }
   return x;
@@ -5176,7 +5177,7 @@ window.addEventListener("popstate",()=>{
 
 /* V696 · Bağımsız NBA tahmin motoru */
 const BASKETBALL_URL="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
-const BASKETBALL_CACHE="yapaycinBasketballScoreCacheV1",BASKETBALL_ARCHIVE="yapaycinBasketballPredictionArchiveV1";
+const BASKETBALL_CACHE="yapaycinBasketballScoreCacheV1",BASKETBALL_ARCHIVE="yapaycinBasketballPredictionArchiveV1",BASKETBALL_SCALE_RESET_KEY="yapaycinBasketballScaleResetV1";
 let basketballSnapshotPromise=null;
 async function basketballReadSnapshot(force=false){
  if(force)basketballSnapshotPromise=null;
@@ -5192,7 +5193,7 @@ async function basketballReadSnapshot(force=false){
  return basketballSnapshotPromise;
 }
 function basketballCacheRead(){try{return JSON.parse(localStorage.getItem(BASKETBALL_CACHE)||"{}")||{}}catch(e){return {}}}
-function basketballArchiveRead(){try{const x=JSON.parse(localStorage.getItem(BASKETBALL_ARCHIVE)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+function basketballArchiveRead(){try{if(localStorage.getItem(BASKETBALL_SCALE_RESET_KEY)!=="V826"){localStorage.removeItem(BASKETBALL_ARCHIVE);localStorage.setItem(BASKETBALL_SCALE_RESET_KEY,"V826");return [];}const x=JSON.parse(localStorage.getItem(BASKETBALL_ARCHIVE)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
 function basketballLocalDate(value,fallback){const d=new Date(value);if(!Number.isFinite(d.getTime()))return fallback;const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
 function basketballEventRows(data,date){
  return (Array.isArray(data?.events)?data.events:[]).map(e=>{
@@ -5387,6 +5388,8 @@ async function basketballRender(force=false){
   });
   if(token!==basketballRenderToken)return;
   const loadedRows=sourceResults.flatMap(x=>x.rows||[]);
+  const allSnapshotRows=Object.keys(labels).flatMap(key=>Array.isArray(snapshot[key])?snapshot[key]:[]);
+  const allResultsRows=[...new Map(allSnapshotRows.map(x=>[x.id,x])).values()];
   const failed=sourceResults.reduce((n,x)=>n+(x.failed||0),0);
   const uniqueRows=[...new Map(loadedRows.map(x=>[x.id,x])).values()];
   const history=uniqueRows.filter(x=>x.completed&&x.date<date);
@@ -5402,7 +5405,7 @@ async function basketballRender(force=false){
   const fixtures=sourceFixtures.filter(x=>!!basketballFindIddaaEvent({date:x.date,home:x.home,away:x.away,time:x.time}));
   const excluded=sourceFixtures.length-fixtures.length;
   const items=fixtures.map(x=>({...x,model:basketballPredict(x,history.filter(h=>h.league===x.league))}));
-  let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,uniqueRows);
+  let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,allResultsRows);
   const won=archive.filter(x=>x.outcome==="won").length,lost=archive.filter(x=>x.outcome==="lost").length,pending=archive.filter(x=>x.outcome==="pending").length,done=won+lost;
   $("basketballSummary").innerHTML="<div class='summary-item'><span class='summary-number'>"+won+"</span><span class='summary-label'>✅ Doğru</span></div><div class='summary-item'><span class='summary-number'>"+lost+"</span><span class='summary-label'>❌ Yanlış</span></div><div class='summary-item'><span class='summary-number'>"+pending+"</span><span class='summary-label'>⏳ Bekleyen</span></div><div class='small' style='grid-column:1/-1;text-align:right'>Başarı oranı: <b style='color:#ff8292'>%"+(done?(won/done*100).toFixed(1):"0.0")+"</b> · "+done+" sonuçlanan / "+archive.length+" kayıt</div>";
   const eligible=items.filter(x=>x.model),leagueLabel=league==="all"?"Hepsi":labels[league]||league;
@@ -5455,7 +5458,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",predictions:"predictionsButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",ligRadar:"ligRadarButon"};
+ const tabButtons={futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",scoreCenter:"scoreCenterButon",predictions:"predictionsButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",basketball:"basketballButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{

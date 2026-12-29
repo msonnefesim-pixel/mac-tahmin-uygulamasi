@@ -1,7 +1,7 @@
 {
   "source": "Premier League resmî ceza listesi",
   "sourceUrl": "https://www.premierleague.com/en/news/4425344/which-players-are-suspended-or-close-to-a-ban-in-fantasy",
-  "updatedAt": "2026-12-29T14:56:39.521666+00:00",
+  "updatedAt": "2026-12-29T23:30:46.759937+00:00",
   "players": [
     {
       "name": "Joao Gomes",
@@ -21,20 +21,6 @@
       "name": "Caleb Yirenkyi",
       "club": "COV",
       "clubName": "Coventry City",
-      "matchweek": "GW18",
-      "status": "Cezalı"
-    },
-    {
-      "name": "Brooke Norton-Cuffy",
-      "club": "HUL",
-      "clubName": "Hull City",
-      "matchweek": "GW18",
-      "status": "Cezalı"
-    },
-    {
-      "name": "Lucas Gourna-Douath",
-      "club": "HUL",
-      "clubName": "Hull City",
       "matchweek": "GW18",
       "status": "Cezalı"
     },

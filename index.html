@@ -1846,7 +1846,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  </div>
 </section>
 
-<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>FUTBOL TAHMİNLERİ</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yalnızca yeterli model verisi ve doğrulanmış resmî oran bulunan seçimler listelenir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><label for="predictionsConfidence" style="display:block;font-weight:700;margin:8px 0 4px">🛡️ Minimum tahmin güveni</label><select id="predictionsConfidence" onchange="applyPredictionConfidenceFilter()"><option value="0">Tüm olasılıklar</option><option value="60">%60 ve üzeri</option><option value="65">%65 ve üzeri</option><option value="70">%70 ve üzeri</option><option value="75">%75 ve üzeri</option><option value="80">%80 ve üzeri</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">Kalite filtresini geçen en fazla 150 maç gösterilir. Model yüzdeleri tahmini olasılıklardır; kesin sonuç veya kazanç garantisi değildir.</p></section>
+<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>FUTBOL TAHMİNLERİ</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yalnızca yeterli model verisi ve doğrulanmış resmî oran bulunan seçimler listelenir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><input id="predictionsDate" type="date" value="" onchange="tahminlerRender()"><label style="display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px"><input id="predictionsIncludeTomorrow" type="checkbox" checked onchange="tahminlerRender()" style="width:auto"> Bugün ve yarının maçlarını birlikte göster</label><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><label for="predictionsConfidence" style="display:block;font-weight:700;margin:8px 0 4px">🛡️ Minimum tahmin güveni</label><select id="predictionsConfidence" onchange="applyPredictionConfidenceFilter()"><option value="0">Tüm olasılıklar</option><option value="60">%60 ve üzeri</option><option value="65">%65 ve üzeri</option><option value="70">%70 ve üzeri</option><option value="75">%75 ve üzeri</option><option value="80">%80 ve üzeri</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">Kalite filtresini geçen en fazla 150 maç gösterilir. Model yüzdeleri tahmini olasılıklardır; kesin sonuç veya kazanç garantisi değildir.</p></section>
 
 
 
@@ -4960,6 +4960,16 @@ function predictionLeagueExcluded(m){
  const raw=[m.league,m.league_name,m.country,m.country_name,m.country_code,m.countryCode,m.area,m.region,m.nation,m.league_country].filter(Boolean).join(" ").toLowerCase();
  return /(^|[^a-z])(thailand|tayland|thai league|taiwan|tayvan|chinese taipei)([^a-z]|$)/i.test(raw);
 }
+function predictionModelOnlyBest(match,t,selectedMarket){
+ const choices=[],add=(market,pick,label,prob)=>{if(Number.isFinite(Number(prob))&&Number(prob)>0&&Number(prob)<=1)choices.push({market,pick,label,prob:Number(prob),odd:null,source:"Model tahmini"});};
+ for(const x of [{pick:"1",label:"1 · Ev sahibi",prob:Number(t.one)},{pick:"X",label:"X · Beraberlik",prob:Number(t.draw)},{pick:"2",label:"2 · Deplasman",prob:Number(t.two)}])add("result",x.pick,x.label,x.prob);
+ add("under15","Alt","1,5 Alt",1-predictionOverProbability(t.expectedHome,t.expectedAway,2));add("over45","Üst","4,5 Üst",predictionOverProbability(t.expectedHome,t.expectedAway,5));
+ add("btts","KG Var","KG Var",Number(t.btts));add("over25","Üst","2,5 Üst",Number(t.over25));add("over35","Üst","3,5 Üst",Number(t.over35));add("six","6+","6+ Gol",Number(t.six));
+ const hg=1-Math.exp(-Number(t.expectedHome)),ag=1-Math.exp(-Number(t.expectedAway));add("teamGoals",hg>=ag?"Ev sahibi 0,5 Üst":"Deplasman 0,5 Üst",hg>=ag?"Ev sahibi 0,5 gol üstü":"Deplasman 0,5 gol üstü",Math.max(hg,ag));
+ const first=halfGoalLambdas(match.home,match.away,match,"first");if(first){const p=poissonResult(first.home,first.away);for(const x of [{pick:"1",label:"İY 1",prob:p.one},{pick:"X",label:"İY X",prob:p.draw},{pick:"2",label:"İY 2",prob:p.two}])add("firstHalf",x.pick,x.label,x.prob);add("firstHalf","İY 1,5 Üst","İY 1,5 Üst",predictionOverProbability(first.home,first.away,2));}
+ const second=halfGoalLambdas(match.home,match.away,match,"second");if(second)add("secondHalf","2Y KG Var","2. Yarı KG Var",(1-Math.exp(-second.home))*(1-Math.exp(-second.away)));
+ return choices.filter(x=>selectedMarket==="all"?x.market!=="btts":x.market===selectedMarket).sort((a,b)=>b.prob-a.prob)[0]||null;
+}
 async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
@@ -4967,10 +4977,11 @@ async function tahminlerRender(background=false){
  predictionRefreshSuccessSummary();
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
- // V824: Tayland ve Tayvan ligleri yalnızca Tahminler listesinden çıkarılır.
- const viewKey=selectedDate+"|"+selectedMarket+"|league-exclusion-v1";
+ const includeTomorrow=$("predictionsIncludeTomorrow")?.checked!==false;
+ const selectedDates=new Set([selectedDate,...(includeTomorrow?[dateAdd(selectedDate,1)]:[])]);
+ const viewKey=selectedDate+"|"+selectedMarket+"|"+(includeTomorrow?"today-tomorrow":"single-day")+"|league-exclusion-v2";
  // V819: Önceki başarılı ekranı senkron olarak göster; ağ/cache kontrolü bunun arkasından yenilesin.
- const preloadKey=[selectedDate,selectedMarket,FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
+ const preloadKey=[selectedDate,selectedMarket,includeTomorrow?"today-tomorrow":"single-day",FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
   if(saved&&saved.key===viewKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
@@ -4993,7 +5004,7 @@ async function tahminlerRender(background=false){
  }).catch(()=>{});
  if(predictionPreloadReadyKey===preloadKey&&list.children.length)return;
  // Yerel son görünüm yukarıda senkron gösterildi; burada yalnızca güncel veri yenilemesi sürer.
- const fixtureSource=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===selectedDate&&!predictionLeagueExcluded(m)&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ const fixtureSource=FIXTURES.filter(m=>selectedDates.has(String(m.date||"").slice(0,10))&&!predictionLeagueExcluded(m)&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  // V791: Aynı maç farklı lig/sağlayıcı kayıtlarıyla birden fazla kez gelirse tek fikstür olarak işle.
  const fixtureSeen=new Set(),fixtures=[];
  for(const match of fixtureSource){
@@ -5011,7 +5022,7 @@ async function tahminlerRender(background=false){
  };
  if(!FIXTURES.length){status.textContent="Fikstür verileri bekleniyor; maç listesi gelir gelmez gösterilecek.";return}
  if(!footballIndexesReady){status.textContent="Maçlar hazır · Tahmin modeli arka planda hazırlanıyor.";preview();return}
- if(!iddaaYuklendi){status.textContent="Maçlar hazır · Resmî oranlar arka planda yenileniyor.";preview();if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});return}
+ if(!iddaaYuklendi){status.textContent="Model tahminleri hemen hazırlanıyor · Resmî oranlar arka planda yenileniyor.";if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});}
  const staticCache=await predictionLoadStaticCache();
  if(token!==predictionListRenderToken||(!background&&activeTabName!=="predictions"))return;
  const cachedView=staticCache?.views?.[viewKey];
@@ -5030,7 +5041,7 @@ async function tahminlerRender(background=false){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  const rows=[],oddsPendingFixtures=[];let modelEligible=0,qualityRejected=0,sampleRejected=0,fallbackRejected=0,oddsMatched=0,modelMissing=0,marketOnly=0;
- const predictionRowsHtml=items=>items.map(({m,best})=>"<div data-prediction-row='1' data-absence-home='"+liveEsc(m.home)+"' data-absence-away='"+liveEsc(m.away)+"' data-absence-league='"+liveEsc(m.league_id||"")+"' data-weather-home='"+liveEsc(m.home)+"' data-weather-date='"+liveEsc(m.date)+"' data-weather-time='"+liveEsc(m.time||"")+"' style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>Oran "+best.odd.toFixed(2)+(best.source==="Resmî piyasa"?" · Piyasa olasılığı":" · Model")+"</span></div></div>").join("");
+ const predictionRowsHtml=items=>items.map(({m,best})=>"<div data-prediction-row='1' data-absence-home='"+liveEsc(m.home)+"' data-absence-away='"+liveEsc(m.away)+"' data-absence-league='"+liveEsc(m.league_id||"")+"' data-weather-home='"+liveEsc(m.home)+"' data-weather-date='"+liveEsc(m.date)+"' data-weather-time='"+liveEsc(m.time||"")+"' style='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #30343b'><div style='min-width:0;flex:1'><b style='display:block;font-size:13px;line-height:1.4'>"+liveEsc(m.home)+" – "+liveEsc(m.away)+"</b><span class='small'>"+liveEsc(m.date)+" · "+liveEsc(m.time||"")+"</span><span class='small' style='display:block;margin-top:3px'>"+liveEsc(leagueView(m))+"</span></div><div style='text-align:right;flex-shrink:0'><b style='display:block;color:#ff7777;font-size:14px'>"+liveEsc(best.label)+"</b><span style='font-size:12px;font-weight:800'>%"+(best.prob*100).toFixed(1)+"</span><span class='small' style='display:block'>"+(Number.isFinite(Number(best.odd))?"Oran "+Number(best.odd).toFixed(2)+(best.source==="Resmî piyasa"?" · Resmî piyasa":" · Model"):"Oran doğrulanıyor")+"</span></div></div>").join("");
  const renderReadyPredictions=()=>{
   if(!rows.length)return;
   // Her yeni parti tahmini tek seferde arşivle; tutan/yatan ölçeği bu kayıtlardan beslenir.
@@ -5048,9 +5059,10 @@ async function tahminlerRender(background=false){
   if(i%2===0){await footballYield();if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;}
   const m=fixtures[i],key=[m.league_id,m.date,m.time,m.home,m.away].join("|");let t=predictionCache.get(key);if(t===undefined){t=predictFootball(m);predictionCache.set(key,t)}
   if(!t){modelMissing++;continue}if(t.fallbackModel){fallbackRejected++;continue}if(Number(t.homeSamples)<5||Number(t.awaySamples)<5){sampleRejected++;continue}if(t.quality!=="İyi"){qualityRejected++;continue}modelEligible++;
-  const event=iddaaFindEventForFixture(m);
-  const eventCheck=iddaaValidateEventForFixture(m,event);
-  if(!eventCheck.ok){oddsPendingFixtures.push({m,reason:eventCheck.reason});continue;}
+  const modelBest=predictionModelOnlyBest(m,t,selectedMarket);
+  const event=iddaaYuklendi?iddaaFindEventForFixture(m):null;
+  const eventCheck=iddaaYuklendi?iddaaValidateEventForFixture(m,event):{ok:false,reason:"Resmî oranlar yükleniyor"};
+  if(!eventCheck.ok){if(modelBest){rows.push({m,best:modelBest});if(rows.length===1||rows.length%5===0)renderReadyPredictions();}else oddsPendingFixtures.push({m,reason:eventCheck.reason});continue;}
   const opts=[];
   const add=(market,pick,label,prob,odd,source="Model")=>{
    if(!market||!Number.isFinite(prob)||prob<=0||prob>1||!odd||!Number.isFinite(Number(odd))||Number(odd)<=1)return;
@@ -5098,7 +5110,7 @@ async function tahminlerRender(background=false){
   // Filtre, maçın ana tahmini belirlendikten sonra uygulanır; böylece aynı maç
   // +6, 3.5 Üst ve 1/X/2 filtrelerinde ayrı ayrı yeniden tahmin edilmez.
   const candidates=opts.filter(o=>selectedMarket==="all"?(o.market!=="doubleChance"&&o.market!=="btts"):o.market===selectedMarket);
-  const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
+  const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||modelBest;
   if(opts.length)oddsMatched++;
   if(best){
    if(best.source==="Resmî piyasa")marketOnly++;
@@ -5119,7 +5131,7 @@ async function tahminlerRender(background=false){
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
  const shown=rows.slice(0,150),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
- status.textContent=selectedDate+" · "+marketName+" · "+shown.length+" tahmin hazır.";
+ status.textContent=(includeTomorrow?selectedDate+" + "+dateAdd(selectedDate,1):selectedDate)+" · "+marketName+" · "+shown.length+" tahmin hazır · model seçimleri anında, resmî oranlar doğrulandıkça güncellenir.";
 
  predictionPreloadReadyKey=preloadKey;
  list.innerHTML=shown.length?predictionRowsHtml(shown):"<div class='small' style='padding:12px 2px'>Bu tarih ve tahmin türü için yeterli model verisiyle eşleşen, doğrulanmış resmî oranı bulunan maç yok.</div>";

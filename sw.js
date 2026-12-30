@@ -14,7 +14,7 @@ self.addEventListener("activate", event => {
       if(key===CACHE_NAME)continue;
       try{
         const old=await caches.open(key);
-        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz","./prediction-cache.json"]){
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz","./prediction-cache.json","./home-coupons.json"]){
           const request=new Request(new URL(path,self.registration.scope).href);
           if(!await current.match(request)){
             const response=await old.match(request);

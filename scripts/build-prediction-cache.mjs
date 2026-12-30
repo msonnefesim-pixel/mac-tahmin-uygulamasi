@@ -29,6 +29,37 @@ try {
     { timeout: 8 * 60 * 1000 }
   );
 
+  // Build today's two home-screen coupons once on CI, not on the user's phone.
+  const homeCoupons = await page.evaluate(async () => {
+    const date = today();
+    document.getElementById("couponTarih").value = date;
+    await kuponlariYenile();
+    const day = cArchive()[date] || {};
+    const pack = key => (Array.isArray(day[key]) ? day[key].slice(0, 3) : []).map(item => ({
+      date: item.date || date,
+      time: item.time || "",
+      home: item.home || "",
+      away: item.away || "",
+      pick: item.pick || "",
+      prob: Number(item.prob)
+    }));
+    return {
+      schemaVersion: 1,
+      appVersion: APP_VERSION,
+      date,
+      generatedAt: new Date().toISOString(),
+      banko: pack("banko"),
+      mixed: pack("mixed")
+    };
+  });
+
+  await writeFile("home-coupons.json", JSON.stringify(homeCoupons), "utf8");
+  console.log("Anasayfa kuponları hazırlandı:", {
+    date: homeCoupons.date,
+    safeCount: homeCoupons.banko.length,
+    mixedCount: homeCoupons.mixed.length
+  });
+
   const cache = await page.evaluate(async () => {
     const start = today();
     // V846: Bugün ve yarın ayrı günlük görünümler olarak hazırlanır.

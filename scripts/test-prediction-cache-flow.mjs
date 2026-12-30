@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V847";'), "Uygulama sürümü V847 değil");
+assert(html.includes('const APP_VERSION = "V848";'), "Uygulama sürümü V848 değil");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
 assert(gen.includes("includeTomorrow.checked = false;"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
 assert(gen.includes("const targetDates = [start, dateAdd(start, 1)];"), "Cache üreticisi bugün ve yarını hazırlamalı");

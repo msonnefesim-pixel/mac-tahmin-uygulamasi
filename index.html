@@ -4413,9 +4413,9 @@ async function baslat(force=false){
    fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
    // Bugünün maçları başlamışsa Tüm Tahminler boş kalmasın; ilk yaklaşan fikstür gününü aç.
    if(selectedFootballDates.size===1&&selectedFootballDates.has(today())){
-    const hasUpcomingToday=(fixtureDateIndex.get(today())||[]).some(m=>/^\\d{1,2}:\\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m));
+    const hasUpcomingToday=(fixtureDateIndex.get(today())||[]).some(m=>/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m));
     if(!hasUpcomingToday){
-     const nextDate=[...new Set(FIXTURES.map(m=>String(m.date||"").slice(0,10)).filter(d=>d>today()))].sort().find(d=>(fixtureDateIndex.get(d)||[]).some(m=>/^\\d{1,2}:\\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m)));
+     const nextDate=[...new Set(FIXTURES.map(m=>String(m.date||"").slice(0,10)).filter(d=>d>today()))].sort().find(d=>(fixtureDateIndex.get(d)||[]).some(m=>/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m)));
      if(nextDate){selectedFootballDates.clear();selectedFootballDates.add(nextDate);draftFootballDates.clear();draftFootballDates.add(nextDate);footballCalendarRender();}
     }
    }
@@ -4938,7 +4938,7 @@ async function predictionExtraRender(){
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const date=dateInput?.value||today();
  if(!footballIndexesReady||!FIXTURES.length){status.textContent="Fikstür ve geçmiş maç indeksleri hazırlanıyor; hazır olduğunda yeniden aç.";return;}
- const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===date&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+ const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===date&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  if(!fixtures.length){status.textContent=date+" · Başlamamış maç bulunamadı.";area.innerHTML="<div class='small'>Bu tarihte analiz edilecek maç yok.</div>";return;}
  status.textContent=date+" · "+fixtures.length+" maç için bağımsız takım ve devre profili hesaplanıyor...";
  area.innerHTML="<div class='small'>Bağımsız analiz motoru çalışıyor...</div>";

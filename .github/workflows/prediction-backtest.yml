@@ -5,6 +5,7 @@ on:
   push:
     branches: [main, analysis/league-quality-audit]
     paths:
+      - "index.html"
       - "scripts/prediction-backtest.mjs"
       - ".github/workflows/prediction-backtest.yml"
 

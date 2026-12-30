@@ -21,8 +21,29 @@ try {
   );
 
   const report = await page.evaluate(async () => {
+    const leagueProtectionCases = [
+      ["Türkiye","TUR"],["Germany","DEU"],["England","ENG"],["Spain","ESP"],["France","FRA"],
+      ["Netherlands","NLD"],["Belgium","BEL"],["Sweden","SWE"],["Norway","NOR"],["Switzerland","CHE"]
+    ].map(([country,country_code])=>({match:{country,country_code,league_id:"THA_TEST"},expected:false}));
+    leagueProtectionCases.push(
+      {match:{country:"Thailand",league_id:"THA_TEST"},expected:true},
+      {match:{country:"Taiwan",league_id:"TWN_TEST"},expected:true},
+      {match:{country:"Tayland"},expected:true},
+      {match:{country:"Tayvan"},expected:true}
+    );
+    const leagueProtectionTests=leagueProtectionCases.map(({match,expected})=>({
+      country:match.country,
+      expectedExcluded:expected,
+      actualExcluded:predictionLeagueExcluded(match),
+      passed:predictionLeagueExcluded(match)===expected
+    }));
+    if(leagueProtectionTests.some(test=>!test.passed)){
+      throw new Error("Lig koruma regresyon testi başarısız: "+JSON.stringify(leagueProtectionTests));
+    }
     const diagnostics = {
       historyLength: HISTORY.length,
+      leagueProtectionTests,
+      leagueProtectionTestsPassed:leagueProtectionTests.length,
       sample: HISTORY.slice(0, 3).map(m => ({ date:m.date, ft_home:m.ft_home, ft_away:m.ft_away, keys:Object.keys(m||{}) }))
     };
     const all = HISTORY.filter(m => {

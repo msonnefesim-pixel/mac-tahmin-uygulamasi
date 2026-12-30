@@ -67,10 +67,10 @@ try {
     }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
     const candidates = all.slice(start);
-    // Keep a broader representative chronological sample so the browser does not stall on huge histories.
-    const test = candidates.length > 1500
-      ? Array.from({length:1500}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 1499)])
-      : candidates;
+    // Evaluate every match in the final chronological quarter. The prior 1,500-match
+    // subsample left every league below the 30-pick minimum, preventing reliable league-level conclusions.
+    // Yielding to the browser every 10 matches below keeps the full audit responsive.
+    const test = candidates;
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },
       resultX: { label:"Maç sonucu X", kind:"binary" },

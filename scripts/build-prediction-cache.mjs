@@ -31,17 +31,19 @@ try {
 
   const cache = await page.evaluate(async () => {
     const start = today();
-    const end = dateAdd(start, 7);
+    // V845: Tek çalıştırmada yalnızca varsayılan seçili gün hesaplanır.
+    // Yedi günlük döngü, tek Playwright işinin gereksiz yere uzamasına neden oluyordu.
+    const targetDate = start;
     const upcoming = FIXTURES.filter(m => {
       const d = String(m.date || "").slice(0, 10);
       const time = String(m.time || "").trim();
-      if (d < start || d > end || !/^\d{1,2}:\d{2}$/.test(time)) return false;
+      if (d !== targetDate || !/^\\d{1,2}:\\d{2}$/.test(time)) return false;
       const kickoff = Date.parse(d + "T" + time + ":00+03:00");
       return Number.isFinite(kickoff) && kickoff > Date.now();
     });
-    const dates = [...new Set(upcoming.map(m => String(m.date).slice(0, 10)))].sort();
-    console.log("Önbellek fikstür taraması:", { start, end, fixtures: FIXTURES.length, upcoming: upcoming.length, dates });
-    if (!dates.length) throw new Error("Gelecek yedi gün için saatli fikstür bulunamadı; önbellek boş yayımlanmayacak.");
+    const dates = upcoming.length ? [targetDate] : [];
+    console.log("Önbellek fikstür taraması (tek gün):", { targetDate, fixtures: FIXTURES.length, upcoming: upcoming.length, dates });
+    if (!dates.length) throw new Error("Seçili gün için saatli fikstür bulunamadı; önbellek boş yayımlanmayacak.");
 
     const views = {};
     const list = document.getElementById("predictionsList");

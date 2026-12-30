@@ -2429,7 +2429,7 @@ function predictFootballFallback(m,home,away,league,expectedOnly=false){
  const h2hBlend=blendHeadToHeadGoals(lh,la,m.home,m.away,m.date);lh=h2hBlend.home;la=h2hBlend.away;
  if(expectedOnly)return {expectedHome:lh,expectedAway:la};
  const r=poissonResult(lh,la),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first");
- return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
+ return {one:r.one,draw:r.draw,two:r.two,over25:totalOver25(lh,la),over35:totalOver35(lh,la),over45:totalOver45(lh,la),six:sixPlus(lh,la),btts:btts(lh,la),first:null,second:null,firstOver15:null,expectedHome:lh,expectedAway:la,scoreline:null,firstHalfScoreline:firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,headToHeadSamples:h2hBlend.samples,leagueSamples:0,methodAgreement:.35,marketAgreement:.35,quality:"Sınırlı",modelMethods:["Takım geçmişi yetersiz: lig ortalaması destekli Poisson"],fallbackModel:true};
 }
 // V580: Geçmiş kalibrasyonunda yalnızca gereken 1X2 olasılıklarını üret; gol/İY detaylarını tekrar hesaplama.
 function predictFootballCalibration(m){

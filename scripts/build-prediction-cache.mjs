@@ -47,30 +47,41 @@ try {
     const list = document.getElementById("predictionsList");
     const dateInput = document.getElementById("predictionsDate");
     const marketSelect = document.getElementById("predictionsMarket");
-    if (!dateInput || !marketSelect) throw new Error("Tahminler ekranı bulunamadı.");
+    const includeTomorrow = document.getElementById("predictionsIncludeTomorrow");
+    if (!list || !dateInput || !marketSelect || !includeTomorrow) {
+      throw new Error("Tahminler ekranı veya tarih kapsamı denetimi bulunamadı.");
+    }
 
     activeTabName = "predictions";
     for (const date of dates) {
       dateInput.value = date;
       marketSelect.value = "all";
+      // Uygulamanın güncel görünüm anahtarı bugün + yarın kapsamını ve
+      // league-exclusion-v2 sürümünü içeriyor. Üretim de aynı görünümü kurmalı.
+      includeTomorrow.checked = true;
       predictionPreloadReadyKey = "";
       await tahminlerRender(true);
 
+      const expectedKey = date + "|all|today-tomorrow|league-exclusion-v2";
       const saved = JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1") || "null");
-      // Tahminler zaten statik önbellekten ekrana geldiyse localStorage kaydı bulunmayabilir.
-      // Üretim betiği hem yeni hesaplanan görünümü hem de doğrulanmış ekrandaki görünümü alır.
-      const renderedHtml = saved?.key === date + "|all|league-exclusion-v1" && saved.html
+      // Yalnızca güncel anahtarla oluşturulmuş, önizleme olmayan HTML'i al.
+      const renderedHtml = saved?.key === expectedKey && saved.html
         ? saved.html
-        : list.dataset.viewKey === date + "|all|league-exclusion-v1" && list.dataset.previewOnly !== "1"
+        : list.dataset.viewKey === expectedKey && list.dataset.previewOnly !== "1"
           ? list.innerHTML
           : "";
       if (!renderedHtml) {
-        throw new Error("Tahmin önbelleği üretilemedi: " + date);
+        throw new Error(
+          "Tahmin önbelleği üretilemedi: " + date +
+          " (beklenen görünüm: " + expectedKey +
+          ", ekrandaki görünüm: " + String(list.dataset.viewKey || "yok") +
+          ", önizleme: " + String(list.dataset.previewOnly || "yok") + ")"
+        );
       }
       const holder = document.createElement("div");
       holder.innerHTML = renderedHtml;
       const predictionCount = holder.querySelectorAll("[data-prediction-row='1']").length;
-      views[date + "|all|league-exclusion-v1"] = {
+      views[expectedKey] = {
         html: renderedHtml,
         count: predictionCount
       };

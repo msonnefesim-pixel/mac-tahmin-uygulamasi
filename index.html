@@ -1922,7 +1922,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V850";;
+const APP_VERSION = "V851";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9108,7 +9108,7 @@ function homeCouponsRender(){
  const root=$("homeCouponCards");if(!root)return;
  if(!footballIndexesReady){setTimeout(homeCouponsRender,1500);return;}
  const date=today(),day=cArchive()[date]||{};
- const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:5,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:5,klass:"danger"}];
+ const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:3,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:3,klass:"danger"}];
  root.innerHTML=defs.map(def=>{
   const items=Array.isArray(day[def.id])?day[def.id].slice(0,def.target):[];
   const rows=items.map((item,index)=>{
@@ -9118,7 +9118,7 @@ function homeCouponsRender(){
   }).join("");
   return "<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+items.length+"/"+def.target+" MAÇ</span></div>"+(rows||"<div class='home-coupon-loading'>Yeterli doğrulanmış seçim bulunamadı. Kupon eksik maçla tamamlanmaz.</div>")+"</article>";
  }).join("");
- const ready=defs.every(def=>Array.isArray(day[def.id])&&day[def.id].length===def.target);
+ const ready=defs.every(def=>Array.isArray(day[def.id])&&day[def.id].length>=def.target);
  if(!ready&&!couponBuildBusy&&homeCouponAttemptDate!==date){
   homeCouponAttemptDate=date;
   setTimeout(()=>{if(!couponBuildBusy)kuponlariYenile().then(()=>{if(activeTabName==="home")homeCouponsRender()}).catch(()=>{if(activeTabName==="home")root.querySelectorAll(".home-coupon-loading").forEach(x=>x.textContent="Kupon verisi şu an alınamadı. Kuponlar bölümünden yeniden deneyebilirsin.")})},500);

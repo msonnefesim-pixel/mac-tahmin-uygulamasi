@@ -15,6 +15,7 @@ on:
       - "sw.js"
       - "period-analysis.json"
       - "prediction-cache.json"
+      - "home-coupons.json"
       - ".github/workflows/deploy-after-data.yml"
 
 permissions:

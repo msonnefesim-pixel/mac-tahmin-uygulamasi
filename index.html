@@ -9126,6 +9126,7 @@ function homeCouponsRender(){
 }
 
 function liveEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+window.addEventListener("load",()=>setTimeout(homeCouponsRender,1800),{once:true});
 function liveState(m){
  if(!m||typeof m!=="object")return "other";
  const st=m.status&&typeof m.status==="object"?m.status:{};

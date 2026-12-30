@@ -3,7 +3,7 @@ name: Premium Tahmin Kör Testi
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, analysis/league-quality-audit]
     paths:
       - "scripts/prediction-backtest.mjs"
       - ".github/workflows/prediction-backtest.yml"

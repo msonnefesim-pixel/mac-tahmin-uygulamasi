@@ -48,7 +48,7 @@ assert(/id="banko"/.test(html) === false && html.includes('title:"GÜVENLİ KUPO
 assert((html.match(/title:"GÜVENLİ KUPON"[^}]*target:3/g)||[]).length===1 && (html.match(/title:"DENGELİ KUPON"[^}]*target:3/g)||[]).length===1, "Anasayfadaki iki kupon da üç maç içermeli");
 
 const homeStart = html.indexOf("function homeCouponsRender(){");
-const homeEnd = html.indexOf("\\nfunction liveEsc", homeStart);
+const homeEnd = html.indexOf("\nfunction liveEsc", homeStart);
 assert(homeStart >= 0 && homeEnd > homeStart, "Anasayfa kupon render fonksiyonu bulunamadı");
 const homeRender = html.slice(homeStart, homeEnd);
 assert(!homeRender.includes("kuponlariYenile("), "Anasayfa ağır kupon taramasını otomatik başlatmamalı");

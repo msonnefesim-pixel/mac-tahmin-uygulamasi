@@ -343,6 +343,27 @@ try {
   if (!report.testedMatches || !report.groups.length) {
     throw new Error("Kronolojik kör test geçerli maç bulamadı; boş test başarılı sayılmayacak.");
   }
+  // Kalibrasyon uyarılarının hem genel hem market bazında eksiksiz üretildiğini doğrula.
+  const validCalibrationStatuses = new Set(["ÖRNEKLEM YETERSİZ","AŞIRI İYİMSER","DİKKAT","DENGELİ"]);
+  const summarizeCalibration = buckets => {
+    const summary = { total: buckets.length, "ÖRNEKLEM YETERSİZ":0, "AŞIRI İYİMSER":0, "DİKKAT":0, "DENGELİ":0 };
+    for (const bucket of buckets) {
+      if (!validCalibrationStatuses.has(bucket.calibrationStatus)) {
+        throw new Error("Geçersiz kalibrasyon durumu: " + JSON.stringify(bucket));
+      }
+      summary[bucket.calibrationStatus]++;
+    }
+    return summary;
+  };
+  const overallCalibration = summarizeCalibration(report.premiumMainPick.calibrationBuckets);
+  const marketCalibration = Object.fromEntries(Object.entries(report.premiumMainPick.marketBands).map(([key, market]) => {
+    if (!Array.isArray(market.calibrationBuckets) || market.calibrationBuckets.length !== 6) {
+      throw new Error("Market kalibrasyon aralıkları eksik: " + key);
+    }
+    return [key, summarizeCalibration(market.calibrationBuckets)];
+  }));
+  report.premiumMainPick.calibrationStatusSummary = { overall: overallCalibration, markets: marketCalibration };
+  console.log("Kalibrasyon durum özeti:", JSON.stringify(report.premiumMainPick.calibrationStatusSummary));
   await writeFile("prediction-backtest-report.json",JSON.stringify(report,null,2),"utf8");
   console.log("Premium tahmin kör testi tamamlandı:",JSON.stringify({
     appVersion:report.appVersion,

@@ -1522,10 +1522,9 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   </div>
   <div class="home-ball" aria-hidden="true">⚽</div>
  </div>
- <div id="dataHealthStatus" role="status" aria-live="polite" style="margin:8px 12px 14px;padding:10px 12px;border:1px solid #34523d;border-radius:10px;background:#102018;color:#b9f2c8;font-size:.85rem;line-height:1.5">Veri kaynağı kontrol ediliyor...</div>
  <div class="home-refresh-actions" aria-label="Veri yenileme işlemleri">
   <button class="status-refresh" onclick="baslat(true)">↻ Verileri kontrol et</button>
-  <button type="button" id="footballOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
+  <button type="button" id="homeOddsRefresh" class="home-odds-refresh" onclick="iddaaBaslat(true)">💹 Piyasa verilerini yenile</button>
  </div>
  <div class="home-section-heading">
   <div><span class="home-eyebrow">GÜNÜN SEÇİMLERİ</span><h2 class="home-section-title">Öne çıkan 2 kupon</h2></div>
@@ -9107,6 +9106,7 @@ function kuponlariGoster(){
 let homeCouponAttemptDate="";
 function homeCouponsRender(){
  const root=$("homeCouponCards");if(!root)return;
+ if(!footballIndexesReady){setTimeout(homeCouponsRender,1500);return;}
  const date=today(),day=cArchive()[date]||{};
  const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:5,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:5,klass:"danger"}];
  root.innerHTML=defs.map(def=>{

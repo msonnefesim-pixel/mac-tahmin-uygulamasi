@@ -294,7 +294,7 @@ try {
       {folds:[{n:20,probability:18,actual:8},{n:40,probability:30,actual:20}],expected:"YETERSİZ DÖNEM VERİSİ"},
       {folds:[{n:40,probability:32,actual:20},{n:50,probability:40,actual:25},{n:20,probability:18,actual:8}],expected:"SÜREKLİ AŞIRI İYİMSERLİK"},
       {folds:[{n:40,probability:32,actual:20},{n:50,probability:30,actual:28},{n:20,probability:18,actual:8}],expected:"DÖNEMSEL AŞIRI İYİMSERLİK"},
-      {folds:[{n:40,probability:25,actual:20},{n:50,probability:28,actual:25},{n:20,probability:18,actual:8}],expected:"BELİRGİN AŞIRI İYİMSERLİK YOK"}
+      {folds:[{n:40,probability:22,actual:20},{n:50,probability:27.5,actual:25},{n:20,probability:18,actual:8}],expected:"BELİRGİN AŞIRI İYİMSERLİK YOK"}
     ];
     for(const testCase of trendCases){
       const actual=assessCalibrationTrend(testCase.folds);

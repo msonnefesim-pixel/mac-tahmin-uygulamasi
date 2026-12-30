@@ -21,6 +21,10 @@ try {
   );
 
   const report = await page.evaluate(async () => {
+    // Train only on the middle chronological slice before evaluating the untouched final quarter.
+    // This ensures the blind report measures the actual learned model, not its untrained defaults.
+    const liveTraining = await trainLiveModelCalibration(true);
+    if (!liveTraining) throw new Error("Canlı model eğitimi tamamlanamadı: " + liveModelCalibrationStatus);
     const protectedLeagueAliases = [
       ["Türkiye","Turkey","Türkiye"],["Almanya","Germany","Deutschland"],
       ["İngiltere","England","United Kingdom"],["İspanya","Spain","España"],
@@ -53,6 +57,13 @@ try {
     }
     const diagnostics = {
       historyLength: HISTORY.length,
+      liveModelTraining: {
+        status: liveModelCalibrationStatus,
+        sampleCount: liveTraining.sampleCount,
+        weights: liveTraining.weights,
+        marketSampleCounts: liveTraining.marketSampleCounts,
+        calibratedMarkets: Object.keys(liveTraining.markets || {})
+      },
       leagueProtectionTests,
       leagueProtectionTestsPassed:leagueProtectionTests.length,
       sample: HISTORY.slice(0, 3).map(m => ({ date:m.date, ft_home:m.ft_home, ft_away:m.ft_away, keys:Object.keys(m||{}) }))

@@ -5107,16 +5107,22 @@ async function tahminlerRender(background=false){
  if(!FIXTURES.length){status.textContent="Fikstür verileri bekleniyor; maç listesi gelir gelmez gösterilecek.";return}
  if(!footballIndexesReady){status.textContent="Maçlar hazır · Tahmin modeli arka planda hazırlanıyor.";preview();return}
  if(!iddaaYuklendi){status.textContent="Model tahminleri hemen hazırlanıyor · Resmî oranlar arka planda yenileniyor.";if(!iddaaLoading)iddaaBaslat().then(()=>{if(background||activeTabName==="predictions")tahminlerRender(background)}).catch(()=>{});}
- const staticCache=await predictionLoadStaticCache();
+ // V837: Önceden üretilen aynı sürüm önbelleğini önce göster ve kullan.
+ // Canlı oran/veri zaman damgaları henüz yüklenmedi diye hazır listeyi silip
+ // maçları yeniden parça parça hesaplama; bu, açılışta liste sıçramasına yol açıyordu.
+ const staticCache=await predictionLoadStaticCache(false);
  if(token!==predictionListRenderToken||(!background&&activeTabName!=="predictions"))return;
  const cachedView=staticCache?.views?.[viewKey];
- if(cachedView&&typeof cachedView.html==="string"){
-  list.innerHTML=cachedView.html;
-  predictionRemoveStartedRows(list);
-  list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
-  matchWeatherAnnotate(list).catch(()=>{});
+ if(cachedView&&typeof cachedView.html==="string"&&cachedView.html.length){
+  if(list.dataset.viewKey!==viewKey||list.dataset.cacheProvisional!=="1"){
+   list.innerHTML=cachedView.html;
+   predictionRemoveStartedRows(list);
+   list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="1";list.dataset.stalePreview="0";
+   applyPredictionConfidenceFilter();
+   matchWeatherAnnotate(list).catch(()=>{});
+  }
   predictionPreloadReadyKey=preloadKey;
-  status.textContent=selectedDate+" · "+(marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahminler")+" · "+Number(cachedView.count||0)+" tahmin hazır.";
+  status.textContent=selectedDate+" · "+(marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahminler")+" · "+Number(cachedView.count||0)+" hazır tahmin gösteriliyor.";
   predictionRefreshSuccessSummary();
   return;
  }

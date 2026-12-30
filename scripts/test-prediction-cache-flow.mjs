@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V853";'), "Uygulama sürümü V853 değil");
+assert(html.includes('const APP_VERSION = "V854";'), "Uygulama sürümü V854 değil");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
@@ -56,5 +56,12 @@ assert(homeStart >= 0 && homeEnd > homeStart, "Anasayfa kupon yükleme fonksiyon
 const homeRender = html.slice(homeStart, homeEnd);
 assert(homeRender.includes('fetch("./home-coupons.json"') && !homeRender.includes("footballIndexesReady"), "Anasayfa kuponları ana maç indekslerinden bağımsız yüklenmeli");
 assert(!homeRender.includes("kuponlariYenile("), "Telefon ağır kupon taramasını başlatmamalı");
-console.log("Tahmin cache, V850 gezinme ve V853 hazır kupon açılış testleri başarılı.");
+const indexBuild = html.slice(html.indexOf("async function buildIndexesAsync(){"), html.indexOf("\nfunction renderFixtureQuickPreview"));
+assert(indexBuild.includes("i%400===0"), "Geçmiş maç indeksleme küçük gruplar halinde ilerlemeli");
+assert(indexBuild.includes('activeTabName==="futbol"'), "Tüm Tahminler ekranında geçmiş indeksleme ilerlemesi görünmeli");
+const startup = html.slice(html.indexOf("async function baslat(force=false){"), html.indexOf("\nfunction surprizHaftaSonuAraligi"));
+assert(startup.includes("const hasUpcomingToday=") && startup.includes("selectedFootballDates.add(nextDate)"), "Bugünün maçları bittiyse ilk yaklaşan maç günü otomatik seçilmeli");
+assert(startup.indexOf("fixtureDateIndex=await makeDateIndexAsync(FIXTURES);") < startup.indexOf("const hasUpcomingToday="), "Yaklaşan maç günü tarih indeksi oluşturulduktan sonra seçilmeli");
+assert(startup.includes('if(activeTabName==="futbol")'), "Tüm Tahminler yükleme hatasında tekrar dene gösterilmeli");
+console.log("Tahmin cache, V850 gezinme, V853 hazır kupon ve V854 Tüm Tahminler açılış testleri başarılı.");
 

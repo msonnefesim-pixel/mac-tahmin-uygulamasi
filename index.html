@@ -1922,7 +1922,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V853";;
+const APP_VERSION = "V854";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4269,7 +4269,16 @@ async function buildIndexesAsync(){
  const teamNormCache=new Map(),h2hNormCache=new Map();
  const cachedTeamNameKey=value=>{const key=String(value||"");if(!teamNormCache.has(key))teamNormCache.set(key,teamNameKey(value));return teamNormCache.get(key)};
  const cachedIddaaNorm=value=>{const key=String(value||"");if(!h2hNormCache.has(key))h2hNormCache.set(key,iddaaNorm(value));return h2hNormCache.get(key)};
- const progress=(i,total)=>{const msg="Geçmiş maç verileri hazırlanıyor: "+i.toLocaleString("tr-TR")+" / "+total.toLocaleString("tr-TR");const s=$("scoreCenterStatus"),a=$("scoreCenterMatches");if(activeTabName==="scoreCenter"){if(s)s.textContent=msg;if(a)a.innerHTML="<div class='panel'>"+msg+"<br><small>Takım geçmişleri hazırlanıyor; bu işlem tamamlanınca maçlar otomatik yüklenecek.</small></div>"}};
+ const progress=(i,total)=>{
+  const msg="Geçmiş maç verileri hazırlanıyor: "+i.toLocaleString("tr-TR")+" / "+total.toLocaleString("tr-TR");
+  const scoreStatus=$("scoreCenterStatus"),scoreArea=$("scoreCenterMatches");
+  if(activeTabName==="scoreCenter"){
+   if(scoreStatus)scoreStatus.textContent=msg;
+   if(scoreArea)scoreArea.innerHTML="<div class='panel'>"+msg+"<br><small>Takım geçmişleri hazırlanıyor; bu işlem tamamlanınca maçlar otomatik yüklenecek.</small></div>";
+  }else if(activeTabName==="futbol"){
+   const status=$("durum");if(status)status.textContent=msg;
+  }
+ };
  // HISTORY sırası veri üretim iş akışında korunur: ana arşiv yazılmadan önce tarihe göre sıralanır;
  // ESPN ile eklenen/güncellenen kayıtlar da indeks yenilemesinden önce sıralanır.
  // Bu nedenle 58 bin+ kaydı yeniden tarayan sıralılık kontrolü ve olası tam sıralama gereksizdir.
@@ -4314,7 +4323,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%1600===0){progress(i,HISTORY.length);await footballYield()}
+  if(i&&i%400===0){progress(i,HISTORY.length);await footballYield()}
  }
  progress(HISTORY.length,HISTORY.length);
 }
@@ -4402,6 +4411,14 @@ async function baslat(force=false){
    $("durum").textContent="Gelecek maçlar yüklendi; geçmiş arşiv hazırlanıyor...";
    const fixtureIndexStarted=performance.now();
    fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
+   // Bugünün maçları başlamışsa Tüm Tahminler boş kalmasın; ilk yaklaşan fikstür gününü aç.
+   if(selectedFootballDates.size===1&&selectedFootballDates.has(today())){
+    const hasUpcomingToday=(fixtureDateIndex.get(today())||[]).some(m=>/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m));
+    if(!hasUpcomingToday){
+     const nextDate=[...new Set(FIXTURES.map(m=>String(m.date||"").slice(0,10)).filter(d=>d>today()))].sort().find(d=>(fixtureDateIndex.get(d)||[]).some(m=>/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m)));
+     if(nextDate){selectedFootballDates.clear();selectedFootballDates.add(nextDate);draftFootballDates.clear();draftFootballDates.add(nextDate);footballCalendarRender();}
+    }
+   }
    if(footballLoadPerf)footballLoadPerf.fixtureIndexMs=performance.now()-fixtureIndexStarted;
    // V658: Büyük geçmiş arşivi indirilip indekslenirken fikstürleri ve lig seçeneklerini hemen göster.
    try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set();}
@@ -4487,6 +4504,9 @@ async function baslat(force=false){
    const status=$("scoreCenterStatus"),area=$("scoreCenterMatches");
    if(status)status.textContent="Geçmiş maç verileri yüklenemedi.";
    if(area)area.innerHTML="<div class='panel'>Geçmiş maç kayıtları yüklenemedi: "+liveEsc(e.message||"Bilinmeyen hata")+". <button type='button' class='secondary' onclick='scoreCenterRefresh()'>↻ Yeniden dene</button></div>";
+  }
+  if(activeTabName==="futbol"){
+   const area=$("maclar");if(area)area.innerHTML="<div class='panel'>Maç verileri yüklenirken hata oluştu: "+liveEsc(e.message||"Bilinmeyen hata")+". <button type='button' class='secondary' onclick='baslat(true)'>↻ Yeniden dene</button></div>";
   }
  }finally{
   footballRefreshBusy=false;
@@ -4918,7 +4938,7 @@ async function predictionExtraRender(){
  if(dateInput&&!dateInput.value)dateInput.value=today();
  const date=dateInput?.value||today();
  if(!footballIndexesReady||!FIXTURES.length){status.textContent="Fikstür ve geçmiş maç indeksleri hazırlanıyor; hazır olduğunda yeniden aç.";return;}
- const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===date&&/^\\d{1,2}:\\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+ const fixtures=FIXTURES.filter(m=>String(m.date||"").slice(0,10)===date&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  if(!fixtures.length){status.textContent=date+" · Başlamamış maç bulunamadı.";area.innerHTML="<div class='small'>Bu tarihte analiz edilecek maç yok.</div>";return;}
  status.textContent=date+" · "+fixtures.length+" maç için bağımsız takım ve devre profili hesaplanıyor...";
  area.innerHTML="<div class='small'>Bağımsız analiz motoru çalışıyor...</div>";

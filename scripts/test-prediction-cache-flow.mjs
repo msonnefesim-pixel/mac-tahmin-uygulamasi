@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V849";'), "Uygulama sürümü V848 değil");
+assert(html.includes('const APP_VERSION = "V850";'), "Uygulama sürümü V850 değil");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
@@ -36,4 +36,14 @@ assert(gen.includes("targetDates.includes(d)") && gen.includes("targetDates.filt
 assert(gen.includes("/^\\d{1,2}:\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
 assert(!gen.includes("dateAdd(start, 7)"), "Yedi günlük cache taraması kaldırılmalı");
 assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");
-console.log("Tahmin cache akış testleri başarılı.");
+
+assert(/id="homeButon"[^>]*sekmeAc\('home'\)/.test(html), "Anasayfa sekmesi bulunamadı");
+assert(/id="futbolButon"[^>]*>.*?Tüm Tahminler/.test(html), "Futbol bölümü Tüm Tahminler olarak adlandırılmalı");
+assert(/id="predictionsButon"[^>]*>.*?Özel Tahminler/.test(html), "Tahminler bölümü Özel Tahminler olarak adlandırılmalı");
+assert(!/id="scoreCenterButon"/.test(html), "Özel Skor Merkezi ana sekmelerde kalmamalı");
+assert(/analysisMenuOpen\('scoreCenter'\)/.test(html), "Özel Skor Merkezi Gelişmiş Analizler menüsünde olmalı");
+assert(/id="anasayfaBolumu"/.test(html) && /id="homeCouponCards"/.test(html), "Anasayfa ve iki kupon alanı bulunamadı");
+assert(/activeTabName="home"/.test(html) && /const appNavigationStack=\["home"\]/.test(html), "Uygulama Anasayfa ile açılmalı");
+assert(/id="banko"/.test(html) === false && html.includes('title:"GÜVENLİ KUPON"') && html.includes('title:"DENGELİ KUPON"'), "Anasayfada güvenli ve dengeli kuponlar bulunmalı");
+
+console.log("Tahmin cache ve V850 gezinme testleri başarılı.");

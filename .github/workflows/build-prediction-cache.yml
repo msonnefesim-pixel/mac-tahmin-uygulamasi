@@ -57,7 +57,7 @@ jobs:
           cat /tmp/yapaycin-http.log
           exit 1
 
-      - name: Gelecek yedi günün premium tahminlerini önceden hesapla
+      - name: Bugün ve yarının premium tahminlerini önceden hesapla
         run: node scripts/build-prediction-cache.mjs
 
       - name: Hazır tahminleri depoya kaydet

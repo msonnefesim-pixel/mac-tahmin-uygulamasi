@@ -75,7 +75,8 @@ try {
     }));
     const agreementGroups = new Map();
     const leagueGroups = new Map();
-    // Premium ana seçimleri lig bazında ayrıca raporla; küçük örneklemleri eleme kararı için kullanma.\n    const leaguePremiumPicks = new Map();
+    // Premium ana seçimleri lig bazında ayrıca raporla; küçük örneklemleri eleme kararı için kullanma.
+    const leaguePremiumPicks = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
       fold:index+1, startDate:null, endDate:null, matches:0,
       markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()]))

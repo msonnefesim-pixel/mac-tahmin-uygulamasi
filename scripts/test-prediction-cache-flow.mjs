@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V855";'), "Uygulama sürümü V854 değil");
+assert(html.includes('const APP_VERSION = "V856";'), "Uygulama sürümü V854 değil");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
@@ -66,5 +66,8 @@ assert(startup.includes('if(activeTabName==="futbol")'), "Tüm Tahminler yüklem
 assert(html.includes("const firstPaintSize=past?4:3,prepareSize=past?8:6;"), "Maç listesi küçük gruplarla çizilmeli");
 assert(html.includes("const end=Math.min(index+8,rows.length);"), "Model kalibrasyonu küçük gruplarla çalışmalı");
 assert(html.includes("candidateIndex+3") && html.includes("setTimeout(scoreBatch,12)"), "Model ağırlık taraması ana iş parçacığını bloklamamalı");
-console.log("Tahmin cache, V850 gezinme, V853 kupon, V854 tarih ve V855 mobil sekme akıcılığı testleri başarılı.");
+const noOddsBranch = render.slice(render.indexOf("const eventCheck="), render.indexOf("const opts=[]"));
+assert(noOddsBranch.includes("Resmî oran doğrulanmadığı için tahmin gösterilmedi"), "Resmî oranı doğrulanmayan maç için model tahmini listelenmemeli");
+assert(!noOddsBranch.includes("rows.push({m,best:cautiousModelBest})"), "Oranı açılmamış maça modelden bahis seçimi eklenmemeli");
+console.log("Tahmin cache, V850 gezinme, V853 kupon, V854 tarih, V855 mobil akıcılık ve V856 resmî oran zorunluluğu testleri başarılı.");
 

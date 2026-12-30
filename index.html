@@ -4406,6 +4406,11 @@ async function baslat(force=false){
    fixtureData=fixturesResult.data;
    if(!fixtureData||!Array.isArray(fixtureData.fixtures)||!fixtureData.fixtures.length)throw new Error("Ayrı fikstür dosyasının biçimi geçersiz");
    FIXTURES=fixtureData.fixtures.filter(m=>!isIsraeliLeagueMatch(m));
+   HISTORY=[];H2H_HISTORY={};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
+   HISTORY_DATA_UPDATED=String(fixtureData.updated||"");
+   $("durum").textContent="Gelecek maçlar yüklendi; geçmiş arşiv hazırlanıyor...";
+   const fixtureIndexStarted=performance.now();
+   fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
    // Bugünün maçları başlamışsa Tüm Tahminler boş kalmasın; ilk yaklaşan fikstür gününü aç.
    if(selectedFootballDates.size===1&&selectedFootballDates.has(today())){
     const hasUpcomingToday=(fixtureDateIndex.get(today())||[]).some(m=>/^\\d{1,2}:\\d{2}$/.test(String(m.time||"").trim())&&!macBasladiMi(m));
@@ -4414,11 +4419,6 @@ async function baslat(force=false){
      if(nextDate){selectedFootballDates.clear();selectedFootballDates.add(nextDate);draftFootballDates.clear();draftFootballDates.add(nextDate);footballCalendarRender();}
     }
    }
-   HISTORY=[];H2H_HISTORY={};couponResultIndex=null;couponHistoryByHome=null;couponNearResultCache.clear();
-   HISTORY_DATA_UPDATED=String(fixtureData.updated||"");
-   $("durum").textContent="Gelecek maçlar yüklendi; geçmiş arşiv hazırlanıyor...";
-   const fixtureIndexStarted=performance.now();
-   fixtureDateIndex=await makeDateIndexAsync(FIXTURES);
    if(footballLoadPerf)footballLoadPerf.fixtureIndexMs=performance.now()-fixtureIndexStarted;
    // V658: Büyük geçmiş arşivi indirilip indekslenirken fikstürleri ve lig seçeneklerini hemen göster.
    try{hiddenLeagues=new Set(JSON.parse(localStorage.getItem("yapaycinHiddenLeagues")||"[]"))}catch(e){hiddenLeagues=new Set();}

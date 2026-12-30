@@ -51,7 +51,7 @@ assert(gen.includes('await kuponlariYenile()') && gen.includes('writeFile("home-
 assert(sw.includes('"./home-coupons.json"'), "Hazır kuponlar Service Worker tarafından önbelleğe alınmalı");
 
 const homeStart = html.indexOf("function homeCouponsRender(){");
-const homeEnd = html.indexOf("\\nfunction homeCouponsPaint", homeStart);
+const homeEnd = html.indexOf("\nfunction homeCouponsPaint", homeStart);
 assert(homeStart >= 0 && homeEnd > homeStart, "Anasayfa kupon yükleme fonksiyonu bulunamadı");
 const homeRender = html.slice(homeStart, homeEnd);
 assert(homeRender.includes('fetch("./home-coupons.json"') && !homeRender.includes("footballIndexesReady"), "Anasayfa kuponları ana maç indekslerinden bağımsız yüklenmeli");

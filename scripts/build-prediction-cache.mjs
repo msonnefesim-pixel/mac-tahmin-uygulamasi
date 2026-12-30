@@ -31,19 +31,18 @@ try {
 
   const cache = await page.evaluate(async () => {
     const start = today();
-    // V845: Tek çalıştırmada yalnızca varsayılan seçili gün hesaplanır.
-    // Yedi günlük döngü, tek Playwright işinin gereksiz yere uzamasına neden oluyordu.
-    const targetDate = start;
-    const upcoming = FIXTURES.filter(m => {
+    // V846: Bugün ve yarın ayrı günlük görünümler olarak hazırlanır.
+    // Böylece tarih seçici sonraki güne geçtiğinde telefonda ağır canlı hesaplama başlamaz.
+    const targetDates = [start, dateAdd(start, 1)];
+    const upcomingDates = new Set(FIXTURES.filter(m => {
       const d = String(m.date || "").slice(0, 10);
       const time = String(m.time || "").trim();
-      if (d !== targetDate || !/^\\d{1,2}:\\d{2}$/.test(time)) return false;
+      if (!targetDates.includes(d) || !/^\d{1,2}:\d{2}$/.test(time)) return false;
       const kickoff = Date.parse(d + "T" + time + ":00+03:00");
       return Number.isFinite(kickoff) && kickoff > Date.now();
-    });
-    const dates = upcoming.length ? [targetDate] : [];
-    console.log("Önbellek fikstür taraması (tek gün):", { targetDate, fixtures: FIXTURES.length, upcoming: upcoming.length, dates });
-    if (!dates.length) throw new Error("Seçili gün için saatli fikstür bulunamadı; önbellek boş yayımlanmayacak.");
+    }).map(m => String(m.date || "").slice(0, 10)));
+    const dates = targetDates.filter(date => upcomingDates.has(date));
+    console.log("Önbellek fikstür taraması (bugün + yarın):", { targetDates, fixtures: FIXTURES.length, upcomingDates: [...upcomingDates], dates });
 
     const views = {};
     const list = document.getElementById("predictionsList");

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 const html = await readFile("index.html", "utf8");
+const gen = await readFile("scripts/build-prediction-cache.mjs", "utf8");
 const sw = await readFile("sw.js", "utf8");
 const start = html.indexOf("async function tahminlerRender(background=false){");
 const end = html.indexOf("\nconst SECTION_GUIDES=", start);
@@ -25,5 +26,8 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V843";'), "Uygulama sürümü V843 değil");
+assert(html.includes('const APP_VERSION = "V844";'), "Uygulama sürümü V844 değil");
+assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
+assert(gen.includes("includeTomorrow.checked = false;"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
+assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");
 console.log("Tahmin cache akış testleri başarılı.");

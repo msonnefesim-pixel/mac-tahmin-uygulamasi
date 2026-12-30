@@ -58,11 +58,11 @@ try {
       marketSelect.value = "all";
       // Uygulamanın güncel görünüm anahtarı bugün + yarın kapsamını ve
       // league-exclusion-v2 sürümünü içeriyor. Üretim de aynı görünümü kurmalı.
-      includeTomorrow.checked = true;
+      includeTomorrow.checked = false;
       predictionPreloadReadyKey = "";
       await tahminlerRender(true);
 
-      const expectedKey = date + "|all|today-tomorrow|league-exclusion-v2";
+      const expectedKey = date + "|all|single-day|league-exclusion-v2";
       const saved = JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1") || "null");
       // Yalnızca güncel anahtarla oluşturulmuş, önizleme olmayan HTML'i al.
       const renderedHtml = saved?.key === expectedKey && saved.html

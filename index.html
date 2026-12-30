@@ -5045,7 +5045,7 @@ function predictionLeagueExcluded(m){
 function predictionModelOnlyBest(match,t,selectedMarket){
  const choices=[],add=(market,pick,label,prob)=>{if(Number.isFinite(Number(prob))&&Number(prob)>0&&Number(prob)<=1)choices.push({market,pick,label,prob:Number(prob),odd:null,source:"Model tahmini"});};
  for(const x of [{pick:"1",label:"1 · Ev sahibi",prob:Number(t.one)},{pick:"X",label:"X · Beraberlik",prob:Number(t.draw)},{pick:"2",label:"2 · Deplasman",prob:Number(t.two)}])add("result",x.pick,x.label,x.prob);
- add("under15","Alt","1,5 Alt",1-predictionOverProbability(t.expectedHome,t.expectedAway,2));add("over45","Üst","4,5 Üst",predictionOverProbability(t.expectedHome,t.expectedAway,5));
+ add("under15","Alt","1,5 Alt",1-predictionOverProbability(t.expectedHome,t.expectedAway,2));add("over45","Üst","4,5 Üst",calibratedMarketProbability("4,5 Üst",predictionOverProbability(t.expectedHome,t.expectedAway,5)));
  add("btts","KG Var","KG Var",Number(t.btts));add("over25","Üst","2,5 Üst",Number(t.over25));add("over35","Üst","3,5 Üst",Number(t.over35));add("six","6+","6+ Gol",Number(t.six));
  const hg=1-Math.exp(-Number(t.expectedHome)),ag=1-Math.exp(-Number(t.expectedAway));add("teamGoals",hg>=ag?"Ev sahibi 0,5 Üst":"Deplasman 0,5 Üst",hg>=ag?"Ev sahibi 0,5 gol üstü":"Deplasman 0,5 gol üstü",Math.max(hg,ag));
  const first=halfGoalLambdas(match.home,match.away,match,"first");if(first){const p=poissonResult(first.home,first.away);for(const x of [{pick:"1",label:"İY 1",prob:p.one},{pick:"X",label:"İY X",prob:p.draw},{pick:"2",label:"İY 2",prob:p.two}])add("firstHalf",x.pick,x.label,x.prob);add("firstHalf","İY 1,5 Üst","İY 1,5 Üst",predictionOverProbability(first.home,first.away,2));}

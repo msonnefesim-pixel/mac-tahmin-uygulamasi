@@ -4949,7 +4949,7 @@ setInterval(predictionStartedMatchWatcher,15000);
 function predictionLeagueExcluded(m){
  if(!m||typeof m!=="object")return false;
  // Kullanıcının sabit koruma listesi: bu ülkelerin ligleri Tahminler'den hiçbir koşulda çıkarılamaz.
- const normalizeCountry=v=>String(v).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").toLowerCase().trim();
+ const normalizeCountry=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLowerCase().trim();
  const protectedCountryFields=[m.country,m.country_name,m.area,m.region,m.nation,m.nation_name,m.league_country].filter(Boolean).map(normalizeCountry);
  const protectedCountryCodes=[m.country_code,m.countryCode].filter(Boolean).map(v=>String(v).trim().toUpperCase());
  const protectedNames=new Set(["turkiye","turkey","almanya","germany","deutschland","ingiltere","england","united kingdom","uk","ispanya","spain","espana","fransa","france","hollanda","netherlands","the netherlands","holland","belcika","belgium","isvec","sweden","norvec","norway","isvicre","switzerland"]);

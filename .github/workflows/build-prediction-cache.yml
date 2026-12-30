@@ -13,7 +13,6 @@ on:
       - "history.json"
       - "iddaa.json"
       - "scripts/build-prediction-cache.mjs"
-      - "home-coupons.json"
       - ".github/workflows/build-prediction-cache.yml"
   workflow_dispatch:
 

@@ -36,8 +36,8 @@ try {
     const start = Math.floor(all.length * .75);
     const candidates = all.slice(start);
     // Keep a broader representative chronological sample so the browser does not stall on huge histories.
-    const test = candidates.length > 600
-      ? Array.from({length:600}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 599)])
+    const test = candidates.length > 1500
+      ? Array.from({length:1500}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 1499)])
       : candidates;
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },

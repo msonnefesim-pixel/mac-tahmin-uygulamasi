@@ -302,6 +302,29 @@ try {
       calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,
       thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,precision:x.n?Number((x.actual/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,confidence:x.n<30?"Yetersiz örneklem":x.n<60?"Ön değerlendirme":"Daha güçlü örneklem"}))
     });
+    const marketBandReports=Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([key,market])=>{
+      const folds=market.folds.map(fold=>({
+        fold:fold.fold,n:fold.n,
+        actualRate:fold.n?Number((fold.actual/fold.n*100).toFixed(2)):null,
+        meanProbability:fold.n?Number((fold.probability/fold.n*100).toFixed(2)):null,
+        calibrationGap:fold.n?Number(((fold.probability-fold.actual)/fold.n*100).toFixed(2)):null,
+        calibrationStatus:calibrationStatus(fold.n,(fold.probability-fold.actual)/Math.max(1,fold.n)*100),
+        brier:fold.n?Number((fold.brier/fold.n).toFixed(4)):null
+      }));
+      const eligible=market.folds.filter(fold=>fold.n>=30);
+      const overconfident=eligible.filter(fold=>(fold.probability-fold.actual)/fold.n*100>5).length;
+      const trendAssessment=eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";
+      const bands=market.bands.map(bucket=>({minProbability:bucket.min,n:bucket.n,hitRate:bucket.n?Number((bucket.correct/bucket.n*100).toFixed(2)):null,brier:bucket.n?Number((bucket.brier/bucket.n).toFixed(4)):null,meanProbability:bucket.n?Number((bucket.probability/bucket.n*100).toFixed(2)):null}));
+      const calibrationBuckets=market.calibrationBuckets.map(bucket=>({
+        range:bucket.min===0?"0–50%":bucket.max>1?"90–100%":Math.round(bucket.min*100)+"–"+Math.round(bucket.max*100)+"%",
+        n:bucket.n,actualRate:bucket.n?Number((bucket.actual/bucket.n*100).toFixed(2)):null,
+        meanProbability:bucket.n?Number((bucket.probability/bucket.n*100).toFixed(2)):null,
+        calibrationGap:bucket.n?Number(((bucket.probability-bucket.actual)/bucket.n*100).toFixed(2)):null,
+        calibrationStatus:calibrationStatus(bucket.n,(bucket.probability-bucket.actual)/Math.max(1,bucket.n)*100),
+        brier:bucket.n?Number((bucket.brier/bucket.n).toFixed(4)):null,wilson95:wilson95(bucket.actual,bucket.n)
+      }));
+      return [key,{label:market.label,bands,calibrationBuckets,folds,trendAssessment}];
+    }));
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
       diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
@@ -322,7 +345,7 @@ try {
         probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,wilson95:wilson95(b.correct,b.n),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
         calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(b.n,(b.probability-b.actual)/b.n*100),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
         chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,wilson95:wilson95(x.correct,x.n),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
-        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null})),calibrationBuckets:v.calibrationBuckets.map(x=>({range:x.min===0?"0–50%":(x.max>1?"90–100%":Math.round(x.min*100)+"–"+Math.round(x.max*100)+"%"),n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(x.n,(x.probability-x.actual)/x.n*100),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,wilson95:wilson95(x.actual,x.n)})),folds:v.folds.map(x=>({fold:x.fold,n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(x.n,(x.probability-x.actual)/Math.max(1,x.n)*100),brier:x.n?Number((x.brier/x.n).toFixed(4)):null})),trendAssessment:(()=>{const eligible=v.folds.filter(x=>x.n>=30);const overconfident=eligible.filter(x=>(x.probability-x.actual)/x.n*100>5).length;return eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";})()}))}]))
+        marketBands:marketBandReports
       },
       counterfactualWithoutBtts:{
         method:"Aynı geçmiş maçlar ve aynı aday eşikleri; yalnızca KG Var/KG Yok otomatik ana seçim listesinden çıkarılarak en yüksek kalan aday seçildi. Canlı kod değişikliği değildir.",

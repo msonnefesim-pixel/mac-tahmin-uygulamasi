@@ -1,7 +1,7 @@
 const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "694";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;
 
-const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
+const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./prediction-cache.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener("activate", event => {
       if(key===CACHE_NAME)continue;
       try{
         const old=await caches.open(key);
-        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz"]){
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz","./prediction-cache.json"]){
           const request=new Request(new URL(path,self.registration.scope).href);
           if(!await current.match(request)){
             const response=await old.match(request);
@@ -57,15 +57,17 @@ self.addEventListener("fetch", event => {
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
       const baseRequest=new Request(url.origin+url.pathname);
-      try{
-        // Tahmin cache'i veri akışlarıyla aynı APP_VERSION içinde değişebilir:
-        // her istekte önce sunucudaki yeni snapshot'ı kontrol et.
-        const fresh=await fetch(event.request,{cache:"no-store"});
-        if(fresh.ok)await cache.put(baseRequest,fresh.clone());
-        return fresh;
-      }catch(error){
-        return (await cache.match(baseRequest))||(await cache.match(event.request))||Response.error();
+      const cached=await cache.match(baseRequest);
+      if(cached){
+        // Kurulumda indirilen son hazır tahminleri hemen göster; yenisini arkada al.
+        event.waitUntil(fetch(event.request,{cache:"no-store"}).then(async response=>{
+          if(response.ok)await cache.put(baseRequest,response.clone());
+        }).catch(()=>{}));
+        return cached;
       }
+      const fresh=await fetch(event.request,{cache:"no-store"});
+      if(fresh.ok)await cache.put(baseRequest,fresh.clone());
+      return fresh;
     })());
     return;
   }

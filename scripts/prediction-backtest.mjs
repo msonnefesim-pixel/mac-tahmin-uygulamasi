@@ -68,6 +68,11 @@ try {
     // Adil karşılaştırma: iki sistemin de geçerli tahmin üretebildiği aynı maçları ayrıca ölç.
     const pairedBaseline={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
     const pairedWithoutBtts={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
+    const pairedFolds=Array.from({length:3},(_,i)=>({
+      fold:i+1,
+      baseline:{matches:0,correct:0,brier:0,meanProbability:0,markets:{}},
+      withoutBtts:{matches:0,correct:0,brier:0,meanProbability:0,markets:{}}
+    }));
     const agreementGroups = new Map();
     const leagueGroups = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
@@ -146,6 +151,9 @@ try {
         if(pick&&noBttsPick&&canScorePick(pick,m)&&canScorePick(noBttsPick,m)){
           scorePick(pick,pairedBaseline);
           scorePick(noBttsPick,pairedWithoutBtts);
+          const pairedFold=pairedFolds[Math.min(2,Math.floor(i*3/test.length))];
+          scorePick(pick,pairedFold.baseline);
+          scorePick(noBttsPick,pairedFold.withoutBtts);
         }
         if(pick){
           let actual=null;
@@ -266,7 +274,12 @@ try {
           hitRate:pairedWithoutBtts.matches?Number((pairedWithoutBtts.correct/pairedWithoutBtts.matches*100).toFixed(2)):null,
           brier:pairedWithoutBtts.matches?Number((pairedWithoutBtts.brier/pairedWithoutBtts.matches).toFixed(4)):null,
           meanProbability:pairedWithoutBtts.matches?Number((pairedWithoutBtts.meanProbability/pairedWithoutBtts.matches*100).toFixed(2)):null
-        }
+        },
+        chronologicalFolds:pairedFolds.map(f=>({
+          fold:f.fold,
+          baseline:{matches:f.baseline.matches,hitRate:f.baseline.matches?Number((f.baseline.correct/f.baseline.matches*100).toFixed(2)):null,brier:f.baseline.matches?Number((f.baseline.brier/f.baseline.matches).toFixed(4)):null},
+          withoutBtts:{matches:f.withoutBtts.matches,hitRate:f.withoutBtts.matches?Number((f.withoutBtts.correct/f.withoutBtts.matches*100).toFixed(2)):null,brier:f.withoutBtts.matches?Number((f.withoutBtts.brier/f.withoutBtts.matches).toFixed(4)):null}
+        }))
       }
     };
   });

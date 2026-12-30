@@ -1922,7 +1922,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V855";;
+const APP_VERSION = "V856";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5239,7 +5239,12 @@ async function tahminlerRender(background=false){
   const cautiousModelBest=modelBest&&modelBest.prob>=.55?modelBest:null;
   const event=iddaaYuklendi?iddaaFindEventForFixture(m):null;
   const eventCheck=iddaaYuklendi?iddaaValidateEventForFixture(m,event):{ok:false,reason:"Resmî oranlar yükleniyor"};
-  if(!eventCheck.ok){if(cautiousModelBest){rows.push({m,best:cautiousModelBest});if(rows.length===1||rows.length%5===0)renderReadyPredictions();}else oddsPendingFixtures.push({m,reason:eventCheck.reason+" · Model güven eşiği %60 altında"});continue;}
+  if(!eventCheck.ok){
+   // V856: Resmî bültende maç/market oranı doğrulanmadıysa model olasılığı tek başına bahis seçimi değildir.
+   // Oran açılmamış veya eşleşmesi doğrulanmamış maçı Tahminler listesine alma.
+   oddsPendingFixtures.push({m,reason:eventCheck.reason+" · Resmî oran doğrulanmadığı için tahmin gösterilmedi"});
+   continue;
+  }
   const opts=[];
   const add=(market,pick,label,prob,odd,source="Model")=>{
    if(!market||!Number.isFinite(prob)||prob<=0||prob>1||!odd||!Number.isFinite(Number(odd))||Number(odd)<=1)return;

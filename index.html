@@ -1890,7 +1890,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V838";
+const APP_VERSION = "V839";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5074,6 +5074,11 @@ async function tahminlerRender(background=false){
    status.textContent=saved.dataKey===preloadKey
     ?selectedDate+" · Kayıtlı tahminler anında gösterildi."
     :selectedDate+" · Son kayıtlı tahminler gösterildi; güncel veriler arka planda yenileniyor.";
+   // V839: Yerel kayıtlı liste ekrana geldiyse aynı açılışta pahalı canlı
+   // yeniden hesaplamayı başlatma. Statik sunucu önbelleği bağımsız
+   // istekle kontrol edilir; yoksa kullanıcıya gösterilen liste korunur.
+   predictionPreloadReadyKey=preloadKey;
+   return;
   }
  }catch(e){}
  // Önceden hazırlanmış sunucu önbelleğini de paralelde kontrol et.

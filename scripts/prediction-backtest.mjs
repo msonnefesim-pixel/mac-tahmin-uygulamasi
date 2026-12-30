@@ -35,9 +35,9 @@ try {
     }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
     const candidates = all.slice(start);
-    // Keep a representative chronological sample so the browser does not stall on huge histories.
-    const test = candidates.length > 300
-      ? Array.from({length:300}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 299)])
+    // Keep a broader representative chronological sample so the browser does not stall on huge histories.
+    const test = candidates.length > 600
+      ? Array.from({length:600}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 599)])
       : candidates;
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },

@@ -31,7 +31,7 @@ assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html),
 assert(gen.includes("includeTomorrow.checked = false;"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
 assert(gen.includes("const targetDates = [start, dateAdd(start, 1)];"), "Cache üreticisi bugün ve yarını hazırlamalı");
 assert(gen.includes("targetDates.includes(d)") && gen.includes("targetDates.filter(date => upcomingDates.has(date))"), "Cache yalnızca yaklaşan maç bulunan bugünkü ve yarınki günleri hazırlamalı");
-assert(gen.includes("/^\\\\d{1,2}:\\\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
+assert(gen.includes("/^\\d{1,2}:\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
 assert(!gen.includes("dateAdd(start, 7)"), "Yedi günlük cache taraması kaldırılmalı");
 assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");
 console.log("Tahmin cache akış testleri başarılı.");

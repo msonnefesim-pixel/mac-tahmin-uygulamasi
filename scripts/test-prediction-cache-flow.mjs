@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V851";'), "Uygulama sürümü V851 değil");
+assert(html.includes('const APP_VERSION = "V852";'), "Uygulama sürümü V851 değil");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
@@ -47,4 +47,11 @@ assert(/activeTabName="home"/.test(html) && /const appNavigationStack=\["home"\]
 assert(/id="banko"/.test(html) === false && html.includes('title:"GÜVENLİ KUPON"') && html.includes('title:"DENGELİ KUPON"'), "Anasayfada güvenli ve dengeli kuponlar bulunmalı");
 assert((html.match(/title:"GÜVENLİ KUPON"[^}]*target:3/g)||[]).length===1 && (html.match(/title:"DENGELİ KUPON"[^}]*target:3/g)||[]).length===1, "Anasayfadaki iki kupon da üç maç içermeli");
 
-console.log("Tahmin cache ve V850 gezinme testleri başarılı.");
+const homeStart = html.indexOf("function homeCouponsRender(){");
+const homeEnd = html.indexOf("\\nfunction liveEsc", homeStart);
+assert(homeStart >= 0 && homeEnd > homeStart, "Anasayfa kupon render fonksiyonu bulunamadı");
+const homeRender = html.slice(homeStart, homeEnd);
+assert(!homeRender.includes("kuponlariYenile("), "Anasayfa ağır kupon taramasını otomatik başlatmamalı");
+assert(!homeRender.includes("setTimeout(homeCouponsRender"), "Anasayfa veri hazır olana kadar zamanlayıcı döngüsü oluşturmamalı");
+assert(html.includes('if(activeTabName==="home")homeCouponsRender();'), "Ana veriler hazır olduğunda Anasayfa kuponları çizilmeli");
+console.log("Tahmin cache, V850 gezinme ve V852 ana ekran donma testleri başarılı.");

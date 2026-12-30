@@ -21,8 +21,51 @@ try {
   );
 
   const report = await page.evaluate(async () => {
+    // Train only on the middle chronological slice before evaluating the untouched final quarter.
+    // This ensures the blind report measures the actual learned model, not its untrained defaults.
+    const liveTraining = await trainLiveModelCalibration(true);
+    if (!liveTraining) throw new Error("Canlı model eğitimi tamamlanamadı: " + liveModelCalibrationStatus);
+    const protectedLeagueAliases = [
+      ["Türkiye","Turkey","Türkiye"],["Almanya","Germany","Deutschland"],
+      ["İngiltere","England","United Kingdom"],["İspanya","Spain","España"],
+      ["Fransa","France","France"],["Hollanda","Netherlands","The Netherlands"],
+      ["Belçika","Belgium","Belgium"],["İsveç","Sweden","Sweden"],
+      ["Norveç","Norway","Norway"],["İsviçre","Switzerland","Switzerland"]
+    ];
+    const leagueProtectionCases = protectedLeagueAliases.flatMap(([localName,englishName,alternateName])=>[
+      {match:{country:localName,league_id:"THA_TEST"},expected:false},
+      {match:{country_name:englishName,league_id:"TWN_TEST"},expected:false},
+      {match:{nation:alternateName},expected:false}
+    ]);
+    leagueProtectionCases.push(
+      ...["TUR","DEU","ENG","ESP","FRA","NLD","BEL","SWE","NOR","CHE"].map(country_code=>({
+        match:{country_code,league_id:"THA_TEST"},expected:false
+      })),
+      {match:{country:"Thailand",league_id:"THA_TEST"},expected:true},
+      {match:{country:"Taiwan",league_id:"TWN_TEST"},expected:true},
+      {match:{country:"Tayland"},expected:true},
+      {match:{country:"Tayvan"},expected:true}
+    );
+    const leagueProtectionTests=leagueProtectionCases.map(({match,expected})=>({
+      country:match.country,
+      expectedExcluded:expected,
+      actualExcluded:predictionLeagueExcluded(match),
+      passed:predictionLeagueExcluded(match)===expected
+    }));
+    if(leagueProtectionTests.some(test=>!test.passed)){
+      throw new Error("Lig koruma regresyon testi başarısız: "+JSON.stringify(leagueProtectionTests));
+    }
     const diagnostics = {
       historyLength: HISTORY.length,
+      liveModelTraining: {
+        status: liveModelCalibrationStatus,
+        sampleCount: liveTraining.sampleCount,
+        weights: liveTraining.weights,
+        marketSampleCounts: liveTraining.marketSampleCounts,
+        calibratedMarkets: Object.keys(liveTraining.markets || {})
+      },
+      leagueProtectionTests,
+      leagueProtectionTestsPassed:leagueProtectionTests.length,
       sample: HISTORY.slice(0, 3).map(m => ({ date:m.date, ft_home:m.ft_home, ft_away:m.ft_away, keys:Object.keys(m||{}) }))
     };
     const all = HISTORY.filter(m => {
@@ -35,10 +78,15 @@ try {
     }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
     const candidates = all.slice(start);
-    // Keep a broader representative chronological sample so the browser does not stall on huge histories.
-    const test = candidates.length > 600
-      ? Array.from({length:600}, (_, i) => candidates[Math.floor(i * (candidates.length - 1) / 599)])
-      : candidates;
+    // Deterministic, evenly spaced sample across the entire final chronological quarter.
+    // Full 11k+ runs kept Chromium busy for many minutes; 3,000 retains chronological
+    // coverage across all periods while keeping the audit practical on GitHub Actions.
+    const MAX_BACKTEST_MATCHES = 3000;
+    const test = candidates.length <= MAX_BACKTEST_MATCHES
+      ? candidates
+      : Array.from({length: MAX_BACKTEST_MATCHES}, (_, index) =>
+          candidates[Math.floor((index + 0.5) * candidates.length / MAX_BACKTEST_MATCHES)]
+        );
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },
       resultX: { label:"Maç sonucu X", kind:"binary" },
@@ -63,7 +111,7 @@ try {
     // Uygulamadaki kalite/örneklem ön elemesine uyan maç başına tek model adayı.
     // Tarihsel İddaa oran arşivi olmadığı için bu bölüm oran eşleşmesini değil,
     // modelin tek ana seçiminin gerçekleşmesini ölçer.
-    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
+    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), calibrationBuckets:[[0,.50],[.50,.60],[.60,.70],[.70,.80],[.80,.90],[.90,1.000001]].map(([min,max])=>({min,max,n:0,actual:0,probability:0,brier:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
     const noBttsMainPick={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
     // Adil karşılaştırma: iki sistemin de geçerli tahmin üretebildiği aynı maçları ayrıca ölç.
     const pairedBaseline={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
@@ -75,6 +123,8 @@ try {
     }));
     const agreementGroups = new Map();
     const leagueGroups = new Map();
+    // Premium ana seçimleri lig bazında ayrıca raporla; küçük örneklemleri eleme kararı için kullanma.
+    const leaguePremiumPicks = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
       fold:index+1, startDate:null, endDate:null, matches:0,
       markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()]))
@@ -178,14 +228,31 @@ try {
               premiumMainPick.correct+=((p>=.5)===(actualPick===1))?1:0;
               premiumMainPick.brier+=(p-actualPick)**2;
               premiumMainPick.meanProbability+=p;
+              const calibrationBucket=premiumMainPick.calibrationBuckets.find(bucket=>p>=bucket.min&&p<bucket.max);
+              if(calibrationBucket){calibrationBucket.n++;calibrationBucket.actual+=actualPick;calibrationBucket.probability+=p;calibrationBucket.brier+=(p-actualPick)**2;}
               for(const band of premiumMainPick.probabilityBands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const foldPick=premiumMainPick.folds[Math.min(2,Math.floor(i*3/test.length))];foldPick.n++;foldPick.correct+=((p>=.5)===(actualPick===1))?1:0;foldPick.brier+=(p-actualPick)**2;foldPick.probability+=p;
               for(const band of foldPick.bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const mk=pick.key;
-              premiumMainPick.marketBands[mk]??={label:pick.label,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))};
+              premiumMainPick.marketBands[mk]??={label:pick.label,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})),calibrationBuckets:[[0,.50],[.50,.60],[.60,.70],[.70,.80],[.80,.90],[.90,1.000001]].map(([min,max])=>({min,max,n:0,actual:0,probability:0,brier:0})),folds:Array.from({length:3},(_,index)=>({fold:index+1,n:0,actual:0,probability:0,brier:0}))};
+              const marketFold=premiumMainPick.marketBands[mk].folds[Math.min(2,Math.floor(i*3/test.length))];
+              marketFold.n++;marketFold.actual+=actualPick;marketFold.probability+=p;marketFold.brier+=(p-actualPick)**2;
+              const marketCalibrationBucket=premiumMainPick.marketBands[mk].calibrationBuckets.find(bucket=>p>=bucket.min&&p<bucket.max);
+              if(marketCalibrationBucket){marketCalibrationBucket.n++;marketCalibrationBucket.actual+=actualPick;marketCalibrationBucket.probability+=p;marketCalibrationBucket.brier+=(p-actualPick)**2;}
               for(const band of premiumMainPick.marketBands[mk].bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               premiumMainPick.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
               const b=premiumMainPick.markets[mk];b.n++;b.correct+=((p>=.5)===(actualPick===1))?1:0;b.brier+=(p-actualPick)**2;b.probability+=p;b.actual+=actualPick;
+              const leagueLabelForPick=typeof finishedMatchesLeagueName==="function"?finishedMatchesLeagueName(m):String(m.league||m.league_name||m.competition||"Lig bilgisi yok");
+              const leagueIdForPick=String(m.league_id||m.leagueId||"BILINMIYOR");
+              const countryForPick=typeof countryInfo==="function"?countryInfo(m):{name:"Bilinmiyor"};
+              const leaguePickKey=leagueIdForPick+" | "+leagueLabelForPick;
+              if(!leaguePremiumPicks.has(leaguePickKey))leaguePremiumPicks.set(leaguePickKey,{leagueId:leagueIdForPick,league:leagueLabelForPick,country:countryForPick.name,n:0,correct:0,brier:0,probability:0,actual:0,folds:Array.from({length:3},(_,index)=>({fold:index+1,n:0,correct:0,brier:0,probability:0,actual:0})),markets:{}});
+              const lp=leaguePremiumPicks.get(leaguePickKey);
+              lp.n++;lp.correct+=((p>=.5)===(actualPick===1))?1:0;lp.brier+=(p-actualPick)**2;lp.probability+=p;lp.actual+=actualPick;
+              const leagueFold=lp.folds[Math.min(2,Math.floor(i*3/test.length))];
+              leagueFold.n++;leagueFold.correct+=((p>=.5)===(actualPick===1))?1:0;leagueFold.brier+=(p-actualPick)**2;leagueFold.probability+=p;leagueFold.actual+=actualPick;
+              lp.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
+              const lpm=lp.markets[mk];lpm.n++;lpm.correct+=((p>=.5)===(actualPick===1))?1:0;lpm.brier+=(p-actualPick)**2;lpm.probability+=p;lpm.actual+=actualPick;
             }
           }
         }
@@ -223,6 +290,41 @@ try {
       if(i%25===0 || i===test.length-1) console.log(`Kör test ilerleme: ${i+1}/${test.length} maç`);
       if(i%10===9)await new Promise(resolve=>setTimeout(resolve,0));
     }
+    const calibrationStatus=(n,gap)=>n<30?"ÖRNEKLEM YETERSİZ":gap>10?"AŞIRI İYİMSER":gap>5?"DİKKAT":"DENGELİ";
+    const calibrationStatusCases=[
+      {n:29,gap:30,expected:"ÖRNEKLEM YETERSİZ"},
+      {n:30,gap:10.01,expected:"AŞIRI İYİMSER"},
+      {n:30,gap:10,expected:"DİKKAT"},
+      {n:30,gap:5.01,expected:"DİKKAT"},
+      {n:30,gap:5,expected:"DENGELİ"},
+      {n:100,gap:-2,expected:"DENGELİ"}
+    ];
+    for(const testCase of calibrationStatusCases){
+      const actual=calibrationStatus(testCase.n,testCase.gap);
+      if(actual!==testCase.expected)throw new Error("Kalibrasyon eşik testi başarısız: "+JSON.stringify({...testCase,actual}));
+    }
+    const assessCalibrationTrend=folds=>{
+      const eligible=folds.filter(fold=>fold.n>=30);
+      const overconfident=eligible.filter(fold=>(fold.probability-fold.actual)/fold.n*100>5).length;
+      return eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";
+    };
+    const trendCases=[
+      {folds:[{n:20,probability:18,actual:8},{n:40,probability:30,actual:20}],expected:"YETERSİZ DÖNEM VERİSİ"},
+      {folds:[{n:40,probability:32,actual:20},{n:50,probability:40,actual:25},{n:20,probability:18,actual:8}],expected:"SÜREKLİ AŞIRI İYİMSERLİK"},
+      {folds:[{n:40,probability:32,actual:20},{n:50,probability:30,actual:28},{n:20,probability:18,actual:8}],expected:"DÖNEMSEL AŞIRI İYİMSERLİK"},
+      {folds:[{n:40,probability:22,actual:20},{n:50,probability:27.5,actual:25},{n:20,probability:18,actual:8}],expected:"BELİRGİN AŞIRI İYİMSERLİK YOK"}
+    ];
+    for(const testCase of trendCases){
+      const actual=assessCalibrationTrend(testCase.folds);
+      if(actual!==testCase.expected)throw new Error("Market dönem eğilimi testi başarısız: "+JSON.stringify({...testCase,actual}));
+    }
+    const wilson95=(correct,n)=>{
+      if(!n)return null;
+      const z=1.96,phat=correct/n,den=1+z*z/n;
+      const center=(phat+z*z/(2*n))/den;
+      const margin=z*Math.sqrt((phat*(1-phat)+z*z/(4*n))/n)/den;
+      return {lower:Number(((center-margin)*100).toFixed(2)),upper:Number(((center+margin)*100).toFixed(2))};
+    };
     const finishBucket=b=>({
       n:b.n,
       hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,
@@ -233,24 +335,48 @@ try {
       calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,
       thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,precision:x.n?Number((x.actual/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,confidence:x.n<30?"Yetersiz örneklem":x.n<60?"Ön değerlendirme":"Daha güçlü örneklem"}))
     });
+    const marketBandReports=Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([key,market])=>{
+      const folds=market.folds.map(fold=>({
+        fold:fold.fold,n:fold.n,
+        actualRate:fold.n?Number((fold.actual/fold.n*100).toFixed(2)):null,
+        meanProbability:fold.n?Number((fold.probability/fold.n*100).toFixed(2)):null,
+        calibrationGap:fold.n?Number(((fold.probability-fold.actual)/fold.n*100).toFixed(2)):null,
+        calibrationStatus:calibrationStatus(fold.n,(fold.probability-fold.actual)/Math.max(1,fold.n)*100),
+        brier:fold.n?Number((fold.brier/fold.n).toFixed(4)):null
+      }));
+      const trendAssessment=assessCalibrationTrend(market.folds);
+      const bands=market.bands.map(bucket=>({minProbability:bucket.min,n:bucket.n,hitRate:bucket.n?Number((bucket.correct/bucket.n*100).toFixed(2)):null,brier:bucket.n?Number((bucket.brier/bucket.n).toFixed(4)):null,meanProbability:bucket.n?Number((bucket.probability/bucket.n*100).toFixed(2)):null}));
+      const calibrationBuckets=market.calibrationBuckets.map(bucket=>({
+        range:bucket.min===0?"0–50%":bucket.max>1?"90–100%":Math.round(bucket.min*100)+"–"+Math.round(bucket.max*100)+"%",
+        n:bucket.n,actualRate:bucket.n?Number((bucket.actual/bucket.n*100).toFixed(2)):null,
+        meanProbability:bucket.n?Number((bucket.probability/bucket.n*100).toFixed(2)):null,
+        calibrationGap:bucket.n?Number(((bucket.probability-bucket.actual)/bucket.n*100).toFixed(2)):null,
+        calibrationStatus:calibrationStatus(bucket.n,(bucket.probability-bucket.actual)/Math.max(1,bucket.n)*100),
+        brier:bucket.n?Number((bucket.brier/bucket.n).toFixed(4)):null,wilson95:wilson95(bucket.actual,bucket.n)
+      }));
+      return [key,{label:market.label,bands,calibrationBuckets,folds,trendAssessment}];
+    }));
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
       diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
-      testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
+      testedMatches:test.length,method:"Kronolojik kör test: son %25 zaman diliminden en fazla 3.000 maç, tüm döneme eşit aralıklı örnekleme; her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi.",
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       leagueGroups:[...leagueGroups.values()].map(g=>({league:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})).sort((a,b)=>b.matches-a.matches),
+      leaguePremiumMainPicks:[...leaguePremiumPicks.values()].map(g=>({leagueId:g.leagueId,league:g.league,country:g.country,n:g.n,hitRate:Number((g.correct/g.n*100).toFixed(2)),wilson95:wilson95(g.correct,g.n),brier:Number((g.brier/g.n).toFixed(4)),meanProbability:Number((g.probability/g.n*100).toFixed(2)),actualRate:Number((g.actual/g.n*100).toFixed(2)),calibrationGap:Number(((g.probability-g.actual)/g.n*100).toFixed(2)),confidence:g.n<10?"Yetersiz örneklem":g.n<30?"Ön değerlendirme":g.n<60?"Orta örneklem":"Daha güçlü örneklem",folds:g.folds.map(f=>({fold:f.fold,n:f.n,hitRate:f.n?Number((f.correct/f.n*100).toFixed(2)):null,brier:f.n?Number((f.brier/f.n).toFixed(4)):null,meanProbability:f.n?Number((f.probability/f.n*100).toFixed(2)):null,actualRate:f.n?Number((f.actual/f.n*100).toFixed(2)):null,calibrationGap:f.n?Number(((f.probability-f.actual)/f.n*100).toFixed(2)):null})),markets:Object.fromEntries(Object.entries(g.markets).map(([k,b])=>[k,{label:b.label,n:b.n,hitRate:Number((b.correct/b.n*100).toFixed(2)),wilson95:wilson95(b.correct,b.n),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2)),actualRate:Number((b.actual/b.n*100).toFixed(2)),calibrationGap:Number(((b.probability-b.actual)/b.n*100).toFixed(2))}]))})).sort((a,b)=>b.n-a.n),
       chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       premiumMainPick:{
         method:"Maç başına tek model adayı; yalnızca fallback olmayan, kalite İyi ve ev/deplasman örneklemi en az 5 olan maçlar. Tarihsel İddaa oranı arşivi olmadığı için resmî oran eşleşmesi bu testte yeniden oynatılmamıştır.",
         matches:premiumMainPick.matches,
         hitRate:premiumMainPick.matches?Number((premiumMainPick.correct/premiumMainPick.matches*100).toFixed(2)):null,
+        wilson95:wilson95(premiumMainPick.correct,premiumMainPick.matches),
         brier:premiumMainPick.matches?Number((premiumMainPick.brier/premiumMainPick.matches).toFixed(4)):null,
         meanProbability:premiumMainPick.matches?Number((premiumMainPick.meanProbability/premiumMainPick.matches*100).toFixed(2)):null,
-        markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}])),
-        probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
-        chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
-        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))}]))
+        markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),wilson95:wilson95(b.correct,b.n),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}])),
+        probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,wilson95:wilson95(b.correct,b.n),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
+        calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(b.n,(b.probability-b.actual)/b.n*100),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
+        chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,wilson95:wilson95(x.correct,x.n),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
+        marketBands:marketBandReports
       },
       counterfactualWithoutBtts:{
         method:"Aynı geçmiş maçlar ve aynı aday eşikleri; yalnızca KG Var/KG Yok otomatik ana seçim listesinden çıkarılarak en yüksek kalan aday seçildi. Canlı kod değişikliği değildir.",
@@ -286,6 +412,33 @@ try {
   if (!report.testedMatches || !report.groups.length) {
     throw new Error("Kronolojik kör test geçerli maç bulamadı; boş test başarılı sayılmayacak.");
   }
+  // Kalibrasyon uyarılarının hem genel hem market bazında eksiksiz üretildiğini doğrula.
+  const validCalibrationStatuses = new Set(["ÖRNEKLEM YETERSİZ","AŞIRI İYİMSER","DİKKAT","DENGELİ"]);
+  const summarizeCalibration = buckets => {
+    const summary = { total: buckets.length, "ÖRNEKLEM YETERSİZ":0, "AŞIRI İYİMSER":0, "DİKKAT":0, "DENGELİ":0 };
+    for (const bucket of buckets) {
+      if (!validCalibrationStatuses.has(bucket.calibrationStatus)) {
+        throw new Error("Geçersiz kalibrasyon durumu: " + JSON.stringify(bucket));
+      }
+      summary[bucket.calibrationStatus]++;
+    }
+    return summary;
+  };
+  for (const [marketKey, market] of Object.entries(report.premiumMainPick.marketBands)) {
+    const foldCount = market.folds.reduce((sum, fold) => sum + fold.n, 0);
+    const marketCount = market.calibrationBuckets.reduce((sum, bucket) => sum + bucket.n, 0);
+    if (foldCount !== marketCount) throw new Error("Market fold toplamı kalibrasyon toplamıyla uyuşmuyor: " + marketKey);
+    if (!["YETERSİZ DÖNEM VERİSİ","SÜREKLİ AŞIRI İYİMSERLİK","DÖNEMSEL AŞIRI İYİMSERLİK","BELİRGİN AŞIRI İYİMSERLİK YOK"].includes((()=>{const eligible=market.folds.filter(fold=>fold.n>=30);const overconfident=eligible.filter(fold=>(fold.probability-fold.actual)/fold.n*100>5).length;return eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";})())) throw new Error("Market dönem değerlendirmesi geçersiz: " + marketKey);
+  }
+  const overallCalibration = summarizeCalibration(report.premiumMainPick.calibrationBuckets);
+  const marketCalibration = Object.fromEntries(Object.entries(report.premiumMainPick.marketBands).map(([key, market]) => {
+    if (!Array.isArray(market.calibrationBuckets) || market.calibrationBuckets.length !== 6) {
+      throw new Error("Market kalibrasyon aralıkları eksik: " + key);
+    }
+    return [key, summarizeCalibration(market.calibrationBuckets)];
+  }));
+  report.premiumMainPick.calibrationStatusSummary = { overall: overallCalibration, markets: marketCalibration };
+  console.log("Kalibrasyon durum özeti:", JSON.stringify(report.premiumMainPick.calibrationStatusSummary));
   await writeFile("prediction-backtest-report.json",JSON.stringify(report,null,2),"utf8");
   console.log("Premium tahmin kör testi tamamlandı:",JSON.stringify({
     appVersion:report.appVersion,

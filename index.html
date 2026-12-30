@@ -1890,7 +1890,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V842";;
+const APP_VERSION = "V843";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4857,12 +4857,12 @@ async function predictionLoadStaticCache(requireFresh=true,forceRefresh=false){
   if(forceRefresh)predictionStaticCache=null;
   predictionStaticCachePromise=fetch("./prediction-cache.json?v="+APP_VERSION,{cache:"no-store"})
    .then(response=>response.ok?response.json():null)
-   .then(data=>{if(!data||data.appVersion!==APP_VERSION)predictionStaticCachePromise=null;return data;})
+   .then(data=>{if(!data||data.schemaVersion!==1||!data.views||typeof data.views!=="object")predictionStaticCachePromise=null;return data;})
    .catch(()=>{predictionStaticCachePromise=null;return null;});
  }
  const data=predictionStaticCache||await predictionStaticCachePromise;
  if(data)predictionStaticCache=data;
- if(!data||data.appVersion!==APP_VERSION)return null;
+ if(!data||data.schemaVersion!==1||!data.views||typeof data.views!=="object")return null;
  if(requireFresh&&(data.historyUpdated!==HISTORY_DATA_UPDATED||data.iddaaUpdatedAt!==iddaaSourceUpdatedAt))return null;
  return data;
 }

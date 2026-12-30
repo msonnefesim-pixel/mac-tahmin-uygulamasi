@@ -60,6 +60,10 @@ try {
       thresholds:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0,actual:0}))
     });
     const groups = new Map();
+    // Uygulamadaki kalite/örneklem ön elemesine uyan maç başına tek model adayı.
+    // Tarihsel İddaa oran arşivi olmadığı için bu bölüm oran eşleşmesini değil,
+    // modelin tek ana seçiminin gerçekleşmesini ölçer.
+    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{} };
     const agreementGroups = new Map();
     const leagueGroups = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
@@ -110,6 +114,39 @@ try {
       fold.endDate=m.date;
       fold.matches++;
       const quality=t.fallbackModel?"Yedek":(t.quality||"Bilinmiyor");
+      if(!t.fallbackModel&&quality==="İyi"&&Number(t.homeSamples)>=5&&Number(t.awaySamples)>=5){
+        const picks=typeof footballPickCandidates==="function"?footballPickCandidates(t):[];
+        const pick=picks[0];
+        if(pick){
+          let actual=null;
+          const fh=Number(m.ft_home),fa=Number(m.ft_away);
+          const htOk=m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&fh>=Number(m.ht_home)&&fa>=Number(m.ht_away);
+          const hh=Number(m.ht_home),ha=Number(m.ht_away);
+          const secondHome=fh-hh,secondAway=fa-ha;
+          const outcomeByKey={
+            result:pick.label==="1"?(fh>fa?1:0):pick.label==="X"?(fh===fa?1:0):(fh<fa?1:0),
+            over25:fh+fa>=3?1:0,over35:fh+fa>=4?1:0,six:fh+fa>=6?1:0,
+            btts:fh>0&&fa>0?1:0,
+            firstOver15:htOk&&hh+ha>=2?1:0,
+            first:htOk&&hh>0&&ha>0?1:0,
+            second:htOk&&secondHome>0&&secondAway>0?1:0
+          };
+          const y=outcomeByKey[pick.key];
+          const isBttsNo=pick.key==="btts"&&/Yok/i.test(pick.label);
+          if(y!==undefined&&(pick.key!=="firstOver15"&&pick.key!=="first"&&pick.key!=="second"||htOk)){
+            const actualPick=isBttsNo?1-y:y,p=Number(pick.prob);
+            if(Number.isFinite(p)&&p>=0&&p<=1){
+              premiumMainPick.matches++;
+              premiumMainPick.correct+=((p>=.5)===(actualPick===1))?1:0;
+              premiumMainPick.brier+=(p-actualPick)**2;
+              premiumMainPick.meanProbability+=p;
+              const mk=pick.key;
+              premiumMainPick.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
+              const b=premiumMainPick.markets[mk];b.n++;b.correct+=((p>=.5)===(actualPick===1))?1:0;b.brier+=(p-actualPick)**2;b.probability+=p;b.actual+=actualPick;
+            }
+          }
+        }
+      }
       const group=ensure(quality);group.matches++;
       const agreementKey=agreementBand(Number(t.marketAgreement));
       const agreementGroup=ensureAgreement(agreementKey);agreementGroup.matches++;
@@ -151,7 +188,7 @@ try {
       meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,
       actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,
       calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,
-      thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,confidence:x.n<30?"Yetersiz örneklem":x.n<60?"Ön değerlendirme":"Daha güçlü örneklem"}))
+      thresholds:b.thresholds.map(x=>({minProbability:x.min,n:x.n,precision:x.n?Number((x.actual/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,confidence:x.n<30?"Yetersiz örneklem":x.n<60?"Ön değerlendirme":"Daha güçlü örneklem"}))
     });
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
@@ -160,7 +197,15 @@ try {
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       leagueGroups:[...leagueGroups.values()].map(g=>({league:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})).sort((a,b)=>b.matches-a.matches),
-      chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))}))
+      chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))})),
+      premiumMainPick:{
+        method:"Maç başına tek model adayı; yalnızca fallback olmayan, kalite İyi ve ev/deplasman örneklemi en az 5 olan maçlar. Tarihsel İddaa oranı arşivi olmadığı için resmî oran eşleşmesi bu testte yeniden oynatılmamıştır.",
+        matches:premiumMainPick.matches,
+        hitRate:premiumMainPick.matches?Number((premiumMainPick.correct/premiumMainPick.matches*100).toFixed(2)):null,
+        brier:premiumMainPick.matches?Number((premiumMainPick.brier/premiumMainPick.matches).toFixed(4)):null,
+        meanProbability:premiumMainPick.matches?Number((premiumMainPick.meanProbability/premiumMainPick.matches*100).toFixed(2)):null,
+        markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}]))
+      }
     };
   });
   if (!report.testedMatches || !report.groups.length) {

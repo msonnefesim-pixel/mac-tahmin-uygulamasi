@@ -218,7 +218,9 @@ try {
               const foldPick=premiumMainPick.folds[Math.min(2,Math.floor(i*3/test.length))];foldPick.n++;foldPick.correct+=((p>=.5)===(actualPick===1))?1:0;foldPick.brier+=(p-actualPick)**2;foldPick.probability+=p;
               for(const band of foldPick.bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const mk=pick.key;
-              premiumMainPick.marketBands[mk]??={label:pick.label,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})),calibrationBuckets:[[0,.50],[.50,.60],[.60,.70],[.70,.80],[.80,.90],[.90,1.000001]].map(([min,max])=>({min,max,n:0,actual:0,probability:0,brier:0}))};
+              premiumMainPick.marketBands[mk]??={label:pick.label,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})),calibrationBuckets:[[0,.50],[.50,.60],[.60,.70],[.70,.80],[.80,.90],[.90,1.000001]].map(([min,max])=>({min,max,n:0,actual:0,probability:0,brier:0})),folds:Array.from({length:3},(_,index)=>({fold:index+1,n:0,actual:0,probability:0,brier:0}))};
+              const marketFold=premiumMainPick.marketBands[mk].folds[Math.min(2,Math.floor(i*3/test.length))];
+              marketFold.n++;marketFold.actual+=actualPick;marketFold.probability+=p;marketFold.brier+=(p-actualPick)**2;
               const marketCalibrationBucket=premiumMainPick.marketBands[mk].calibrationBuckets.find(bucket=>p>=bucket.min&&p<bucket.max);
               if(marketCalibrationBucket){marketCalibrationBucket.n++;marketCalibrationBucket.actual+=actualPick;marketCalibrationBucket.probability+=p;marketCalibrationBucket.brier+=(p-actualPick)**2;}
               for(const band of premiumMainPick.marketBands[mk].bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
@@ -320,7 +322,7 @@ try {
         probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,wilson95:wilson95(b.correct,b.n),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
         calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(b.n,(b.probability-b.actual)/b.n*100),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
         chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,wilson95:wilson95(x.correct,x.n),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
-        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null})),calibrationBuckets:v.calibrationBuckets.map(x=>({range:x.min===0?"0–50%":(x.max>1?"90–100%":Math.round(x.min*100)+"–"+Math.round(x.max*100)+"%"),n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(x.n,(x.probability-x.actual)/x.n*100),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,wilson95:wilson95(x.actual,x.n)}))}]))
+        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null})),calibrationBuckets:v.calibrationBuckets.map(x=>({range:x.min===0?"0–50%":(x.max>1?"90–100%":Math.round(x.min*100)+"–"+Math.round(x.max*100)+"%"),n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(x.n,(x.probability-x.actual)/x.n*100),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,wilson95:wilson95(x.actual,x.n)})),folds:v.folds.map(x=>({fold:x.fold,n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null}))}]))
       },
       counterfactualWithoutBtts:{
         method:"Aynı geçmiş maçlar ve aynı aday eşikleri; yalnızca KG Var/KG Yok otomatik ana seçim listesinden çıkarılarak en yüksek kalan aday seçildi. Canlı kod değişikliği değildir.",
@@ -368,6 +370,11 @@ try {
     }
     return summary;
   };
+  for (const [marketKey, market] of Object.entries(report.premiumMainPick.marketBands)) {
+    const foldCount = market.folds.reduce((sum, fold) => sum + fold.n, 0);
+    const marketCount = market.calibrationBuckets.reduce((sum, bucket) => sum + bucket.n, 0);
+    if (foldCount !== marketCount) throw new Error("Market fold toplamı kalibrasyon toplamıyla uyuşmuyor: " + marketKey);
+  }
   const overallCalibration = summarizeCalibration(report.premiumMainPick.calibrationBuckets);
   const marketCalibration = Object.fromEntries(Object.entries(report.premiumMainPick.marketBands).map(([key, market]) => {
     if (!Array.isArray(market.calibrationBuckets) || market.calibrationBuckets.length !== 6) {

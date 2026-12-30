@@ -75,6 +75,7 @@ try {
     }));
     const agreementGroups = new Map();
     const leagueGroups = new Map();
+    const leaguePremiumPicks = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
       fold:index+1, startDate:null, endDate:null, matches:0,
       markets:Object.fromEntries(Object.keys(markets).map(k=>[k,makeBucket()]))
@@ -186,6 +187,15 @@ try {
               for(const band of premiumMainPick.marketBands[mk].bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               premiumMainPick.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
               const b=premiumMainPick.markets[mk];b.n++;b.correct+=((p>=.5)===(actualPick===1))?1:0;b.brier+=(p-actualPick)**2;b.probability+=p;b.actual+=actualPick;
+              const leagueLabelForPick=typeof finishedMatchesLeagueName==="function"?finishedMatchesLeagueName(m):String(m.league||m.league_name||m.competition||"Lig bilgisi yok");
+              const leagueIdForPick=String(m.league_id||m.leagueId||"BILINMIYOR");
+              const countryForPick=typeof countryInfo==="function"?countryInfo(m):{name:"Bilinmiyor"};
+              const leaguePickKey=leagueIdForPick+" | "+leagueLabelForPick;
+              if(!leaguePremiumPicks.has(leaguePickKey))leaguePremiumPicks.set(leaguePickKey,{leagueId:leagueIdForPick,league:leagueLabelForPick,country:countryForPick.name,n:0,correct:0,brier:0,probability:0,actual:0,markets:{}});
+              const lp=leaguePremiumPicks.get(leaguePickKey);
+              lp.n++;lp.correct+=((p>=.5)===(actualPick===1))?1:0;lp.brier+=(p-actualPick)**2;lp.probability+=p;lp.actual+=actualPick;
+              lp.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
+              const lpm=lp.markets[mk];lpm.n++;lpm.correct+=((p>=.5)===(actualPick===1))?1:0;lpm.brier+=(p-actualPick)**2;lpm.probability+=p;lpm.actual+=actualPick;
             }
           }
         }
@@ -240,6 +250,7 @@ try {
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       leagueGroups:[...leagueGroups.values()].map(g=>({league:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})).sort((a,b)=>b.matches-a.matches),
+      leaguePremiumMainPicks:[...leaguePremiumPicks.values()].map(g=>({leagueId:g.leagueId,league:g.league,country:g.country,n:g.n,hitRate:Number((g.correct/g.n*100).toFixed(2)),brier:Number((g.brier/g.n).toFixed(4)),meanProbability:Number((g.probability/g.n*100).toFixed(2)),actualRate:Number((g.actual/g.n*100).toFixed(2)),calibrationGap:Number(((g.probability-g.actual)/g.n*100).toFixed(2)),confidence:g.n<10?"Yetersiz örneklem":g.n<30?"Ön değerlendirme":g.n<60?"Orta örneklem":"Daha güçlü örneklem",markets:Object.fromEntries(Object.entries(g.markets).map(([k,b])=>[k,{label:b.label,n:b.n,hitRate:Number((b.correct/b.n*100).toFixed(2)),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2)),actualRate:Number((b.actual/b.n*100).toFixed(2)),calibrationGap:Number(((b.probability-b.actual)/b.n*100).toFixed(2))}]))})).sort((a,b)=>b.n-a.n),
       chronologicalFolds:foldGroups.map(f=>({fold:f.fold,startDate:f.startDate,endDate:f.endDate,matches:f.matches,markets:Object.fromEntries(Object.entries(f.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       premiumMainPick:{
         method:"Maç başına tek model adayı; yalnızca fallback olmayan, kalite İyi ve ev/deplasman örneklemi en az 5 olan maçlar. Tarihsel İddaa oranı arşivi olmadığı için resmî oran eşleşmesi bu testte yeniden oynatılmamıştır.",

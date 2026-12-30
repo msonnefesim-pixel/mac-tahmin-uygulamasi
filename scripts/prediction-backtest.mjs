@@ -65,6 +65,9 @@ try {
     // modelin tek ana seçiminin gerçekleşmesini ölçer.
     const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
     const noBttsMainPick={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
+    // Adil karşılaştırma: iki sistemin de geçerli tahmin üretebildiği aynı maçları ayrıca ölç.
+    const pairedBaseline={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
+    const pairedWithoutBtts={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
     const agreementGroups = new Map();
     const leagueGroups = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
@@ -133,6 +136,17 @@ try {
           const b=target.markets[candidate.key];b.n++;b.correct+=((p>=.5)===(y===1))?1:0;b.brier+=(p-y)**2;b.probability+=p;
         };
         scorePick(noBttsPick,noBttsMainPick);
+        const canScorePick=(candidate,match)=>{
+          if(!candidate)return false;
+          const fh=Number(match.ft_home),fa=Number(match.ft_away);
+          const htOk=match.ht_home!==null&&match.ht_home!==undefined&&match.ht_home!==""&&match.ht_away!==null&&match.ht_away!==""&&Number.isFinite(Number(match.ht_home))&&Number.isFinite(Number(match.ht_away))&&fh>=Number(match.ht_home)&&fa>=Number(match.ht_away);
+          const validKeys=["result","over25","over35","six","btts","firstOver15","first","second"];
+          return validKeys.includes(candidate.key)&&(!["firstOver15","first","second"].includes(candidate.key)||htOk)&&Number.isFinite(Number(candidate.prob))&&Number(candidate.prob)>=0&&Number(candidate.prob)<=1;
+        };
+        if(pick&&noBttsPick&&canScorePick(pick,m)&&canScorePick(noBttsPick,m)){
+          scorePick(pick,pairedBaseline);
+          scorePick(noBttsPick,pairedWithoutBtts);
+        }
         if(pick){
           let actual=null;
           const fh=Number(m.ft_home),fa=Number(m.ft_away);
@@ -237,6 +251,22 @@ try {
         brier:noBttsMainPick.matches?Number((noBttsMainPick.brier/noBttsMainPick.matches).toFixed(4)):null,
         meanProbability:noBttsMainPick.matches?Number((noBttsMainPick.meanProbability/noBttsMainPick.matches*100).toFixed(2)):null,
         markets:Object.fromEntries(Object.entries(noBttsMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,hitRate:Number((b.correct/b.n*100).toFixed(2)),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}]))
+      },
+      pairedComparison:{
+        method:"Yalnızca hem mevcut sistemin hem KG'siz sistemin geçerli tahmin üretebildiği aynı maçlar; bire bir karşılaştırma.",
+        matches:Math.min(pairedBaseline.matches,pairedWithoutBtts.matches),
+        baseline:{
+          matches:pairedBaseline.matches,
+          hitRate:pairedBaseline.matches?Number((pairedBaseline.correct/pairedBaseline.matches*100).toFixed(2)):null,
+          brier:pairedBaseline.matches?Number((pairedBaseline.brier/pairedBaseline.matches).toFixed(4)):null,
+          meanProbability:pairedBaseline.matches?Number((pairedBaseline.meanProbability/pairedBaseline.matches*100).toFixed(2)):null
+        },
+        withoutBtts:{
+          matches:pairedWithoutBtts.matches,
+          hitRate:pairedWithoutBtts.matches?Number((pairedWithoutBtts.correct/pairedWithoutBtts.matches*100).toFixed(2)):null,
+          brier:pairedWithoutBtts.matches?Number((pairedWithoutBtts.brier/pairedWithoutBtts.matches).toFixed(4)):null,
+          meanProbability:pairedWithoutBtts.matches?Number((pairedWithoutBtts.meanProbability/pairedWithoutBtts.matches*100).toFixed(2)):null
+        }
       }
     };
   });

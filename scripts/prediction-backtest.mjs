@@ -67,10 +67,15 @@ try {
     }).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const start = Math.floor(all.length * .75);
     const candidates = all.slice(start);
-    // Evaluate every match in the final chronological quarter. The prior 1,500-match
-    // subsample left every league below the 30-pick minimum, preventing reliable league-level conclusions.
-    // Yielding to the browser every 10 matches below keeps the full audit responsive.
-    const test = candidates;
+    // Deterministic, evenly spaced sample across the entire final chronological quarter.
+    // Full 11k+ runs kept Chromium busy for many minutes; 3,000 retains chronological
+    // coverage across all periods while keeping the audit practical on GitHub Actions.
+    const MAX_BACKTEST_MATCHES = 3000;
+    const test = candidates.length <= MAX_BACKTEST_MATCHES
+      ? candidates
+      : Array.from({length: MAX_BACKTEST_MATCHES}, (_, index) =>
+          candidates[Math.floor((index + 0.5) * candidates.length / MAX_BACKTEST_MATCHES)]
+        );
     const markets = {
       result1: { label:"Maç sonucu 1", kind:"binary" },
       resultX: { label:"Maç sonucu X", kind:"binary" },
@@ -343,7 +348,7 @@ try {
     return {
       schemaVersion:1,appVersion:APP_VERSION,historyUpdated:HISTORY_DATA_UPDATED,
       diagnostics,totalValidHistory:all.length,testStartDate:test[0]?.date||null,testEndDate:test.at(-1)?.date||null,
-      testedMatches:test.length,method:"Kronolojik kör test: her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi. Son %25 zaman dilimi.",
+      testedMatches:test.length,method:"Kronolojik kör test: son %25 zaman diliminden en fazla 3.000 maç, tüm döneme eşit aralıklı örnekleme; her maç yalnızca maç tarihinden önceki geçmişle tahmin edildi.",
       groups:[...groups.values()].map(g=>({quality:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       marketAgreementGroups:[...agreementGroups.values()].map(g=>({agreementBand:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})),
       leagueGroups:[...leagueGroups.values()].map(g=>({league:g.quality,matches:g.matches,markets:Object.fromEntries(Object.entries(g.markets).map(([k,v])=>[k,finishBucket(v)]))})).sort((a,b)=>b.matches-a.matches),

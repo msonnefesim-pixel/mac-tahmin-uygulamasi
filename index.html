@@ -6207,7 +6207,7 @@ async function goalListRender(type){
   if(t.homeSamples<5||t.awaySamples<5){funnel.sample++;continue;}
   let probability=cfg.field==="over45"?null:t[cfg.field];
   if(cfg.field==="over25"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=t.over25;
-  if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=totalOver45(t.expectedHome,t.expectedAway);
+  if(cfg.field==="over45"&&Number.isFinite(t.expectedHome)&&Number.isFinite(t.expectedAway))probability=calibratedMarketProbability("4,5 Üst",totalOver45(t.expectedHome,t.expectedAway));
   if(!Number.isFinite(probability)||probability<cfg.min){funnel.probability++;continue;}
   if(cfg.needHalf&&(!Number.isFinite(t.firstHalfSamples)||t.firstHalfSamples<5)){funnel.half++;continue;}
   const homeRows=previousLeagueMatches(m.home,m.league_id,m.date,10),awayRows=previousLeagueMatches(m.away,m.league_id,m.date,10),h2h=headToHeadGoalRates(m.home,m.away,m.date);

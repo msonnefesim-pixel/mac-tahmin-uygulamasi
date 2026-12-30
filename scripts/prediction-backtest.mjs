@@ -270,6 +270,19 @@ try {
       if(i%25===0 || i===test.length-1) console.log(`Kör test ilerleme: ${i+1}/${test.length} maç`);
       if(i%10===9)await new Promise(resolve=>setTimeout(resolve,0));
     }
+    const calibrationStatus=(n,gap)=>n<30?"ÖRNEKLEM YETERSİZ":gap>10?"AŞIRI İYİMSER":gap>5?"DİKKAT":"DENGELİ";
+    const calibrationStatusCases=[
+      {n:29,gap:30,expected:"ÖRNEKLEM YETERSİZ"},
+      {n:30,gap:10.01,expected:"AŞIRI İYİMSER"},
+      {n:30,gap:10,expected:"DİKKAT"},
+      {n:30,gap:5.01,expected:"DİKKAT"},
+      {n:30,gap:5,expected:"DENGELİ"},
+      {n:100,gap:-2,expected:"DENGELİ"}
+    ];
+    for(const testCase of calibrationStatusCases){
+      const actual=calibrationStatus(testCase.n,testCase.gap);
+      if(actual!==testCase.expected)throw new Error("Kalibrasyon eşik testi başarısız: "+JSON.stringify({...testCase,actual}));
+    }
     const wilson95=(correct,n)=>{
       if(!n)return null;
       const z=1.96,phat=correct/n,den=1+z*z/n;
@@ -305,9 +318,9 @@ try {
         meanProbability:premiumMainPick.matches?Number((premiumMainPick.meanProbability/premiumMainPick.matches*100).toFixed(2)):null,
         markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),wilson95:wilson95(b.correct,b.n),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}])),
         probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,wilson95:wilson95(b.correct,b.n),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
-        calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,calibrationStatus:b.n<30?"ÖRNEKLEM YETERSİZ":((b.probability-b.actual)/b.n*100)>10?"AŞIRI İYİMSER":((b.probability-b.actual)/b.n*100)>5?"DİKKAT":"DENGELİ",brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
+        calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(b.n,(b.probability-b.actual)/b.n*100),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
         chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,wilson95:wilson95(x.correct,x.n),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
-        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null})),calibrationBuckets:v.calibrationBuckets.map(x=>({range:x.min===0?"0–50%":(x.max>1?"90–100%":Math.round(x.min*100)+"–"+Math.round(x.max*100)+"%"),n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:x.n<30?"ÖRNEKLEM YETERSİZ":((x.probability-x.actual)/x.n*100)>10?"AŞIRI İYİMSER":((x.probability-x.actual)/x.n*100)>5?"DİKKAT":"DENGELİ",brier:x.n?Number((x.brier/x.n).toFixed(4)):null,wilson95:wilson95(x.actual,x.n)}))}]))
+        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null})),calibrationBuckets:v.calibrationBuckets.map(x=>({range:x.min===0?"0–50%":(x.max>1?"90–100%":Math.round(x.min*100)+"–"+Math.round(x.max*100)+"%"),n:x.n,actualRate:x.n?Number((x.actual/x.n*100).toFixed(2)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null,calibrationGap:x.n?Number(((x.probability-x.actual)/x.n*100).toFixed(2)):null,calibrationStatus:calibrationStatus(x.n,(x.probability-x.actual)/x.n*100),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,wilson95:wilson95(x.actual,x.n)}))}]))
       },
       counterfactualWithoutBtts:{
         method:"Aynı geçmiş maçlar ve aynı aday eşikleri; yalnızca KG Var/KG Yok otomatik ana seçim listesinden çıkarılarak en yüksek kalan aday seçildi. Canlı kod değişikliği değildir.",

@@ -5090,7 +5090,7 @@ async function tahminlerRender(background=false){
   // V795: Her maç için önce TÜM desteklenen marketler arasından tek bir ana tahmin seç.
   // Filtre, maçın ana tahmini belirlendikten sonra uygulanır; böylece aynı maç
   // +6, 3.5 Üst ve 1/X/2 filtrelerinde ayrı ayrı yeniden tahmin edilmez.
-  const candidates=opts.filter(o=>selectedMarket==="all"?o.market!=="doubleChance":o.market===selectedMarket);
+  const candidates=opts.filter(o=>selectedMarket==="all"?(o.market!=="doubleChance"&&o.market!=="btts"):o.market===selectedMarket);
   const best=candidates.sort((a,b)=>b.prob-a.prob)[0]||null;
   if(opts.length)oddsMatched++;
   if(best){

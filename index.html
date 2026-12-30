@@ -1922,7 +1922,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V852";;
+const APP_VERSION = "V853";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9105,23 +9105,36 @@ function kuponlariGoster(){
  $("couponStats").innerHTML="<span class='coupon-stat'><small>TOPLAM SEÇİM</small><b>"+statsTotal+"</b></span><span class='coupon-stat'><small>SONUÇLANAN</small><b>"+statsDone+"</b></span><span class='coupon-stat'><small>TUTAN</small><b>"+statsHits+"</b></span><span class='coupon-stat coupon-stat-rate'><small>BAŞARI</small><b>"+(statsDone?(statsHits/statsDone*100).toFixed(1):"0.0")+"%</b></span>";
 }
 let homeCouponAttemptDate="";
+let homeCouponLoadPromise=null,homeCouponPayload=null;
 function homeCouponsRender(){
  const root=$("homeCouponCards");if(!root)return;
- if(!footballIndexesReady){root.innerHTML="<div class='home-coupon-loading'>Maç verileri hazırlanıyor…</div>";return;}
- const date=today(),day=cArchive()[date]||{};
+ if(homeCouponPayload){homeCouponsPaint(homeCouponPayload);return;}
+ if(homeCouponLoadPromise)return;
+ root.innerHTML="<div class='home-coupon-loading'>Günün kuponları getiriliyor…</div>";
+ homeCouponLoadPromise=fetch("./home-coupons.json",{cache:"no-store"}).then(response=>{
+  if(!response.ok)throw new Error("Hazır kupon dosyası bulunamadı");
+  return response.json();
+ }).then(data=>{
+  if(!data||data.schemaVersion!==1||data.date!==today())throw new Error("Bugünün kuponları henüz hazırlanmadı");
+  homeCouponPayload=data;homeCouponsPaint(data);
+ }).catch(error=>{
+  root.innerHTML="<div class='home-coupon-loading'>Günün kuponları şu anda hazırlanıyor. Biraz sonra tekrar kontrol et.</div>";
+  console.warn("Anasayfa kuponları yüklenemedi:",error);
+ }).finally(()=>{homeCouponLoadPromise=null});
+}
+function homeCouponsPaint(data){
+ const root=$("homeCouponCards");if(!root)return;
  const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:3,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:3,klass:"danger"}];
  root.innerHTML=defs.map(def=>{
-  const items=Array.isArray(day[def.id])?day[def.id].slice(0,def.target):[];
+  const items=Array.isArray(data[def.id])?data[def.id].slice(0,def.target):[];
   const rows=items.map((item,index)=>{
    const pct=Number.isFinite(Number(item.prob))?"%"+(Number(item.prob)*100).toFixed(1):"—";
-   const result=cResult(item),state=result===true?"✓":result===false?"✕":"◷";
-   return "<div class='home-coupon-row'><span>"+(index+1)+". "+liveEsc(item.home)+" – "+liveEsc(item.away)+"<strong>"+liveEsc(item.pick||"Tahmin")+"</strong></span><em>"+pct+" · "+state+"</em></div>";
+   return "<div class='home-coupon-row'><span>"+(index+1)+". "+liveEsc(item.home)+" – "+liveEsc(item.away)+"<strong>"+liveEsc(item.pick||"Tahmin")+"</strong></span><em>"+pct+"</em></div>";
   }).join("");
-  return "<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+items.length+"/"+def.target+" MAÇ</span></div>"+(rows||"<div class='home-coupon-loading'>Henüz kupon kaydı yok. Kuponlar bölümünden güvenli seçimleri oluşturabilirsin.</div>")+"</article>";
+  return "<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+items.length+"/"+def.target+" MAÇ</span></div>"+(rows||"<div class='home-coupon-loading'>Yeterli doğrulanmış seçim bulunamadı. Kupon eksik maçla tamamlanmaz.</div>")+"</article>";
  }).join("");
- // Anasayfa yalnızca mevcut kupon arşivini okur. Ağır kupon taraması
- // kullanıcı Kuponlar bölümünü açtığında başlatılır; sekme geçişi bloklanmaz.
 }
+homeCouponsRender();
 
 function liveEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 /* Anasayfa kuponları, ana maç indeksleri hazır olduğunda veya sekme açıldığında çizilir. */

@@ -1890,7 +1890,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V840";;
+const APP_VERSION = "V841";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5068,7 +5068,7 @@ async function tahminlerRender(background=false){
  const preloadKey=[selectedDate,selectedMarket,includeTomorrow?"today-tomorrow":"single-day",FIXTURES.length,IDDAA_EVENTS.length,HISTORY_DATA_UPDATED,iddaaSourceUpdatedAt].join("|");
  try{
   const saved=JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1")||"null");
-  if(saved&&saved.key===viewKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
+  if(saved&&saved.appVersion===APP_VERSION&&saved.key===viewKey&&saved.html&&(list.dataset.viewKey!==viewKey||list.dataset.previewOnly==="1")){
    list.innerHTML=saved.html;predictionRemoveStartedRows(list);list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.stalePreview=saved.dataKey===preloadKey?"0":"1";
    applyPredictionConfidenceFilter();matchWeatherAnnotate(list).catch(()=>{});
    status.textContent=saved.dataKey===preloadKey
@@ -5237,7 +5237,7 @@ async function tahminlerRender(background=false){
  predictionRemoveStartedRows(list);
  list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";applyPredictionConfidenceFilter();
  predictionRefreshSuccessSummary();
- try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({key:viewKey,dataKey:preloadKey,html:list.innerHTML,updatedAt:Date.now()}))}catch(e){}
+ try{localStorage.setItem("yapaycinPredictionsViewV1",JSON.stringify({appVersion:APP_VERSION,key:viewKey,dataKey:preloadKey,html:list.innerHTML,updatedAt:Date.now()}))}catch(e){}
 }
 const SECTION_GUIDES={
  futbol:{title:"ⓘ Futbol · Olasılık ve analiz terimleri",html:"<p><b>Piyasa olasılığı:</b> Açık bahis oranlarından hesaplanan, marjı çıkarılmış yaklaşık ihtimaldir.</p><p><b>YaPaYCiN İstatistiksel Tahmin:</b> Takımların geçmiş performansları ve mevcut verilerle modelin hesapladığı tahmindir; bahis oranı değildir.</p><p><b>Marj:</b> Bahis şirketinin oranlara yansıyan payıdır. Marj çıkarılınca piyasa yüzdeleri yaklaşık %100'e normalize edilir.</p><p><b>Örneklem:</b> Analizde kullanılan geçmiş maç sayısıdır. Az örneklem daha fazla belirsizlik demektir.</p><p><b>Güven / veri kalitesi:</b> Verinin miktarı ve tutarlılığına dair göstergedir; tutma garantisi değildir.</p>"},

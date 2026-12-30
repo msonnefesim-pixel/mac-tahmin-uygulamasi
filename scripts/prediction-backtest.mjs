@@ -285,6 +285,21 @@ try {
       const actual=calibrationStatus(testCase.n,testCase.gap);
       if(actual!==testCase.expected)throw new Error("Kalibrasyon eşik testi başarısız: "+JSON.stringify({...testCase,actual}));
     }
+    const assessCalibrationTrend=folds=>{
+      const eligible=folds.filter(fold=>fold.n>=30);
+      const overconfident=eligible.filter(fold=>(fold.probability-fold.actual)/fold.n*100>5).length;
+      return eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";
+    };
+    const trendCases=[
+      {folds:[{n:20,probability:18,actual:8},{n:40,probability:30,actual:20}],expected:"YETERSİZ DÖNEM VERİSİ"},
+      {folds:[{n:40,probability:32,actual:20},{n:50,probability:40,actual:25},{n:20,probability:18,actual:8}],expected:"SÜREKLİ AŞIRI İYİMSERLİK"},
+      {folds:[{n:40,probability:32,actual:20},{n:50,probability:30,actual:25},{n:20,probability:18,actual:8}],expected:"DÖNEMSEL AŞIRI İYİMSERLİK"},
+      {folds:[{n:40,probability:25,actual:20},{n:50,probability:28,actual:25},{n:20,probability:18,actual:8}],expected:"BELİRGİN AŞIRI İYİMSERLİK YOK"}
+    ];
+    for(const testCase of trendCases){
+      const actual=assessCalibrationTrend(testCase.folds);
+      if(actual!==testCase.expected)throw new Error("Market dönem eğilimi testi başarısız: "+JSON.stringify({...testCase,actual}));
+    }
     const wilson95=(correct,n)=>{
       if(!n)return null;
       const z=1.96,phat=correct/n,den=1+z*z/n;
@@ -311,9 +326,7 @@ try {
         calibrationStatus:calibrationStatus(fold.n,(fold.probability-fold.actual)/Math.max(1,fold.n)*100),
         brier:fold.n?Number((fold.brier/fold.n).toFixed(4)):null
       }));
-      const eligible=market.folds.filter(fold=>fold.n>=30);
-      const overconfident=eligible.filter(fold=>(fold.probability-fold.actual)/fold.n*100>5).length;
-      const trendAssessment=eligible.length<2?"YETERSİZ DÖNEM VERİSİ":overconfident>=2?"SÜREKLİ AŞIRI İYİMSERLİK":overconfident===1?"DÖNEMSEL AŞIRI İYİMSERLİK":"BELİRGİN AŞIRI İYİMSERLİK YOK";
+      const trendAssessment=assessCalibrationTrend(market.folds);
       const bands=market.bands.map(bucket=>({minProbability:bucket.min,n:bucket.n,hitRate:bucket.n?Number((bucket.correct/bucket.n*100).toFixed(2)):null,brier:bucket.n?Number((bucket.brier/bucket.n).toFixed(4)):null,meanProbability:bucket.n?Number((bucket.probability/bucket.n*100).toFixed(2)):null}));
       const calibrationBuckets=market.calibrationBuckets.map(bucket=>({
         range:bucket.min===0?"0–50%":bucket.max>1?"90–100%":Math.round(bucket.min*100)+"–"+Math.round(bucket.max*100)+"%",

@@ -9107,7 +9107,7 @@ function kuponlariGoster(){
 let homeCouponAttemptDate="";
 function homeCouponsRender(){
  const root=$("homeCouponCards");if(!root)return;
- if(!footballIndexesReady){setTimeout(homeCouponsRender,1500);return;}
+ if(!footballIndexesReady){root.innerHTML="<div class='home-coupon-loading'>Maç verileri hazırlanıyor…</div>";return;}
  const date=today(),day=cArchive()[date]||{};
  const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:3,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:3,klass:"danger"}];
  root.innerHTML=defs.map(def=>{
@@ -9119,7 +9119,6 @@ function homeCouponsRender(){
   }).join("");
   return "<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+items.length+"/"+def.target+" MAÇ</span></div>"+(rows||"<div class='home-coupon-loading'>Henüz kupon kaydı yok. Kuponlar bölümünden güvenli seçimleri oluşturabilirsin.</div>")+"</article>";
  }).join("");
- const ready=defs.every(def=>Array.isArray(day[def.id])&&day[def.id].length>=def.target);
  // Anasayfa yalnızca mevcut kupon arşivini okur. Ağır kupon taraması
  // kullanıcı Kuponlar bölümünü açtığında başlatılır; sekme geçişi bloklanmaz.
 }

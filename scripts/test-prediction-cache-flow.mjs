@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 const html = await readFile("index.html", "utf8");
+const gen = await readFile("scripts/build-prediction-cache.mjs", "utf8");
 const sw = await readFile("sw.js", "utf8");
 const start = html.indexOf("async function tahminlerRender(background=false){");
 const end = html.indexOf("\nconst SECTION_GUIDES=", start);

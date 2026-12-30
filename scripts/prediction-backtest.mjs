@@ -21,11 +21,22 @@ try {
   );
 
   const report = await page.evaluate(async () => {
-    const leagueProtectionCases = [
-      ["Türkiye","TUR"],["Germany","DEU"],["England","ENG"],["Spain","ESP"],["France","FRA"],
-      ["Netherlands","NLD"],["Belgium","BEL"],["Sweden","SWE"],["Norway","NOR"],["Switzerland","CHE"]
-    ].map(([country,country_code])=>({match:{country,country_code,league_id:"THA_TEST"},expected:false}));
+    const protectedLeagueAliases = [
+      ["Türkiye","Turkey","Türkiye"],["Almanya","Germany","Deutschland"],
+      ["İngiltere","England","United Kingdom"],["İspanya","Spain","España"],
+      ["Fransa","France","France"],["Hollanda","Netherlands","The Netherlands"],
+      ["Belçika","Belgium","Belgium"],["İsveç","Sweden","Sweden"],
+      ["Norveç","Norway","Norway"],["İsviçre","Switzerland","Switzerland"]
+    ];
+    const leagueProtectionCases = protectedLeagueAliases.flatMap(([localName,englishName,alternateName])=>[
+      {match:{country:localName,league_id:"THA_TEST"},expected:false},
+      {match:{country_name:englishName,league_id:"TWN_TEST"},expected:false},
+      {match:{nation:alternateName},expected:false}
+    ]);
     leagueProtectionCases.push(
+      ...["TUR","DEU","ENG","ESP","FRA","NLD","BEL","SWE","NOR","CHE"].map(country_code=>({
+        match:{country_code,league_id:"THA_TEST"},expected:false
+      })),
       {match:{country:"Thailand",league_id:"THA_TEST"},expected:true},
       {match:{country:"Taiwan",league_id:"TWN_TEST"},expected:true},
       {match:{country:"Tayland"},expected:true},

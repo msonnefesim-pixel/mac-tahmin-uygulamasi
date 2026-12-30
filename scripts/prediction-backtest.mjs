@@ -63,7 +63,7 @@ try {
     // Uygulamadaki kalite/örneklem ön elemesine uyan maç başına tek model adayı.
     // Tarihsel İddaa oran arşivi olmadığı için bu bölüm oran eşleşmesini değil,
     // modelin tek ana seçiminin gerçekleşmesini ölçer.
-    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0})) };
+    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
     const agreementGroups = new Map();
     const leagueGroups = new Map();
     const foldGroups = Array.from({length:3}, (_, index) => ({
@@ -142,7 +142,10 @@ try {
               premiumMainPick.meanProbability+=p;
               for(const band of premiumMainPick.probabilityBands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const foldPick=premiumMainPick.folds[Math.min(2,Math.floor(i*3/test.length))];foldPick.n++;foldPick.correct+=((p>=.5)===(actualPick===1))?1:0;foldPick.brier+=(p-actualPick)**2;foldPick.probability+=p;
+              for(const band of foldPick.bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const mk=pick.key;
+              premiumMainPick.marketBands[mk]??={label:pick.label,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))};
+              for(const band of premiumMainPick.marketBands[mk].bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               premiumMainPick.markets[mk]??={n:0,correct:0,brier:0,probability:0,actual:0,label:pick.label};
               const b=premiumMainPick.markets[mk];b.n++;b.correct+=((p>=.5)===(actualPick===1))?1:0;b.brier+=(p-actualPick)**2;b.probability+=p;b.actual+=actualPick;
             }
@@ -208,7 +211,8 @@ try {
         meanProbability:premiumMainPick.matches?Number((premiumMainPick.meanProbability/premiumMainPick.matches*100).toFixed(2)):null,
         markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}])),
         probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
-        chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null}))
+        chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
+        marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))}]))
       }
     };
   });

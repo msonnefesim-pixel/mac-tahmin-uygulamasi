@@ -95,7 +95,7 @@ try {
     // Uygulamadaki kalite/örneklem ön elemesine uyan maç başına tek model adayı.
     // Tarihsel İddaa oran arşivi olmadığı için bu bölüm oran eşleşmesini değil,
     // modelin tek ana seçiminin gerçekleşmesini ölçer.
-    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
+    const premiumMainPick = { matches:0, correct:0, brier:0, meanProbability:0, markets:{}, probabilityBands:[.50,.55,.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0})), calibrationBuckets:[[0,.50],[.50,.60],[.60,.70],[.70,.80],[.80,.90],[.90,1.000001]].map(([min,max])=>({min,max,n:0,actual:0,probability:0,brier:0})), folds:Array.from({length:3},(_,i)=>({fold:i+1,n:0,correct:0,brier:0,probability:0,bands:[.60,.65,.70,.75,.80].map(min=>({min,n:0,correct:0,brier:0,probability:0}))})), marketBands:{} };
     const noBttsMainPick={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
     // Adil karşılaştırma: iki sistemin de geçerli tahmin üretebildiği aynı maçları ayrıca ölç.
     const pairedBaseline={matches:0,correct:0,brier:0,meanProbability:0,markets:{}};
@@ -212,6 +212,8 @@ try {
               premiumMainPick.correct+=((p>=.5)===(actualPick===1))?1:0;
               premiumMainPick.brier+=(p-actualPick)**2;
               premiumMainPick.meanProbability+=p;
+              const calibrationBucket=premiumMainPick.calibrationBuckets.find(bucket=>p>=bucket.min&&p<bucket.max);
+              if(calibrationBucket){calibrationBucket.n++;calibrationBucket.actual+=actualPick;calibrationBucket.probability+=p;calibrationBucket.brier+=(p-actualPick)**2;}
               for(const band of premiumMainPick.probabilityBands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
               const foldPick=premiumMainPick.folds[Math.min(2,Math.floor(i*3/test.length))];foldPick.n++;foldPick.correct+=((p>=.5)===(actualPick===1))?1:0;foldPick.brier+=(p-actualPick)**2;foldPick.probability+=p;
               for(const band of foldPick.bands)if(p>=band.min){band.n++;band.correct+=((p>=.5)===(actualPick===1))?1:0;band.brier+=(p-actualPick)**2;band.probability+=p;}
@@ -301,6 +303,7 @@ try {
         meanProbability:premiumMainPick.matches?Number((premiumMainPick.meanProbability/premiumMainPick.matches*100).toFixed(2)):null,
         markets:Object.fromEntries(Object.entries(premiumMainPick.markets).map(([k,b])=>[k,{label:b.label,n:b.n,precision:Number((b.actual/b.n*100).toFixed(2)),hitRate:Number((b.correct/b.n*100).toFixed(2)),wilson95:wilson95(b.correct,b.n),brier:Number((b.brier/b.n).toFixed(4)),meanProbability:Number((b.probability/b.n*100).toFixed(2))}])),
         probabilityBands:premiumMainPick.probabilityBands.map(b=>({minProbability:b.min,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,wilson95:wilson95(b.correct,b.n),brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null})),
+        calibrationBuckets:premiumMainPick.calibrationBuckets.map(b=>({range:b.min===0?"0–50%":(b.max>1?"90–100%":Math.round(b.min*100)+"–"+Math.round(b.max*100)+"%"),minProbability:b.min,maxProbability:b.max>1?1:b.max,n:b.n,actualRate:b.n?Number((b.actual/b.n*100).toFixed(2)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,calibrationGap:b.n?Number(((b.probability-b.actual)/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,wilson95:wilson95(b.actual,b.n)})),
         chronologicalFolds:premiumMainPick.folds.map(b=>({fold:b.fold,n:b.n,hitRate:b.n?Number((b.correct/b.n*100).toFixed(2)):null,brier:b.n?Number((b.brier/b.n).toFixed(4)):null,meanProbability:b.n?Number((b.probability/b.n*100).toFixed(2)):null,bands:b.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,wilson95:wilson95(x.correct,x.n),brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))})),
         marketBands:Object.fromEntries(Object.entries(premiumMainPick.marketBands).map(([k,v])=>[k,{label:v.label,bands:v.bands.map(x=>({minProbability:x.min,n:x.n,hitRate:x.n?Number((x.correct/x.n*100).toFixed(2)):null,brier:x.n?Number((x.brier/x.n).toFixed(4)):null,meanProbability:x.n?Number((x.probability/x.n*100).toFixed(2)):null}))}]))
       },

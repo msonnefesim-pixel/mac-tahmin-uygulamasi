@@ -2483,6 +2483,7 @@ function predictFootball(m,sixOnly=false){
  const agreement=Math.max(0,Math.min(1,1-disagreement*1.65));
  const over25=totalOver25(lh,la)*.5+totalOver25(rawH,rawA)*.25+totalOver25(recentH,recentA)*.25;
  const over35=totalOver35(lh,la)*.5+totalOver35(rawH,rawA)*.25+totalOver35(recentH,recentA)*.25;
+ const over45=totalOver45(lh,la)*.5+totalOver45(rawH,rawA)*.25+totalOver45(recentH,recentA)*.25;
  const six=sixPlus(lh,la)*.5+sixPlus(rawH,rawA)*.25+sixPlus(recentH,recentA)*.25;
  const bttsP=btts(lh,la)*.5+btts(rawH,rawA)*.25+btts(recentH,recentA)*.25;
  const marketAgreement=Math.max(0,Math.min(1,1-avg([Math.abs(totalOver35(rawH,rawA)-totalOver35(recentH,recentA)),Math.abs(sixPlus(rawH,rawA)-sixPlus(recentH,recentA)),Math.abs(btts(rawH,rawA)-btts(recentH,recentA))])*1.7));

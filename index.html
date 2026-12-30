@@ -1925,6 +1925,7 @@ let fixtureDateIndex=new Map(), historyDateIndex=new Map(), listRenderToken=0, m
 let matchRenderObserver=null;
 function makeDateIndex(rows){const map=new Map();for(const m of rows){const d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m)}return map;}
 let teamIndex=new Map(), teamAllIndex=new Map(), teamNormalizedIndex=new Map(), teamAllNormalizedIndex=new Map(), leagueIndex=new Map(), leaguePrefix=new Map(), previousMatchCache=new Map(), overallHistoryPrefix={count:[0],goals:[0]}, overallHistoryHalfPrefix={count:[0],firstGoals:[0],secondGoals:[0]};
+let liveModelCalibration=null, liveModelTrainingPromise=null, liveModelCalibrationStatus="Henüz eğitilmedi";
 let footballIndexesReady=false;
 let footballStartupError="";
 let hiddenLeagues=new Set();
@@ -2209,8 +2210,81 @@ function scorelineMostLikely(a,b){
  return best;
 }
 function blendProbabilities(a,b,c){
- const out={one:a.one*.5+b.one*.25+c.one*.25,draw:a.draw*.5+b.draw*.25+c.draw*.25,two:a.two*.5+b.two*.25+c.two*.25};
+ const w=liveModelCalibration?.weights||{blended:.5,base:.25,recent:.25};
+ const out={one:a.one*w.blended+b.one*w.base+c.one*w.recent,draw:a.draw*w.blended+b.draw*w.base+c.draw*w.recent,two:a.two*w.blended+b.two*w.base+c.two*w.recent};
  const sum=out.one+out.draw+out.two;out.one/=sum;out.draw/=sum;out.two/=sum;return out;
+}
+function calibratedMarketProbability(name,value){
+ if(!Number.isFinite(value))return value;
+ const model=liveModelCalibration?.markets?.[name];if(!model)return value;
+ const p=Math.max(.005,Math.min(.995,value)),z=model.a*Math.log(p/(1-p))+model.b;
+ return Math.max(.001,Math.min(.999,1/(1+Math.exp(-z))));
+}
+function liveCalibrationFingerprint(){
+ let hash=2166136261;
+ for(const m of HISTORY){const row=[m.date,m.league_id,m.home,m.away,m.ft_home,m.ft_away,m.ht_home,m.ht_away].join("|");for(let i=0;i<row.length;i++){hash^=row.charCodeAt(i);hash=Math.imul(hash,16777619)}}
+ return "live-v1-"+String(HISTORY_SOURCE_VERSION||HISTORY_DATA_UPDATED||"no-source")+"-"+HISTORY.length+"-"+(hash>>>0).toString(36);
+}
+function fitBinaryCalibration(rows){
+ if(rows.length<80)return null;
+ let a=1,b=0;
+ const logits=rows.map(x=>Math.log(Math.max(.005,Math.min(.995,x.p))/(1-Math.max(.005,Math.min(.995,x.p)))));
+ for(let iter=0;iter<350;iter++){
+  let ga=0,gb=0;
+  for(let i=0;i<rows.length;i++){const z=Math.max(-12,Math.min(12,a*logits[i]+b)),q=1/(1+Math.exp(-z)),e=q-(rows[i].ok?1:0);ga+=e*logits[i];gb+=e;}
+  ga=ga/rows.length+.02*(a-1);gb=gb/rows.length+.02*b;
+  a=Math.max(.25,Math.min(2.5,a-.035*ga));b=Math.max(-1.5,Math.min(1.5,b-.035*gb));
+ }
+ return {a,b,n:rows.length};
+}
+async function trainLiveModelCalibration(force=false){
+ if(liveModelTrainingPromise)return liveModelTrainingPromise;
+ if(!footballIndexesReady||HISTORY.length<500)return null;
+ const fingerprint=liveCalibrationFingerprint(),cacheKey="yapaycinLiveModelWeightsV1";
+ if(!force){try{const saved=JSON.parse(localStorage.getItem(cacheKey)||"null");if(saved?.fingerprint===fingerprint&&saved.weights&&saved.markets){liveModelCalibration=saved;liveModelCalibrationStatus="Eğitilmiş model yüklendi · "+saved.sampleCount+" geçmiş maç";return saved;}}catch(e){}}
+ const previous=liveModelCalibration;
+ liveModelTrainingPromise=(async()=>{
+  const rows=HISTORY.slice(Math.floor(HISTORY.length*.50),Math.floor(HISTORY.length*.75));
+  const marketRows=new Map(),weightRows=[];let index=0,eligible=0;
+  const marketNames=["MS 1","MS X","MS 2","KG Var","2,5 Üst","3,5 Üst","4,5 Üst","6+ Gol","İY 1,5 Üst","İY KG Var","2. Yarı KG Var"];
+  marketNames.forEach(name=>marketRows.set(name,[]));
+  liveModelCalibrationStatus="Geçmiş maçlardan model eğitiliyor…";
+  // Train from a strictly earlier chronological slice; every fixture prediction sees only matches before its date.
+  liveModelCalibration=null;
+  await new Promise(resolve=>{
+   const batch=()=>{
+    const end=Math.min(index+160,rows.length);
+    for(;index<end;index++){
+     const match=rows[index];let prediction;
+     try{prediction=predictFootball(match)}catch(_){continue}
+     if(!prediction||prediction.fallbackModel||!prediction.baseProbabilities||!prediction.recentProbabilities||!prediction.blendedProbabilities)continue;
+     const actual=Number(match.ft_home)>Number(match.ft_away)?0:Number(match.ft_home)<Number(match.ft_away)?2:1;
+     weightRows.push({p:[prediction.blendedProbabilities,prediction.baseProbabilities,prediction.recentProbabilities],actual});
+     const results=testResult(match,prediction)||[];
+     for(const [name,p,ok] of results){if(Number.isFinite(p)&&typeof ok==="boolean")marketRows.get(name)?.push({p,ok});}
+     eligible++;
+    }
+    if(index<rows.length){setTimeout(batch,0);return}
+    resolve();
+   };
+   setTimeout(batch,0);
+  });
+  if(weightRows.length<100){liveModelCalibration=previous;liveModelCalibrationStatus="Eğitim için yeterli temiz örnek bulunamadı";return null;}
+  let bestScore=Infinity,bestWeights=null;
+  for(let i=0;i<=20;i++)for(let j=0;j<=20-i;j++){
+   const w=[i/20,j/20,(20-i-j)/20];let score=0;
+   for(const row of weightRows){const p=[0,0,0];row.p.forEach((v,k)=>{p[0]+=v.one*w[k];p[1]+=v.draw*w[k];p[2]+=v.two*w[k]});score+=(p[0]-(row.actual===0?1:0))**2+(p[1]-(row.actual===1?1:0))**2+(p[2]-(row.actual===2?1:0))**2;}
+   score/=weightRows.length;if(score<bestScore){bestScore=score;bestWeights={blended:w[0],base:w[1],recent:w[2],brier:score};}
+  }
+  const markets={};for(const [name,samples] of marketRows){const fitted=fitBinaryCalibration(samples);if(fitted)markets[name]=fitted;}
+  const trained={fingerprint,weights:bestWeights,markets,sampleCount:weightRows.length,marketSampleCounts:Object.fromEntries([...marketRows].map(([name,samples])=>[name,samples.length])),trainedAt:Date.now()};
+  liveModelCalibration=trained;liveModelCalibrationStatus="Model eğitildi · "+weightRows.length+" maç · "+Object.keys(markets).length+" market kalibre edildi";
+  try{localStorage.setItem(cacheKey,JSON.stringify(trained))}catch(e){console.warn("Eğitilmiş model cihazda saklanamadı:",e)}
+  predictionCache.clear();predictionPreloadReadyKey="";predictionStaticCache=null;
+  if(activeTabName==="predictions")setTimeout(()=>tahminlerRender(),0);
+  return trained;
+ })().catch(error=>{liveModelCalibration=previous;liveModelCalibrationStatus="Eğitim hatası: "+String(error?.message||error);console.warn("Canlı model eğitimi başarısız:",error);return null;}).finally(()=>{liveModelTrainingPromise=null;});
+ return liveModelTrainingPromise;
 }
 function halfGoalLambdas(home,away,match,period){
  const valid=m=>m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
@@ -2419,7 +2493,7 @@ function predictFootball(m,sixOnly=false){
  }
  const first=halfPrediction(m.home,m.away,m,"first"),second=halfPrediction(m.home,m.away,m,"second"),firstHalfGoals=halfGoalLambdas(m.home,m.away,m,"first"),firstOver15=firstHalfGoals?totalOver15(firstHalfGoals.home,firstHalfGoals.away):null,firstHalfScoreline=firstHalfGoals?scorelineMostLikely(firstHalfGoals.home,firstHalfGoals.away):null;
  const qualityScore=Math.min(1,Math.min(home.length,away.length)/10)*.45+Math.min(1,leagueSamples/100)*.30+(first!==null&&second!==null?.15:0)+Math.min(1,agreement)*.10;
- return {one:r.one,draw:r.draw,two:r.two,over25,over35,six,btts:bttsP,first,second,firstOver15,blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,homeVenueSamples:hVenueAttack.count,awayVenueSamples:aVenueAttack.count,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","İç saha/deplasman modeli","Birleşik model"]};
+ return {one:r.one,draw:r.draw,two:r.two,over25:calibratedMarketProbability("2,5 Üst",over25),over35:calibratedMarketProbability("3,5 Üst",over35),six:calibratedMarketProbability("6+ Gol",six),btts:calibratedMarketProbability("KG Var",bttsP),first:calibratedMarketProbability("İY KG Var",first),second:calibratedMarketProbability("2. Yarı KG Var",second),firstOver15:calibratedMarketProbability("İY 1,5 Üst",firstOver15),blendedProbabilities:blended,expectedHome:lh,expectedAway:la,scoreline:scorelineMostLikely(lh,la),firstHalfScoreline,firstHalfSamples:firstHalfGoals?.samples||0,homeSamples:home.length,awaySamples:away.length,homeVenueSamples:hVenueAttack.count,awayVenueSamples:aVenueAttack.count,headToHeadSamples:h2hBlend.samples,leagueSamples,methodAgreement:agreement,marketAgreement,baseProbabilities:base,recentProbabilities:recent,ensembleProbabilities:r,quality:qualityScore>=.78?"İyi":qualityScore>=.52?"Orta":"Sınırlı",modelMethods:["Temel Poisson","Son form modeli","İç saha/deplasman modeli","Eğitilmiş birleşik model"]};
 }
 function highest(t){return t?Math.max(t.one,t.draw,t.two,t.over25??0,t.over35,t.six,t.btts,t.first??0,t.second??0,t.firstOver15??0):-1}
 function probabilityBar(name,value,kind=""){
@@ -2930,6 +3004,7 @@ async function refreshRecentHistoryAndIndexes(startup=false){
   await buildIndexesAsync();
   detectiveArchiveIndexHistory=null;
   footballIndexesReady=true;
+  trainLiveModelCalibration().catch(error=>console.warn("Model yeniden eğitimi başlatılamadı:",error));
   schedulePredictionPreload();
   const status=$("sayilar");
   if(status)status.textContent="Gelecek maç: "+FIXTURES.length+" · Geçmiş maç: "+HISTORY.length+" · Sonuç güncellemesi: "+new Date().toLocaleTimeString("tr-TR")+" · Yeni sonuç: "+added.length;
@@ -4328,6 +4403,8 @@ async function baslat(force=false){
   previousLeagueMatchCache.clear();predictionCache.clear();
   if(footballLoadPerf)footballLoadPerf.historyIndexMs=performance.now()-historyIndexStarted;
   footballIndexesReady=true;
+  // Geçmiş veri hazır olur olmaz kalibrasyon ağırlıklarını cihazda eğit veya kayıtlı modeli yükle.
+  trainLiveModelCalibration().catch(error=>console.warn("Model eğitimi başlatılamadı:",error));
   // TOTO sekmesi ana geçmiş indeksleri hazır olmadan açıldıysa analizleri şimdi başlat.
   if(activeTabName==="sporToto"&&sporTotoData&&!sporTotoAnalysisBusy)sporTotoAnalizleriBaslat();
   if(activeTabName==="predictions")tahminlerRender();

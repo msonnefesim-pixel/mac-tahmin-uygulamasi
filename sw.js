@@ -1,7 +1,7 @@
 const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "694";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;
 
-const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./prediction-cache.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
+const FILES_TO_CACHE = ["./","./index.html","./manifest.json","./prediction-cache.json","./home-coupons.json","./yapaycin_mac_analiz_1024x1024.png","./icon.svg","./icon-192-pal.png","./icon-512-pal.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener("activate", event => {
       if(key===CACHE_NAME)continue;
       try{
         const old=await caches.open(key);
-        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz","./prediction-cache.json"]){
+        for(const path of ["./iddaa.json","./data.json.gz","./data.json","./spor-toto.json","./popular-bets.json","./odds-history.json","./basketball.json","./fixtures.json","./fixtures.json.gz","./history.json","./history.json.gz","./prediction-cache.json","./home-coupons.json"]){
           const request=new Request(new URL(path,self.registration.scope).href);
           if(!await current.match(request)){
             const response=await old.match(request);

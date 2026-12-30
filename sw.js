@@ -53,6 +53,23 @@ self.addEventListener("fetch", event => {
   }
 
 
+  if (url.pathname.endsWith("/prediction-cache.json")) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const baseRequest=new Request(url.origin+url.pathname);
+      try{
+        // Tahmin cache'i veri akışlarıyla aynı APP_VERSION içinde değişebilir:
+        // her istekte önce sunucudaki yeni snapshot'ı kontrol et.
+        const fresh=await fetch(event.request,{cache:"no-store"});
+        if(fresh.ok)await cache.put(baseRequest,fresh.clone());
+        return fresh;
+      }catch(error){
+        return (await cache.match(baseRequest))||(await cache.match(event.request))||Response.error();
+      }
+    })());
+    return;
+  }
+
   if (url.pathname.endsWith("/odds-history.json")) {
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);

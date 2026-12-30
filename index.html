@@ -4949,11 +4949,12 @@ setInterval(predictionStartedMatchWatcher,15000);
 function predictionLeagueExcluded(m){
  if(!m||typeof m!=="object")return false;
  // Kullanıcının sabit koruma listesi: bu ülkelerin ligleri Tahminler'den hiçbir koşulda çıkarılamaz.
- const protectedCountryFields=[m.country,m.country_name,m.area,m.region,m.nation,m.nation_name,m.league_country].filter(Boolean).map(v=>String(v).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim());
+ const normalizeCountry=v=>String(v).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").toLowerCase().trim();
+ const protectedCountryFields=[m.country,m.country_name,m.area,m.region,m.nation,m.nation_name,m.league_country].filter(Boolean).map(normalizeCountry);
  const protectedCountryCodes=[m.country_code,m.countryCode].filter(Boolean).map(v=>String(v).trim().toUpperCase());
- const protectedNames=/^(turkiye|turkey|almanya|germany|deutschland|ingiltere|england|united kingdom|uk|ispanya|spain|espana|fransa|france|hollanda|netherlands|the netherlands|holland|belcika|belgium|isvec|sweden|norvec|norway|isvicre|switzerland)$/;
+ const protectedNames=new Set(["turkiye","turkey","almanya","germany","deutschland","ingiltere","england","united kingdom","uk","ispanya","spain","espana","fransa","france","hollanda","netherlands","the netherlands","holland","belcika","belgium","isvec","sweden","norvec","norway","isvicre","switzerland"]);
  const protectedCodes=new Set(["TUR","TR","GER","DEU","DE","ENG","GBR","GB","ESP","ES","FRA","FR","NED","NLD","NL","BEL","BE","SWE","SE","NOR","NO","SUI","CHE","CH"]);
- if(protectedCountryFields.some(v=>protectedNames.test(v))||protectedCountryCodes.some(v=>protectedCodes.has(v)))return false;
+ if(protectedCountryFields.some(v=>protectedNames.has(v))||protectedCountryCodes.some(v=>protectedCodes.has(v)))return false;
  const id=String(m.league_id||m.leagueId||"").trim();
  if(/^(THA|TPE|TWN)(?:[_-]|$)/i.test(id))return true;
  const raw=[m.league,m.league_name,m.country,m.country_name,m.country_code,m.countryCode,m.area,m.region,m.nation,m.league_country].filter(Boolean).join(" ").toLowerCase();

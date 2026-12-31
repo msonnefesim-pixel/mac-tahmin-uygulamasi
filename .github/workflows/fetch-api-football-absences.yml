@@ -1,0 +1,75 @@
+name: Beş Büyük Lig Sakat-Cezalı Verisini Güncelle
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/fetch-api-football-absences.py"
+      - ".github/workflows/fetch-api-football-absences.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: api-football-absences
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Beş lig için günlük veriyi al (en fazla 5 API isteği)
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python3 scripts/fetch-api-football-absences.py
+
+      - name: JSON verisini doğrula
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("api-football-absences.json")
+          if not p.is_file() or p.stat().st_size == 0:
+              raise SystemExit("HATA: Sakat/cezalı JSON dosyası eksik.")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          assert d.get("source") == "API-Football"
+          assert isinstance(d.get("season"), int)
+          leagues = d.get("leagues")
+          assert isinstance(leagues, dict) and len(leagues) == 5
+          expected = {"39", "140", "135", "78", "61"}
+          assert set(leagues) == expected
+          for league_id, league in leagues.items():
+              assert league.get("status") in ("ok", "unavailable")
+              assert isinstance(league.get("teams"), dict)
+              for team in league["teams"].values():
+                  assert team.get("name")
+                  assert isinstance(team.get("players"), list)
+                  for player in team["players"]:
+                      assert player.get("name")
+                      assert player.get("status") in ("Sakat", "Cezalı", "Şüpheli", "Bilinmiyor")
+          print("BEŞ LİG JSON KONTROLÜ BAŞARILI")
+          print("Başarılı lig:", sum(x["status"] == "ok" for x in leagues.values()))
+          print("Veri yok/erişilemiyor:", sum(x["status"] != "ok" for x in leagues.values()))
+          PY
+
+      - name: Günlük veriyi depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add api-football-absences.json
+          if git diff --cached --quiet; then
+            echo "Sakat/cezalı verisi değişmedi."
+            exit 0
+          fi
+          git commit -m "Beş büyük lig sakat-cezalı verisini güncelle"
+          git pull --rebase origin main
+          git push origin HEAD:main

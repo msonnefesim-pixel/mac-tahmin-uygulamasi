@@ -30,10 +30,11 @@ assert(route.includes('fetch(request, { cache: "no-store" })') && route.includes
 assert(html.includes('const APP_VERSION = "V') && /const APP_VERSION = "V[0-9]+";?;?/.test(html), "Uygulama sürümü tanımı bulunamadı");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
-assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
-assert(gen.includes("includeTomorrow.checked = false;"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
-assert(gen.includes("const targetDates = [start, dateAdd(start, 1)];"), "Cache üreticisi bugün ve yarını hazırlamalı");
-assert(gen.includes("targetDates.includes(d)") && gen.includes("targetDates.filter(date => upcomingDates.has(date))"), "Cache yalnızca yaklaşan maç bulunan bugünkü ve yarınki günleri hazırlamalı");
+assert(!html.includes("predictionsIncludeTomorrow") && !html.includes("Bugün ve yarının maçlarını birlikte göster"), "Tahminler ekranında bugün+yarın birleştirme seçeneği bulunmamalı");
+assert(render.includes("const selectedDates=new Set([selectedDate]);") && render.includes("|single-day|"), "Tahminler yalnızca tarih seçicisindeki tek günü işlemeli");
+assert(!gen.includes("includeTomorrow") && gen.includes("const expectedKey = date + \"|all|single-day|league-exclusion-v2\";"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
+assert(gen.includes("const targetDates = [start, dateAdd(start, 1)];"), "Cache üreticisi bugünü ve yarını ayrı günlük görünümler olarak hazırlamalı");
+assert(gen.includes("targetDates.includes(d)") && gen.includes("targetDates.filter(date => upcomingDates.has(date))"), "Cache yalnızca yaklaşan maç bulunan günleri ayrı ayrı hazırlamalı");
 assert(gen.includes("/^\\d{1,2}:\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
 assert(!gen.includes("dateAdd(start, 7)"), "Yedi günlük cache taraması kaldırılmalı");
 assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");

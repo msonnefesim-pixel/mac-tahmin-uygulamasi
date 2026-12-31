@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'sw.js'
       - '.github/workflows/js-syntax-check.yml'
       - 'scripts/test-iddaa-integrity.js'
       - 'scripts/build-prediction-cache.mjs'

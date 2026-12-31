@@ -25,8 +25,10 @@ BASE_URL = "https://v3.football.api-sports.io/injuries"
 OUTPUT = Path("api-football-absences.json")
 
 
-def season_for(date):
-    return date.year if date.month >= 7 else date.year - 1
+# API-Football Free plan only exposes historical injury seasons.
+# Keep the fetch within the documented free-plan window; do not repeatedly
+# request a season the account cannot access.
+FREE_PLAN_SEASON = 2024
 
 
 def classify(player):
@@ -111,7 +113,7 @@ def main():
         return 1
 
     now = datetime.now(ZoneInfo("Europe/Istanbul"))
-    season = season_for(now)
+    season = FREE_PLAN_SEASON
     data = {
         "source": "API-Football",
         "updated": now.isoformat(),
@@ -132,7 +134,7 @@ def main():
         print(league["name"] + ": " + ("OK" if result["status"] == "ok" else "veri alınamadı — " + str(result.get("error", "bilinmeyen hata"))))
 
     OUTPUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print("Toplam lig:", len(LEAGUES), "| Başarısız lig:", failures, "| API çağrısı: en fazla 5")
+    print("Sezon:", season, "| Toplam lig:", len(LEAGUES), "| Başarısız lig:", failures, "| API çağrısı: en fazla 5")
     # Preserve partial results but fail the workflow so a partial refresh is visible.
     return 1 if failures == len(LEAGUES) else 0
 

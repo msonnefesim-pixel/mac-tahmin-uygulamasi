@@ -1600,6 +1600,25 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  }
 }
 
+/* V873 · Android uzun listelerde siyah compositor parlaması: gölge/gradient raster yükünü azalt. */
+@media (hover:none) and (pointer:coarse){
+ .panel,.match,.pro-match,.nba-card,.coupon-card,.live-score-card,
+ .analysis-box,.probability-visual,.featured-section,.home-welcome,
+ .home-coupon-card,.success-stat,.success-chart,.main-pick,
+ .all-predictions,.football-possibility-dialog,.odds-radar-modal-panel,
+ .analysis-drawer,.section-guide,.filter-fold,.match-filter-accordion{
+  box-shadow:none!important;
+  text-shadow:none!important;
+ }
+ #maclar .match,#predictionsList .pro-match,#predictionsList .match,
+ #detectiveMatches .match,#detectiveHistoryMatches .match,
+ #detectiveUpcomingView .match,#basketballMatches .match,
+ #basketballMatches .nba-card{
+  background-image:none!important;
+  background-color:#1b1b1b!important;
+ }
+}
+
 /* V864 · Sekmeler eski kompakt ölçülerinde; yalnızca dokunma ve çizim akışı hafifletildi. */
 .tabbar{
  display:grid!important;
@@ -2088,7 +2107,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V872";;
+const APP_VERSION = "V873";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

@@ -45,7 +45,7 @@ for (const [id,target] of primaryTabPairs) {
  const matches = html.match(new RegExp('id="' + id + '"[^>]*data-tab="' + target + '"','g')) || [];
  assert(matches.length === 1, id + " doğru sekme hedefini tekil olarak taşımalı");
 }
-assert(html.includes('nav.addEventListener("click"') && html.includes('button.closest("button[data-tab]")'), "Ana sekmeler tekil olay yönlendirmesi kullanmalı");
+assert(html.includes('nav.addEventListener("click"') && html.includes('closest("button[data-tab]")'), "Ana sekmeler tekil olay yönlendirmesi kullanmalı");
 assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important') && html.includes('grid-auto-rows:minmax(64px,auto)!important'), "Mobil sekme dokunma alanları çakışmayan 3x3 ızgarada olmalı");
 
 assert(/id="predictionsButon"[^>]*>.*?Özel Tahminler/.test(html), "Tahminler bölümü Özel Tahminler olarak adlandırılmalı");

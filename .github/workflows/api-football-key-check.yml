@@ -1,0 +1,60 @@
+name: API-Football Anahtar Kontrolü
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/api-football-key-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: API anahtarını güvenli şekilde doğrula
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              print("HATA: API_FOOTBALL_KEY GitHub Secret bulunamadı veya boş.")
+              sys.exit(1)
+
+          request = urllib.request.Request(
+              "https://v3.football.api-sports.io/status",
+              headers={"x-apisports-key": key, "Accept": "application/json"}
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as error:
+              print("HATA: API-Football HTTP", error.code)
+              sys.exit(1)
+          except Exception as error:
+              print("HATA: API-Football bağlantısı kurulamadı:", type(error).__name__)
+              sys.exit(1)
+
+          errors = payload.get("errors") or {}
+          if errors:
+              print("HATA: API-Football anahtarı reddedildi veya hesap erişimi başarısız.")
+              print("Servis hata alanı:", json.dumps(errors, ensure_ascii=False))
+              sys.exit(1)
+
+          response = payload.get("response") or {}
+          account = response.get("account") or {}
+          subscription = response.get("subscription") or {}
+          requests = response.get("requests") or {}
+          print("BAŞARILI: API-Football anahtarı çalışıyor.")
+          print("Hesap:", account.get("firstname", "bilgi yok"))
+          print("Abonelik:", subscription.get("plan", "bilgi yok"))
+          print("Abonelik durumu:", subscription.get("active", "bilgi yok"))
+          print("Bugün kullanılan istek:", requests.get("current", "bilgi yok"))
+          print("Günlük istek sınırı:", requests.get("limit_day", "bilgi yok"))
+          PY

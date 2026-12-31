@@ -1586,6 +1586,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  <button id="predictionsButon" class="tab-button" aria-pressed="false" data-tab="predictions" type="button"><span class="tab-icon">🎯</span><span class="tab-label">Özel Tahminler</span></button>
  <button id="betTrendsButon" class="tab-button" aria-pressed="false" data-tab="betTrends" type="button"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
  <button id="basketballButon" class="tab-button" aria-pressed="false" data-tab="basketball" type="button"><span class="tab-icon">🏀</span><span class="tab-label">Basketbol</span></button>
+ <button id="scoreCenterButon" class="tab-button" aria-pressed="false" data-tab="scoreCenter" type="button"><span class="tab-icon">🥅</span><span class="tab-label">Özel Skor Merkezi</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
@@ -1598,7 +1599,6 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('ligRadar')"><b>📈 Lig Radar</b><small>Ülke, lig ve takım bazında geçmiş maç istatistikleri</small></button>
    <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('highGoalExpectation')"><b>⚽ Gol Beklentisi Yüksek Maçlar</b><small>İki takımın da model gol beklentisi en az 1.70 · Bugünden pazartesi gecesine kadar olan maçlar</small></button>
   <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('iyms')"><b>🎯 İY/MS Analizi</b><small>İlk yarı ve maç sonu sonuç kombinasyonları</small></button>
-  <button type="button" class="analysis-drawer-link" onclick="analysisMenuOpen('scoreCenter')"><b>⚽ Özel Skor Merkezi</b><small>İlk yarı, maç sonu ve İY/MS skor senaryoları</small></button>
  </aside>
 </div>
 
@@ -2022,7 +2022,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V864";;
+const APP_VERSION = "V865";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5778,7 +5778,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={home:"homeButon",futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",predictions:"predictionsButon",betTrends:"betTrendsButon",basketball:"basketballButon"};
+ const tabButtons={home:"homeButon",futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",predictions:"predictionsButon",betTrends:"betTrendsButon",basketball:"basketballButon",scoreCenter:"scoreCenterButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{

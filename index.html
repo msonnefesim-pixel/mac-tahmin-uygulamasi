@@ -1548,6 +1548,58 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 }
 
 
+/* V872 · Android/Samsung uzun sayfa kaydırma kararması: GPU katmanlarını sadeleştir.
+   Kaydırma sırasında pahalı filtre, animasyon, sabit arka plan ve paint containment kullanma. */
+@media (hover:none) and (pointer:coarse){
+ html,body{
+  min-height:100%;
+  height:auto!important;
+  overflow-x:hidden!important;
+  overflow-y:visible!important;
+  background:#101010!important;
+  background-attachment:scroll!important;
+  scroll-behavior:auto!important;
+ }
+ body{
+  -webkit-transform:none!important;
+  transform:none!important;
+  -webkit-filter:none!important;
+  filter:none!important;
+  perspective:none!important;
+  -webkit-perspective:none!important;
+  isolation:auto!important;
+ }
+ body *{
+  content-visibility:visible!important;
+  contain:none!important;
+  will-change:auto!important;
+  background-attachment:scroll!important;
+  -webkit-backface-visibility:visible!important;
+  backface-visibility:visible!important;
+ }
+ body *:not(svg):not(path){
+  animation:none!important;
+  transition:none!important;
+ }
+ /* Büyük listelerde ve kartlarda gölge/filtre katmanları kaydırma sırasında yeniden rasterize edilmesin. */
+ .panel,.match,.pro-match,.nba-card,.coupon-card,.live-score-card,
+ .football-prediction-hero,.home-welcome,.featured-section,
+ #predictionsList,#predictionsList>*,
+ #macList,#matchesList,#detectiveMatches,#detectiveHistoryMatches,
+ #detectiveUpcomingView,#basketballMatches{
+  transform:none!important;
+  -webkit-transform:none!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  perspective:none!important;
+  -webkit-perspective:none!important;
+  contain:none!important;
+  content-visibility:visible!important;
+  background-attachment:scroll!important;
+  will-change:auto!important;
+ }
+}
+
 /* V864 · Sekmeler eski kompakt ölçülerinde; yalnızca dokunma ve çizim akışı hafifletildi. */
 .tabbar{
  display:grid!important;
@@ -2036,7 +2088,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V871";;
+const APP_VERSION = "V872";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

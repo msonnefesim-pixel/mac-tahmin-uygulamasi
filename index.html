@@ -1461,9 +1461,41 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 
 /* V850 · Anasayfa: iki doğrulanmış kupon ve hızlı bölüm geçişleri */
 .home-dashboard{padding-bottom:14px}.home-coupon-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}.home-coupon-card{padding:12px;background:linear-gradient(145deg,#202020,#151515);border:1px solid #514313;border-left:4px solid #f5c400;border-radius:12px}.home-coupon-card.danger{border-left-color:#c8102e}.home-coupon-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.home-coupon-head b{color:#ffe16a;font-size:14px}.home-coupon-head small{color:#aaa;font-size:10px}.home-coupon-state{font-size:10px;color:#8be0a0;font-weight:900;white-space:nowrap}.home-coupon-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #333;font-size:11px}.home-coupon-row>span:first-child{min-width:0;overflow-wrap:anywhere;color:#eee}.home-coupon-row strong{display:block;color:#ffe16a;font-size:11px;margin-top:2px}.home-coupon-row em{font-style:normal;color:#bcbcbc;white-space:nowrap;font-size:10px}.home-coupon-loading{padding:16px;text-align:center;border:1px dashed #66551b;border-radius:10px;color:#c9bd91;font-size:12px}.home-all-coupons{margin:2px 0 10px;background:#302600;color:#ffe16a;border:1px solid #806800}.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.home-shortcuts button{margin:0;min-height:65px;text-align:left;padding:10px;background:#202020;color:#fff;border:1px solid #4b4540;border-radius:10px}.home-shortcuts b,.home-shortcuts small{display:block}.home-shortcuts b{font-size:12px}.home-shortcuts small{font-size:10px;color:#aaa;margin-top:5px;font-weight:400}@media(max-width:350px){.home-shortcuts{grid-template-columns:1fr}}
-/* V857 · Samsung Android kaydırma sırasında siyah ekranı önle: analiz listelerinde compositing/contain zorlamasını kaldır. */
-#basketballBolumu,#detectiveMatches,#detectiveUpcomingView,#detectiveHistoryMatches{content-visibility:visible!important;contain:none!important;transform:none!important;filter:none!important;}
-#basketballMatches .match,#detectiveMatches .match,#detectiveHistoryMatches .match{content-visibility:visible!important;contain:none!important;}
+/* V859 · Samsung Android/Chrome: uzun analiz listelerinde kaydırma sırasında siyah katman oluşmasını önle.
+   V857'deki kapsayıcı düzeltmesini genişlet: alt kartlarda WebKit compositing, clipping ve
+   arka plan sabitleme zorlamalarını kapat. Hesaplama ve tahmin akışına müdahale etmez. */
+#basketballBolumu,#basketballMatches,#detectiveUpcomingView,#detectiveMatches,#detectiveHistoryMatches{
+ content-visibility:visible!important;
+ contain:none!important;
+ transform:none!important;
+ -webkit-transform:none!important;
+ filter:none!important;
+ -webkit-filter:none!important;
+ perspective:none!important;
+ -webkit-perspective:none!important;
+ isolation:auto!important;
+ overflow:visible!important;
+ background-attachment:scroll!important;
+}
+#basketballBolumu .match,#basketballMatches .match,#basketballMatches .nba-card,
+#detectiveUpcomingView .match,#detectiveMatches .match,#detectiveHistoryMatches .match{
+ content-visibility:visible!important;
+ contain:none!important;
+ transform:none!important;
+ -webkit-transform:none!important;
+ filter:none!important;
+ -webkit-filter:none!important;
+ backface-visibility:visible!important;
+ -webkit-backface-visibility:visible!important;
+}
+#basketballBolumu *,#detectiveUpcomingView *,#detectiveMatches *,#detectiveHistoryMatches *{
+ -webkit-backface-visibility:visible;
+}
+@supports (-webkit-touch-callout:none){
+ #basketballBolumu,#detectiveUpcomingView,#detectiveMatches,#detectiveHistoryMatches{
+  -webkit-overflow-scrolling:auto!important;
+ }
+}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1925,7 +1957,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V858";;
+const APP_VERSION = "V859";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

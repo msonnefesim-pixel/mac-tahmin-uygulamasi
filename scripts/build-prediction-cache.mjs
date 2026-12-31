@@ -62,8 +62,8 @@ try {
 
   const cache = await page.evaluate(async () => {
     const start = today();
-    // V846: Bugün ve yarın ayrı günlük görünümler olarak hazırlanır.
-    // Böylece tarih seçici sonraki güne geçtiğinde telefonda ağır canlı hesaplama başlamaz.
+    // Her tarih kendi tek-gün görünümü olarak ayrı hazırlanır.
+    // Kullanıcı yarına geçtiğinde yalnızca yarının önbelleği açılır.
     const targetDates = [start, dateAdd(start, 1)];
     const upcomingDates = new Set(FIXTURES.filter(m => {
       const d = String(m.date || "").slice(0, 10);
@@ -73,14 +73,13 @@ try {
       return Number.isFinite(kickoff) && kickoff > Date.now();
     }).map(m => String(m.date || "").slice(0, 10)));
     const dates = targetDates.filter(date => upcomingDates.has(date));
-    console.log("Önbellek fikstür taraması (bugün + yarın):", { targetDates, fixtures: FIXTURES.length, upcomingDates: [...upcomingDates], dates });
+    console.log("Önbellek fikstür taraması (günlük ayrı görünümler):", { targetDates, fixtures: FIXTURES.length, upcomingDates: [...upcomingDates], dates });
 
     const views = {};
     const list = document.getElementById("predictionsList");
     const dateInput = document.getElementById("predictionsDate");
     const marketSelect = document.getElementById("predictionsMarket");
-    const includeTomorrow = document.getElementById("predictionsIncludeTomorrow");
-    if (!list || !dateInput || !marketSelect || !includeTomorrow) {
+    if (!list || !dateInput || !marketSelect) {
       throw new Error("Tahminler ekranı veya tarih kapsamı denetimi bulunamadı.");
     }
 
@@ -88,9 +87,7 @@ try {
     for (const date of dates) {
       dateInput.value = date;
       marketSelect.value = "all";
-      // Uygulamanın güncel görünüm anahtarı bugün + yarın kapsamını ve
-      // league-exclusion-v2 sürümünü içeriyor. Üretim de aynı görünümü kurmalı.
-      includeTomorrow.checked = false;
+      // Her tarih ayrı ayrı hesaplanır; önbellekte birleşik gün görünümü yoktur.
       predictionPreloadReadyKey = "";
       await tahminlerRender(true);
 

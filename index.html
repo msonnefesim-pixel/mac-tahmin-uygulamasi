@@ -1496,6 +1496,42 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   -webkit-overflow-scrolling:auto!important;
  }
 }
+
+/* V860 · İstatistik Dedektifi: Samsung Chrome'da kart içeriği boş alana dönüşmesin.
+   Kart ve analiz bloklarını doğal belge akışına döndür; sabit/minimum yükseklik ve konumlandırmayı sıfırla. */
+#detectiveMatches > .match,
+#detectiveHistoryMatches > .match,
+#detectiveUpcomingView .match {
+ display:block!important;
+ position:relative!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow:visible!important;
+ content-visibility:visible!important;
+ contain:none!important;
+}
+#detectiveMatches .match > *,
+#detectiveHistoryMatches .match > *,
+#detectiveUpcomingView .match > * {
+ position:static!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ visibility:visible!important;
+ opacity:1!important;
+}
+#detectiveMatches .match .analysis-box,
+#detectiveHistoryMatches .match .analysis-box,
+#detectiveUpcomingView .match .analysis-box {
+ display:block!important;
+ position:relative!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow-x:auto!important;
+ overflow-y:visible!important;
+}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1957,7 +1993,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V859";;
+const APP_VERSION = "V860";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

@@ -22,14 +22,15 @@ const WARM_DATA_FILES = [
   "./history.json",
   "./odds-history.json",
   "./spor-toto.json",
-  "./popular-bets.json"
+  "./popular-bets.json",
+  "./home-coupons.json"
 ];
 
 const STALE_WHILE_REVALIDATE = new Set([
   "prediction-cache.json", "basketball.json", "period-analysis.json",
   "iddaa.json", "data.json.gz", "data.json", "fixtures.json.gz",
   "fixtures.json", "history.json.gz", "history.json", "odds-history.json",
-  "spor-toto.json", "popular-bets.json"
+  "spor-toto.json", "popular-bets.json", "home-coupons.json"
 ]);
 
 function cacheKey(url) {

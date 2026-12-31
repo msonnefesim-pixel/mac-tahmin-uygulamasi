@@ -40,7 +40,7 @@ assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tah
 
 assert(/id="homeButon"[^>]*data-tab="home"/.test(html), "Anasayfa sekmesi bulunamadı");
 assert(/id="futbolButon"[^>]*>.*?Tüm Tahminler/.test(html), "Futbol bölümü Tüm Tahminler olarak adlandırılmalı");
-const primaryTabPairs = [["homeButon","home"],["futbolButon","futbol"],["golAnalizButon","golAnaliz"],["couponButon","coupons"],["halfBothButon","halfBoth"],["sporTotoButon","sporToto"],["predictionsButon","predictions"],["betTrendsButon","betTrends"],["basketballButon","basketball"]];
+const primaryTabPairs = [["homeButon","home"],["futbolButon","futbol"],["golAnalizButon","golAnaliz"],["couponButon","coupons"],["halfBothButon","halfBoth"],["sporTotoButon","sporToto"],["predictionsButon","predictions"],["betTrendsButon","betTrends"],["basketballButon","basketball"],["scoreCenterButon","scoreCenter"]];
 for (const [id,target] of primaryTabPairs) {
  const matches = html.match(new RegExp('id="' + id + '"[^>]*data-tab="' + target + '"','g')) || [];
  assert(matches.length === 1, id + " doğru sekme hedefini tekil olarak taşımalı");
@@ -50,7 +50,7 @@ assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important') 
 
 assert(/id="predictionsButon"[^>]*>.*?Özel Tahminler/.test(html), "Tahminler bölümü Özel Tahminler olarak adlandırılmalı");
 assert(!/id="scoreCenterButon"/.test(html), "Özel Skor Merkezi ana sekmelerde kalmamalı");
-assert(/analysisMenuOpen\('scoreCenter'\)/.test(html), "Özel Skor Merkezi Gelişmiş Analizler menüsünde olmalı");
+assert(/id="scoreCenterButon"[^>]*data-tab="scoreCenter"/.test(html) && !html.includes("analysisMenuOpen"), "Özel Skor Merkezi ana sekmelerdeki boş alana taşınmalı");
 assert(/id="anasayfaBolumu"/.test(html) && /id="homeCouponCards"/.test(html), "Anasayfa ve iki kupon alanı bulunamadı");
 assert(/activeTabName="home"/.test(html) && /const appNavigationStack=\["home"\]/.test(html), "Uygulama Anasayfa ile açılmalı");
 assert(html.includes('title:"GÜVENLİ KUPON"') && html.includes('title:"DENGELİ KUPON"'), "Anasayfada güvenli ve dengeli kuponlar bulunmalı");

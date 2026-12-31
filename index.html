@@ -8876,9 +8876,9 @@ function istatistikDedektifiRender(){
  let cursor=0;
  const renderBatch=()=>{
   if(renderToken!==detectiveUpcomingRenderToken||activeTabName!=="betTrends")return;
-  const end=Math.min(cursor+4,upcomingFixtures.length),html=[];
+  const firstBatch=cursor===0,end=Math.min(cursor+4,upcomingFixtures.length),html=[];
   for(;cursor<end;cursor++)html.push(buildCard(upcomingFixtures[cursor],cursor));
-  if(end===4)area.innerHTML=html.join("");
+  if(firstBatch)area.innerHTML=html.join("");
   else area.insertAdjacentHTML("beforeend",html.join(""));
   if(cursor<upcomingFixtures.length)requestAnimationFrame(renderBatch);
   else matchWeatherAnnotate(area).catch(()=>{});

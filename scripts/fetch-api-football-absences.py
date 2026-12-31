@@ -59,8 +59,11 @@ def fetch_league(league_id, league, season, key):
         return {"status": "unavailable", "error": type(error).__name__, "teams": {}}
 
     if payload.get("errors"):
-        # Avoid exposing response details that could contain account metadata.
-        return {"status": "unavailable", "error": "API hata yanıtı", "teams": {}}
+        # API error details contain request diagnostics, never the API key.
+        safe_errors = payload.get("errors")
+        if isinstance(safe_errors, (dict, list)):
+            safe_errors = json.dumps(safe_errors, ensure_ascii=False)
+        return {"status": "unavailable", "error": str(safe_errors)[:500], "teams": {}}
     rows = payload.get("response")
     if not isinstance(rows, list):
         return {"status": "unavailable", "error": "Geçersiz API yanıtı", "teams": {}}
@@ -126,7 +129,7 @@ def main():
         }
         if result["status"] != "ok":
             failures += 1
-        print(league["name"] + ": " + ("OK" if result["status"] == "ok" else "veri alınamadı"))
+        print(league["name"] + ": " + ("OK" if result["status"] == "ok" else "veri alınamadı — " + str(result.get("error", "bilinmeyen hata"))))
 
     OUTPUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("Toplam lig:", len(LEAGUES), "| Başarısız lig:", failures, "| API çağrısı: en fazla 5")

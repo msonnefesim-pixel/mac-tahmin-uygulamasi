@@ -20,7 +20,7 @@ const loader = html.slice(loaderStart, loaderEnd);
 assert(loader.includes("forceRefresh=false") && loader.includes("if(forceRefresh||!predictionStaticCachePromise)"), "Bellekteki eski cache'i zorla yenileme desteği eksik");
 assert(loader.includes("data.schemaVersion!==1") && !loader.includes("data.appVersion!==APP_VERSION"), "Hazır cache yalnızca uygulama sürümü değiştiği için reddedilmemeli; şema doğrulanmalı.");
 const swRoute = sw.indexOf('if (STALE_WHILE_REVALIDATE.has(fileName))');
-const routeEnd = sw.indexOf('event.respondWith((async () => {', swRoute + 1);
+const routeEnd = sw.indexOf('\n\n  event.respondWith((async () => {', swRoute);
 assert(swRoute >= 0 && routeEnd > swRoute, "Tahmin cache Service Worker rotası bulunamadı");
 const route = sw.slice(swRoute, routeEnd);
 assert(sw.includes('"prediction-cache.json"') && sw.includes('"./prediction-cache.json"'), "Tahmin cache'i Service Worker veri ısıtma ve stale-while-revalidate listelerinde bulunmalı.");

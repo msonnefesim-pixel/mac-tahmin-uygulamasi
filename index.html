@@ -2107,7 +2107,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V873";;
+const APP_VERSION = "V874";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -8777,7 +8777,9 @@ function istatistikDedektifiHeadToHead(home,away,date){
  }
  return {homeWins,awayWins,draws,total:unique.size};
 }
+let detectiveUpcomingRenderToken=0;
 function istatistikDedektifiRender(){
+ detectiveUpcomingRenderToken++;
  const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");
  if(!status||!summary||!area)return;
  if(!footballIndexesReady){
@@ -8828,7 +8830,9 @@ function istatistikDedektifiRender(){
  summary.innerHTML="<div class='summary-item'><span class='summary-number'>"+fixtures.filter(m=>!detectiveMatchStarted(m)).length+"</span><span class='summary-label'>Yaklaşan maç</span></div><div class='summary-item'><span class='summary-number'>"+HISTORY.length.toLocaleString("tr-TR")+"</span><span class='summary-label'>Geçmiş maç kaydı</span></div><div class='summary-item'><span class='summary-number'>100</span><span class='summary-label'>En fazla maç</span></div>";
  if(!$('detectiveHistoryView')?.classList.contains('hidden'))detectiveArchiveRender();
  if(!fixtures.length){area.innerHTML="<div class='panel'>Seçilen tarih ve arama ölçütlerine uygun yaklaşan maç bulunamadı.</div>";return;}
- const cards=fixtures.map((m,index)=>{
+ const upcomingFixtures=fixtures.filter(m=>!detectiveMatchStarted(m));
+ if(!upcomingFixtures.length){area.innerHTML="<div class='panel'>Şu anda yaklaşan maç yok. Başlayan maçlar Geçmiş Maçlar sekmesine taşındı.</div>";return;}
+ const buildCard=(m,index)=>{
   const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);
   const away=istatistikDedektifiTeamStats(m.away,m.league_id,m.date);
   let headToHead={homeWins:0,awayWins:0,draws:0,total:0};
@@ -8867,9 +8871,19 @@ function istatistikDedektifiRender(){
    return "<div class='analysis-box' style='margin-top:9px'><b>"+label+" · "+iddaaEsc(name)+"</b><div class='small' style='margin-top:5px'>Son "+stats.sample+" maç formu: <b>"+iddaaEsc(stats.form)+"</b></div><div class='small'>Genel maç başı gol: <b>"+(stats.scored===null?"—":stats.scored.toFixed(2))+"</b> · Yediği gol: <b>"+(stats.conceded===null?"—":stats.conceded.toFixed(2))+"</b></div><div class='small'>2,5 üst geçmişi: <b>"+istatistikDedektifiPercent(stats.over25)+"</b> · KG geçmişi: <b>"+istatistikDedektifiPercent(stats.btts)+"</b> · Gol yemeden bitirme: <b>"+istatistikDedektifiPercent(stats.clean)+"</b></div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>⏱️ Devrelere göre gol performansı</b>"+periodLine("İlk yarı",stats.firstHalf)+periodLine("İkinci yarı",stats.secondHalf)+"</div><div style='margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22'><b>🏟️ Saha durumuna göre performans</b>"+venueLine("Evinde",stats.homeVenue)+venueLine("Deplasmanda",stats.awayVenue)+"</div></div>";
   };
   return "<article class='match' data-absence-home='"+iddaaEsc(m.home)+"' data-absence-away='"+iddaaEsc(m.away)+"' data-absence-league='"+iddaaEsc(m.league_id||"")+"' data-weather-home='"+iddaaEsc(m.home)+"' data-weather-date='"+iddaaEsc(m.date)+"' data-weather-time='"+iddaaEsc(m.time||"")+"'><div class='match-top'><b style='color:#f5c400'>#"+(index+1)+"</b><span class='kickoff'>"+iddaaEsc(dateLabel)+" · "+iddaaEsc(m.time||"Saat yok")+"</span></div><div class='teams' style='margin-top:8px'>"+iddaaEsc(m.home)+" – "+iddaaEsc(m.away)+"</div><div class='meta'>"+iddaaEsc(m.league||"Lig bilgisi yok")+"</div>"+teamBlock(m.home,"EV SAHİBİ",home)+teamBlock(m.away,"DEPLASMAN",away)+(headToHead.total?"<div class='analysis-box' style='margin-top:9px'><b>🤝 TAKIMLAR ARASI GEÇMİŞ</b><div class='small' style='margin-top:5px'>Ev sahibi galibiyeti: <b>"+headToHead.homeWins+"</b> · Deplasman galibiyeti: <b>"+headToHead.awayWins+"</b> · Beraberlik: <b>"+headToHead.draws+"</b> · Toplam: <b>"+headToHead.total+"</b> maç</div></div>":"")+"<div class='analysis-box' style='margin-top:9px'><b>🕵️ Dedektif notu</b><div class='small' style='margin-top:5px'>"+(signals.length?signals.map(iddaaEsc).join(" · "):"Belirgin ortak istatistik sinyali yok veya yeterli geçmiş örneği bulunmuyor.")+"</div></div></article>";
- });
- const upcomingCards=cards.filter((card,index)=>!detectiveMatchStarted(fixtures[index]));
- area.innerHTML=upcomingCards.length?upcomingCards.join(""):"<div class='panel'>Şu anda yaklaşan maç yok. Başlayan maçlar Geçmiş Maçlar sekmesine taşındı.</div>";matchWeatherAnnotate(area).catch(()=>{});
+ };
+ const renderToken=++detectiveUpcomingRenderToken;
+ let cursor=0;
+ const renderBatch=()=>{
+  if(renderToken!==detectiveUpcomingRenderToken||activeTabName!=="betTrends")return;
+  const end=Math.min(cursor+4,upcomingFixtures.length),html=[];
+  for(;cursor<end;cursor++)html.push(buildCard(upcomingFixtures[cursor],cursor));
+  if(end===4)area.innerHTML=html.join("");
+  else area.insertAdjacentHTML("beforeend",html.join(""));
+  if(cursor<upcomingFixtures.length)requestAnimationFrame(renderBatch);
+  else matchWeatherAnnotate(area).catch(()=>{});
+ };
+ renderBatch();
 }
 let iddaaSportFilter="football";
 function iddaaIsBasketballEvent(e){

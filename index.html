@@ -1534,6 +1534,33 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 }
 
 
+/* V863 · Dokunma hedeflerini kesin 3x3 ızgaraya sabitle; eski CSS kurallarını geçersiz kıl. */
+.tabbar{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;
+ grid-auto-rows:minmax(64px,auto)!important;
+ align-items:stretch!important;
+ justify-items:stretch!important;
+ gap:7px!important;
+ position:relative!important;
+ z-index:40!important;
+ isolation:isolate!important;
+ overflow:visible!important;
+ touch-action:pan-y!important;
+}
+.tabbar>.tab-button{
+ box-sizing:border-box!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:64px!important;
+ margin:0!important;
+ position:relative!important;
+ z-index:1!important;
+ pointer-events:auto!important;
+ touch-action:manipulation!important;
+}
+.tabbar>.tab-button .tab-label{pointer-events:none!important}
 /* V862 · Mobil sekme dokunma kararlılığı: sekme alanını üst katmanda ve net dokunma hedefleriyle tut. */
 .tabbar{
  position:relative!important;
@@ -1581,15 +1608,15 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 <div class="analysis-menu-row"><div id="globalClock" class="brand-clock" aria-label="Türkiye saati">--:--:--</div><button type="button" class="analysis-menu-trigger" onclick="analysisMenuToggle(true)">☰ Gelişmiş Analizler</button></div>
 
 <nav class="tabbar" aria-label="Analiz bölümleri">
- <button id="homeButon" class="tab-button active" aria-pressed="true" onclick="sekmeAc('home')"><span class="tab-icon">🏠</span><span class="tab-label">Anasayfa</span></button>
- <button id="futbolButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('futbol')"><span class="tab-icon">⚽</span><span class="tab-label">Tüm Tahminler</span></button>
- <button id="golAnalizButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('golAnaliz')"><span class="tab-icon">⚽</span><span class="tab-label">Gol Analiz Merkezi</span></button>
- <button id="couponButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('coupons')"><span class="tab-icon">🎟️</span><span class="tab-label">Kuponlar</span></button>
- <button id="halfBothButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('halfBoth')"><span class="tab-icon">⚽</span><span class="tab-label">Evet/Evet</span></button>
- <button id="sporTotoButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('sporToto')"><span class="tab-icon">🏆</span><span class="tab-label">TOTO</span></button>
- <button id="predictionsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('predictions')"><span class="tab-icon">🎯</span><span class="tab-label">Özel Tahminler</span></button>
- <button id="betTrendsButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('betTrends')"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
- <button id="basketballButon" class="tab-button" aria-pressed="false" onclick="sekmeAc('basketball')"><span class="tab-icon">🏀</span><span class="tab-label">Basketbol</span></button>
+ <button id="homeButon" class="tab-button active" aria-pressed="true" data-tab="home" type="button"><span class="tab-icon">🏠</span><span class="tab-label">Anasayfa</span></button>
+ <button id="futbolButon" class="tab-button" aria-pressed="false" data-tab="futbol" type="button"><span class="tab-icon">⚽</span><span class="tab-label">Tüm Tahminler</span></button>
+ <button id="golAnalizButon" class="tab-button" aria-pressed="false" data-tab="golAnaliz" type="button"><span class="tab-icon">⚽</span><span class="tab-label">Gol Analiz Merkezi</span></button>
+ <button id="couponButon" class="tab-button" aria-pressed="false" data-tab="coupons" type="button"><span class="tab-icon">🎟️</span><span class="tab-label">Kuponlar</span></button>
+ <button id="halfBothButon" class="tab-button" aria-pressed="false" data-tab="halfBoth" type="button"><span class="tab-icon">⚽</span><span class="tab-label">Evet/Evet</span></button>
+ <button id="sporTotoButon" class="tab-button" aria-pressed="false" data-tab="sporToto" type="button"><span class="tab-icon">🏆</span><span class="tab-label">TOTO</span></button>
+ <button id="predictionsButon" class="tab-button" aria-pressed="false" data-tab="predictions" type="button"><span class="tab-icon">🎯</span><span class="tab-label">Özel Tahminler</span></button>
+ <button id="betTrendsButon" class="tab-button" aria-pressed="false" data-tab="betTrends" type="button"><span class="tab-icon">🕵️</span><span class="tab-label">İstatistik Dedektifi</span></button>
+ <button id="basketballButon" class="tab-button" aria-pressed="false" data-tab="basketball" type="button"><span class="tab-icon">🏀</span><span class="tab-label">Basketbol</span></button>
 </nav>
 <div id="analysisDrawerOverlay" class="analysis-drawer-overlay" onclick="if(event.target===this)analysisMenuToggle(false)" aria-hidden="true">
  <aside class="analysis-drawer" role="dialog" aria-modal="true" aria-label="Gelişmiş analizler">
@@ -2026,7 +2053,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V862";;
+const APP_VERSION = "V863";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5752,6 +5779,21 @@ function golAnalizAltSekme(name){
  if(name==="sixPlus")sixPlusRender();
  else goalListRender(name);
 }
+
+// V863 · Ana sekmelerde tek, açık ve hedefi doğrulanmış dokunma yönlendirmesi.
+(function bindPrimaryTabNavigation(){
+ const nav=document.querySelector("nav.tabbar");
+ if(!nav||nav.dataset.navigationBound==="true")return;
+ nav.dataset.navigationBound="true";
+ nav.addEventListener("click",event=>{
+  const button=event.target instanceof Element?event.target.closest("button[data-tab]"):null;
+  if(!button||!nav.contains(button))return;
+  const target=button.getAttribute("data-tab");
+  if(!target)return;
+  event.preventDefault();
+  sekmeAc(target);
+ });
+})();
 
 function sekmeAc(name,fromBack=false){
  const ids={home:"anasayfaBolumu",basketball:"basketballBolumu",futbol:"futbolBolumu",golAnaliz:"golAnalizBolumu",iyms:"iymsBolumu",coupons:"couponsBolumu",halfBoth:"halfBothBolumu",sporToto:"sporTotoBolumu",scoreCenter:"scoreCenterBolumu",iddaa:"iddaaBolumu",oddsRadar:"oddsRadarBolumu",periodAnalysis:"periodAnalysisBolumu",highGoalExpectation:"highGoalExpectationBolumu",predictions:"predictionsBolumu",betTrends:"betTrendsBolumu",ligRadar:"ligRadarBolumu"};

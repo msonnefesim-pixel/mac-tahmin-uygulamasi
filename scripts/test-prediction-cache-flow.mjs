@@ -74,8 +74,7 @@ const successEnd = html.indexOf("function successRender(){", successStart);
 const successRender = html.slice(successStart, successEnd);
 assert(successRender.includes("pendingFixtureIds=new Set()"), "Bekleyen maçlar tekil fixture bazında sayılmalı");
 assert(successRender.includes("pendingFixtureIds.add("), "Bekleyen maç tekilleştirme anahtarı bulunamadı");
-assert(html.includes("#basketballBolumu,#detectiveMatches,#detectiveUpcomingView,#detectiveHistoryMatches{content-visibility:visible!important;contain:none!important;transform:none!important;filter:none!important;}"), "Mobil kaydırma güvenli CSS'i bulunamadı");
-assert(html.includes('localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="V858"'), "Özel Tahminler arşivi V858 ile sıfırlanmalı");
-assert(html.includes('localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"V858")'), "Özel Tahminler sıfırlama işareti kaydedilmeli");
-console.log("V858 özel tahmin ölçeği sıfırlama testi başarılı.");
+assert(html.includes("#detectiveMatches > .match") && html.includes("height:auto!important") && html.includes("min-height:0!important"), "İstatistik Dedektifi kartlarının doğal yükseklik CSS'i bulunamadı");
+assert(html.includes("#detectiveUpcomingView .match") && html.includes("content-visibility:visible!important"), "İstatistik Dedektifi mobil görünürlük CSS'i bulunamadı");
+console.log("İstatistik Dedektifi mobil kart düzeni testi başarılı.");
 

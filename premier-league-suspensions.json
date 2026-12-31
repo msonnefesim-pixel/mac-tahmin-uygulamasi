@@ -1,41 +1,48 @@
 {
   "source": "Premier League resmî ceza listesi",
   "sourceUrl": "https://www.premierleague.com/en/news/4425344/which-players-are-suspended-or-close-to-a-ban-in-fantasy",
-  "updatedAt": "2026-12-30T23:34:56.834451+00:00",
+  "updatedAt": "2026-12-31T06:10:29.203696+00:00",
   "players": [
     {
-      "name": "Joao Gomes",
+      "name": "Tyrone Mings",
       "club": "AVL",
       "clubName": "Aston Villa",
-      "matchweek": "GW18",
+      "matchweek": "GW19, GW20",
       "status": "Cezalı"
     },
     {
-      "name": "Adrien Truffert",
+      "name": "Ryan Christie",
       "club": "BOU",
       "clubName": "Bournemouth",
-      "matchweek": "GW18",
+      "matchweek": "GW19",
       "status": "Cezalı"
     },
     {
-      "name": "Caleb Yirenkyi",
+      "name": "Frank Onyeka",
       "club": "COV",
       "clubName": "Coventry City",
-      "matchweek": "GW18",
+      "matchweek": "GW19",
       "status": "Cezalı"
     },
     {
-      "name": "Milos Kerkez",
-      "club": "LIV",
-      "clubName": "Liverpool",
-      "matchweek": "GW18",
+      "name": "Daichi Kamada",
+      "club": "CRY",
+      "clubName": "Crystal Palace",
+      "matchweek": "GW19",
       "status": "Cezalı"
     },
     {
-      "name": "Nilson Angulo",
-      "club": "SUN",
-      "clubName": "Sunderland",
-      "matchweek": "GW18",
+      "name": "Andrey Santos",
+      "club": "MUN",
+      "clubName": "Manchester United",
+      "matchweek": "GW19",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Dan Burn",
+      "club": "NEW",
+      "clubName": "Newcastle United",
+      "matchweek": "GW19, GW20",
       "status": "Cezalı"
     }
   ]

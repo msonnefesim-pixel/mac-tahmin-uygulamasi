@@ -26,7 +26,7 @@ const route = sw.slice(swRoute, routeEnd);
 assert(route.includes('fetch(event.request,{cache:"no-store"})') && route.includes("cache.put(baseRequest,fresh.clone())"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if(cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(sw.includes('"./prediction-cache.json"'), "Hazır tahmin cache'i Service Worker kurulumunda indirilmiyor.");
-assert(html.includes('const APP_VERSION = "V856";'), "Uygulama sürümü V854 değil");
+assert(html.includes('const APP_VERSION = "V857";'), "Uygulama sürümü V854 değil");
 assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(/id="predictionsIncludeTomorrow" type="checkbox"(?! checked)/.test(html), "Tahminler varsayılan olarak yalnızca seçilen günü göstermeli");
@@ -69,5 +69,11 @@ assert(html.includes("candidateIndex+3") && html.includes("setTimeout(scoreBatch
 const noOddsBranch = render.slice(render.indexOf("const eventCheck="), render.indexOf("const opts=[]"));
 assert(noOddsBranch.includes("Resmî oran doğrulanmadığı için tahmin gösterilmedi"), "Resmî oranı doğrulanmayan maç için model tahmini listelenmemeli");
 assert(!noOddsBranch.includes("rows.push({m,best:cautiousModelBest})"), "Oranı açılmamış maça modelden bahis seçimi eklenmemeli");
-console.log("Tahmin cache, V850 gezinme, V853 kupon, V854 tarih, V855 mobil akıcılık ve V856 resmî oran zorunluluğu testleri başarılı.");
+const successStart = html.indexOf("async function successRenderNow()");
+const successEnd = html.indexOf("function successRender(){", successStart);
+const successRender = html.slice(successStart, successEnd);
+assert(successRender.includes("pendingFixtureIds=new Set()"), "Bekleyen maçlar tekil fixture bazında sayılmalı");
+assert(successRender.includes("pendingFixtureIds.add("), "Bekleyen maç tekilleştirme anahtarı bulunamadı");
+assert(html.includes("#basketballBolumu,#detectiveMatches,#detectiveUpcomingView,#detectiveHistoryMatches{content-visibility:visible!important;contain:none!important;transform:none!important;filter:none!important;}"), "Mobil kaydırma güvenli CSS'i bulunamadı");
+console.log("Tahmin cache, resmî oran zorunluluğu, bekleyen maç tekilleştirme ve mobil kaydırma testleri başarılı.");
 

@@ -5275,8 +5275,7 @@ async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
  if(!status||!list)return;
  predictionRefreshSuccessSummary();
- if(dateInput&&!dateInput.value)dateInput.value=today();
- if(dateInput){const wrap=document.querySelector(".custom-prediction-date"),display=$("predictionsDateDisplay");if(wrap)wrap.classList.add("has-date");if(display)display.textContent=dateInput.value.split("-").reverse().join(".");}
+ if(dateInput){const wrap=document.querySelector(".custom-prediction-date"),display=$("predictionsDateDisplay");if(wrap)wrap.classList.toggle("has-date",Boolean(dateInput.value));if(display)display.textContent=dateInput.value?dateInput.value.split("-").reverse().join("."):"Henüz tarih seçilmedi";}
  const selectedDate=dateInput?.value||today(),selectedMarket=marketSelect?.value||"all";
  const selectedDates=new Set([selectedDate]);
  const viewKey=selectedDate+"|"+selectedMarket+"|single-day|league-exclusion-v2";

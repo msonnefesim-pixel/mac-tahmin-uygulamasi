@@ -24,7 +24,7 @@ const routeEnd = sw.indexOf('event.respondWith((async () => {', swRoute + 1);
 assert(swRoute >= 0 && routeEnd > swRoute, "Tahmin cache Service Worker rotası bulunamadı");
 const route = sw.slice(swRoute, routeEnd);
 assert(sw.includes('"prediction-cache.json"') && sw.includes('"./prediction-cache.json"'), "Tahmin cache'i Service Worker veri ısıtma ve stale-while-revalidate listelerinde bulunmalı.");
-assert(route.includes("refreshInBackground(request, cache, key)"), "Tahmin cache arka planda güncellenmiyor");
+assert(sw.includes("async function refreshInBackground(request, cache, key)") && route.includes("event.waitUntil(refreshInBackground(request, cache, key))"), "Tahmin cache arka planda güncellenmiyor");
 assert(route.includes("if (cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(route.includes('fetch(request, { cache: "no-store" })') && route.includes("cache.put(key, response.clone())"), "Cache miss durumunda tahmin verisi ağdan alınıp kaydedilmiyor.");
 assert(html.includes('const APP_VERSION = "V') && /const APP_VERSION = "V[0-9]+";?;?/.test(html), "Uygulama sürümü tanımı bulunamadı");

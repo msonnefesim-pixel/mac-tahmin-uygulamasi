@@ -50,6 +50,9 @@ assert(html.includes('fetch("./home-coupons.json",{cache:"no-store"})'), "Anasay
 assert(html.includes("homeCouponsRender();"), "Anasayfa kuponları açılışta yüklenmeli");
 assert(gen.includes('await kuponlariYenile()') && gen.includes('writeFile("home-coupons.json"'), "Günün kuponları CI tarafında önceden hazırlanmalı");
 assert(sw.includes('"./home-coupons.json"'), "Hazır kuponlar Service Worker tarafından önbelleğe alınmalı");
+const warmList = sw.slice(sw.indexOf("const WARM_DATA_FILES"), sw.indexOf("const STALE_WHILE_REVALIDATE"));
+const staleList = sw.slice(sw.indexOf("const STALE_WHILE_REVALIDATE"), sw.indexOf("function cacheKey"));
+assert(warmList.includes('"./home-coupons.json"') && staleList.includes('"home-coupons.json"'), "Hazır kuponlar hem açılışta ısıtılmalı hem de arka planda yenilenmeli");
 
 const homeStart = html.indexOf("function homeCouponsRender(){");
 const homeEnd = html.indexOf("\nfunction homeCouponsPaint", homeStart);

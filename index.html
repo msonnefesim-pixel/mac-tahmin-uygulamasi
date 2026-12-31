@@ -1534,51 +1534,20 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 }
 
 
-/* V863 · Dokunma hedeflerini kesin 3x3 ızgaraya sabitle; eski CSS kurallarını geçersiz kıl. */
+/* V864 · Sekmeler eski kompakt ölçülerinde; yalnızca dokunma ve çizim akışı hafifletildi. */
 .tabbar{
  display:grid!important;
  grid-template-columns:repeat(3,minmax(0,1fr))!important;
- grid-auto-flow:row!important;
- grid-auto-rows:minmax(64px,auto)!important;
- align-items:stretch!important;
- justify-items:stretch!important;
- gap:7px!important;
+ gap:6px!important;
  position:relative!important;
- z-index:40!important;
- isolation:isolate!important;
- overflow:visible!important;
  touch-action:pan-y!important;
 }
 .tabbar>.tab-button{
- box-sizing:border-box!important;
- width:100%!important;
- min-width:0!important;
- min-height:64px!important;
- margin:0!important;
- position:relative!important;
- z-index:1!important;
- pointer-events:auto!important;
- touch-action:manipulation!important;
-}
-.tabbar>.tab-button .tab-label{pointer-events:none!important}
-/* V862 · Mobil sekme dokunma kararlılığı: sekme alanını üst katmanda ve net dokunma hedefleriyle tut. */
-.tabbar{
- position:relative!important;
- z-index:30!important;
- isolation:isolate;
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:7px;
- touch-action:pan-y;
-}
-.tabbar>.tab-button{
- position:relative!important;
- z-index:1!important;
  width:100%!important;
  min-width:0!important;
  min-height:54px!important;
  margin:0!important;
- padding:10px 5px!important;
+ padding:9px 3px!important;
  display:flex!important;
  flex-direction:column;
  align-items:center;
@@ -1588,9 +1557,9 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  pointer-events:auto!important;
  -webkit-tap-highlight-color:transparent;
  user-select:none;
- transition:background .12s ease,border-color .12s ease,box-shadow .12s ease!important;
+ transition:background .10s ease,border-color .10s ease,box-shadow .10s ease!important;
 }
-.tabbar>.tab-button:active{transform:none!important;filter:brightness(1.12)}
+.tabbar>.tab-button:active{transform:none!important;filter:brightness(1.08)}
 .tabbar>.tab-button .tab-label{display:block;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
@@ -5841,7 +5810,6 @@ function sekmeAc(name,fromBack=false){
    if(name==="golAnaliz")golAnalizAltSekme("sixPlus");
   if(name==="betTrends")istatistikDedektifiRender();
   if(name==="basketball")basketballRender(false);
- },0);
  });
 }
 

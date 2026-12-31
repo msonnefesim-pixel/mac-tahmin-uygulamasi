@@ -38,8 +38,16 @@ assert(gen.includes("/^\\d{1,2}:\\d{2}$/"), "Saatli fikstür regex'i doğru biç
 assert(!gen.includes("dateAdd(start, 7)"), "Yedi günlük cache taraması kaldırılmalı");
 assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");
 
-assert(/id="homeButon"[^>]*sekmeAc\('home'\)/.test(html), "Anasayfa sekmesi bulunamadı");
+assert(/id="homeButon"[^>]*data-tab="home"/.test(html), "Anasayfa sekmesi bulunamadı");
 assert(/id="futbolButon"[^>]*>.*?Tüm Tahminler/.test(html), "Futbol bölümü Tüm Tahminler olarak adlandırılmalı");
+const primaryTabPairs = [["homeButon","home"],["futbolButon","futbol"],["golAnalizButon","golAnaliz"],["couponButon","coupons"],["halfBothButon","halfBoth"],["sporTotoButon","sporToto"],["predictionsButon","predictions"],["betTrendsButon","betTrends"],["basketballButon","basketball"]];
+for (const [id,target] of primaryTabPairs) {
+ const matches = html.match(new RegExp('id="' + id + '"[^>]*data-tab="' + target + '"','g')) || [];
+ assert(matches.length === 1, id + " doğru sekme hedefini tekil olarak taşımalı");
+}
+assert(html.includes('nav.addEventListener("click"') && html.includes('button.closest("button[data-tab]")'), "Ana sekmeler tekil olay yönlendirmesi kullanmalı");
+assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important') && html.includes('grid-auto-rows:minmax(64px,auto)!important'), "Mobil sekme dokunma alanları çakışmayan 3x3 ızgarada olmalı");
+
 assert(/id="predictionsButon"[^>]*>.*?Özel Tahminler/.test(html), "Tahminler bölümü Özel Tahminler olarak adlandırılmalı");
 assert(!/id="scoreCenterButon"/.test(html), "Özel Skor Merkezi ana sekmelerde kalmamalı");
 assert(/analysisMenuOpen\('scoreCenter'\)/.test(html), "Özel Skor Merkezi Gelişmiş Analizler menüsünde olmalı");

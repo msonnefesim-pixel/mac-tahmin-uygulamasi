@@ -1925,7 +1925,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V857";;
+const APP_VERSION = "V858";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -3574,11 +3574,11 @@ function successRead(){
  try{
   const x=JSON.parse(localStorage.getItem(SUCCESS_ARCHIVE_KEY)||"[]");
   if(!Array.isArray(x))return [];
-  // V826: Tahminler ölçeğini bir kez sıfırla; diğer başarı arşivlerine dokunma.
-  if(localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="V826"){
+  // V858: Özel Tahminler ölçeğini yeniden başlat; futbol ve İY/MS arşivlerine dokunma.
+  if(localStorage.getItem(PREDICTION_SCALE_RESET_KEY)!=="V858"){
    const kept=x.filter(r=>!r||r.type!=="prediction");
    if(kept.length!==x.length)localStorage.setItem(SUCCESS_ARCHIVE_KEY,JSON.stringify(kept.slice(-2000)));
-   localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"V826");
+   localStorage.setItem(PREDICTION_SCALE_RESET_KEY,"V858");
    return kept;
   }
   return x;

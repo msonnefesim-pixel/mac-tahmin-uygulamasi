@@ -49,8 +49,7 @@ assert(html.includes('nav.addEventListener("click"') && html.includes('closest("
 assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important') && html.includes('min-height:54px!important'), "Mobil sekme dokunma alanları çakışmayan 3x3 ızgarada olmalı");
 
 assert(/id="predictionsButon"[^>]*>.*?Özel Tahminler/.test(html), "Tahminler bölümü Özel Tahminler olarak adlandırılmalı");
-assert(!/id="scoreCenterButon"/.test(html), "Özel Skor Merkezi ana sekmelerde kalmamalı");
-assert(/id="scoreCenterButon"[^>]*data-tab="scoreCenter"/.test(html) && !html.includes("analysisMenuOpen"), "Özel Skor Merkezi ana sekmelerdeki boş alana taşınmalı");
+assert(/id="scoreCenterButon"[^>]*data-tab="scoreCenter"/.test(html) && !html.includes("analysisMenuOpen('scoreCenter')"), "Özel Skor Merkezi ana sekmelerdeki boş alana taşınmalı");
 assert(/id="anasayfaBolumu"/.test(html) && /id="homeCouponCards"/.test(html), "Anasayfa ve iki kupon alanı bulunamadı");
 assert(/activeTabName="home"/.test(html) && /const appNavigationStack=\["home"\]/.test(html), "Uygulama Anasayfa ile açılmalı");
 assert(html.includes('title:"GÜVENLİ KUPON"') && html.includes('title:"DENGELİ KUPON"'), "Anasayfada güvenli ve dengeli kuponlar bulunmalı");

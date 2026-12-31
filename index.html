@@ -1532,6 +1532,39 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  overflow-x:auto!important;
  overflow-y:visible!important;
 }
+
+
+/* V862 · Mobil sekme dokunma kararlılığı: sekme alanını üst katmanda ve net dokunma hedefleriyle tut. */
+.tabbar{
+ position:relative!important;
+ z-index:30!important;
+ isolation:isolate;
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:7px;
+ touch-action:pan-y;
+}
+.tabbar>.tab-button{
+ position:relative!important;
+ z-index:1!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:54px!important;
+ margin:0!important;
+ padding:10px 5px!important;
+ display:flex!important;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:3px;
+ touch-action:manipulation!important;
+ pointer-events:auto!important;
+ -webkit-tap-highlight-color:transparent;
+ user-select:none;
+ transition:background .12s ease,border-color .12s ease,box-shadow .12s ease!important;
+}
+.tabbar>.tab-button:active{transform:none!important;filter:brightness(1.12)}
+.tabbar>.tab-button .tab-label{display:block;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -1993,7 +2026,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V861";;
+const APP_VERSION = "V862";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5734,7 +5767,7 @@ function sekmeAc(name,fromBack=false){
  activeTabName=name;
  sectionGuideUpdate(name);
  Object.keys(ids).forEach(k=>$(ids[k]).classList.toggle("hidden",k!==name));
- const tabButtons={home:"homeButon",futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",predictions:"predictionsButon",betTrends:"betTrendsButon",oddsRadar:"oddsRadarButon",basketball:"basketballButon"};
+ const tabButtons={home:"homeButon",futbol:"futbolButon",golAnaliz:"golAnalizButon",coupons:"couponButon",halfBoth:"halfBothButon",sporToto:"sporTotoButon",predictions:"predictionsButon",betTrends:"betTrendsButon",basketball:"basketballButon"};
  Object.keys(tabButtons).forEach(k=>{const b=$(tabButtons[k]),active=k===name;if(b){b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))}});
  // Önce görünür sekmeyi değiştir; içerik çizimini ilk ekrandan sonraya bırak.
  requestAnimationFrame(()=>{

@@ -14,13 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Bir futbolcunun sakatlik durumunu dogrula
+      - name: Oyuncu kimlik formatini salt okunur dogrula
         env:
           BIGBALLS_API_KEY: ${{ secrets.BIGBALLS_API_KEY }}
         run: |
           python - <<'PY'
           import json
           import os
+          import re
           import urllib.request
           import urllib.error
 
@@ -28,59 +29,36 @@ jobs:
           if not key:
               raise SystemExit("BIGBALLS_API_KEY secret bulunamadi.")
 
-          headers = {
-              "x-api-key": key,
-              "Accept": "application/json",
-              "User-Agent": "YaPaYCiN-Absence-ReadOnly-Check/1.0",
-          }
-
-          def get_json(url):
-              req = urllib.request.Request(url, headers=headers)
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  return response.status, json.loads(response.read().decode("utf-8"))
-
+          req = urllib.request.Request(
+              "https://api.bigballsdata.com/v1/injuries?sport=football",
+              headers={"x-api-key": key, "Accept": "application/json"},
+          )
           try:
-              list_status, listing = get_json("https://api.bigballsdata.com/v1/injuries?sport=football")
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+                  print("Injury list HTTP:", response.status)
           except urllib.error.HTTPError as exc:
-              print(f"Injury list HTTP {exc.code}")
+              print("Injury list HTTP:", exc.code)
               raise SystemExit(1)
 
-          data = listing.get("data") or {}
+          data = payload.get("data") or {}
           envelope = data.get("injuries") or {}
           rows = envelope.get("value") if isinstance(envelope, dict) else envelope
           if not isinstance(rows, list) or not rows:
-              raise SystemExit("Football injury list is empty or has an unexpected shape.")
+              raise SystemExit("No player rows in the football response.")
 
           first = rows[0]
-          if not isinstance(first, dict) or not first.get("id"):
-              print("First row fields:", sorted(first.keys()) if isinstance(first, dict) else type(first).__name__)
-              raise SystemExit("No canonical player id found in the first injury row.")
+          if not isinstance(first, dict):
+              raise SystemExit("Unexpected player row type.")
 
-          player_id = str(first["id"])
-          print(f"Injury list HTTP: {list_status}; rows: {len(rows)}")
-          print("Sample player fields:", ", ".join(sorted(first.keys())))
-          print("Sample sport:", first.get("sport", "not reported"))
-
-          try:
-              detail_status, detail = get_json(
-                  "https://api.bigballsdata.com/v1/players/" + player_id + "/injury"
-              )
-          except urllib.error.HTTPError as exc:
-              print(f"Player injury detail HTTP {exc.code}")
-              try:
-                  err = json.loads(exc.read().decode("utf-8"))
-                  print("API error code:", (err.get("error") or {}).get("code", "unknown"))
-              except Exception:
-                  pass
-              raise SystemExit(1)
-
-          result = detail.get("data") or {}
-          player = result.get("player") or {}
-          print(f"Player injury detail HTTP: {detail_status}")
-          print("Supported:", result.get("supported", "not reported"))
-          print("Status:", result.get("status", "not reported"))
-          print("Injury type present:", bool(result.get("injury_type")))
-          print("Return date present:", bool(result.get("return_date")))
-          print("Player detail fields:", ", ".join(sorted(player.keys())) if isinstance(player, dict) else "not an object")
-          print("No player names or API key printed. Two read-only requests; no app or prediction code changed.")
+          uuid_re = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+          player_id = first.get("id")
+          team_id = first.get("current_team_id")
+          print("Rows returned:", len(rows))
+          print("Row fields:", ", ".join(sorted(first.keys())))
+          print("Player id type:", type(player_id).__name__)
+          print("Player id is UUID:", bool(isinstance(player_id, str) and uuid_re.fullmatch(player_id)))
+          print("Current team id is UUID:", bool(isinstance(team_id, str) and uuid_re.fullmatch(team_id)))
+          print("Sport value:", first.get("sport", "not reported"))
+          print("No identifiers or player names printed. One read-only request; no application or prediction code changed.")
           PY

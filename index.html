@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V886";;
+const APP_VERSION = "V887";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4574,7 +4574,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%40===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,8))}
+  if(i&&i%400===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,8))}
  }
  progress(HISTORY.length,HISTORY.length);
 }

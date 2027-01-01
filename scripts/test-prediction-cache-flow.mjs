@@ -69,7 +69,7 @@ const homeRender = html.slice(homeStart, homeEnd);
 assert(homeRender.includes('fetch("./home-coupons.json"') && !homeRender.includes("footballIndexesReady"), "Anasayfa kuponları ana maç indekslerinden bağımsız yüklenmeli");
 assert(!homeRender.includes("kuponlariYenile("), "Telefon ağır kupon taramasını başlatmamalı");
 const indexBuild = html.slice(html.indexOf("async function buildIndexesAsync(){"), html.indexOf("\nfunction renderFixtureQuickPreview"));
-assert(indexBuild.includes("i%40===0") && indexBuild.includes("setTimeout(resolve,8)"), "Geçmiş maç indeksleme küçük gruplar halinde ilerlemeli");
+assert(indexBuild.includes("i%400===0") && indexBuild.includes("setTimeout(resolve,8)"), "Geçmiş maç indeksleme daha verimli gruplar halinde ilerlemeli");
 assert(indexBuild.includes('activeTabName==="futbol"'), "Tüm Tahminler ekranında geçmiş indeksleme ilerlemesi görünmeli");
 const startup = html.slice(html.indexOf("async function baslat(force=false){"), html.indexOf("\nfunction surprizHaftaSonuAraligi"));
 assert(startup.includes("const hasUpcomingToday=") && startup.includes("selectedFootballDates.add(nextDate)"), "Bugünün maçları bittiyse ilk yaklaşan maç günü otomatik seçilmeli");

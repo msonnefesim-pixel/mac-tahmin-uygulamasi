@@ -41,7 +41,8 @@ assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tah
 
 assert(/id="homeButon"[^>]*data-tab="home"/.test(html), "Anasayfa sekmesi bulunamadı");
 assert(/id="futbolButon"[^>]*>.*?Tüm Tahminler/.test(html), "Futbol bölümü Tüm Tahminler olarak adlandırılmalı");
-const primaryTabPairs = [["homeButon","home"],["futbolButon","futbol"],["golAnalizButon","golAnaliz"],["couponButon","coupons"],["halfBothButon","halfBoth"],["sporTotoButon","sporToto"],["predictionsButon","predictions"],["betTrendsButon","betTrends"],["basketballButon","basketball"],["scoreCenterButon","scoreCenter"]];
+const primaryTabPairs = [["homeButon","home"],["futbolButon","futbol"],["golAnalizButon","golAnaliz"],["couponButon","coupons"],["sporTotoButon","sporToto"],["predictionsButon","predictions"],["betTrendsButon","betTrends"],["basketballButon","basketball"],["scoreCenterButon","scoreCenter"]];
+assert(!html.includes('id="halfBothButon"') && !html.includes('data-tab="halfBoth"'), "Özel kupon sekmesi kaldırılmış olmalı.");
 for (const [id,target] of primaryTabPairs) {
  const matches = html.match(new RegExp('id="' + id + '"[^>]*data-tab="' + target + '"','g')) || [];
  assert(matches.length === 1, id + " doğru sekme hedefini tekil olarak taşımalı");

@@ -1545,7 +1545,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  html,body{min-height:100%;height:auto;overflow-x:hidden;background:#101010;background-attachment:scroll;scroll-behavior:auto}
  #detectiveMatches,#detectiveHistoryMatches,#detectiveUpcomingView{overflow:visible;overscroll-behavior-y:contain}
  #detectiveMatches .match,#detectiveHistoryMatches .match,#detectiveUpcomingView .match{
-  transform:none;filter:none;content-visibility:visible;contain:layout style;
+  transform:none;filter:none;content-visibility:visible;
   background-attachment:scroll;-webkit-tap-highlight-color:transparent;
  }
 }
@@ -8741,7 +8741,7 @@ async function detectiveH2HBuildIndexAsync(){
  const historySource=HISTORY,archiveSource=H2H_HISTORY,token=++detectiveH2HBuildToken;
  detectiveH2HBuildPromise=(async()=>{
   const grouped=new Map(),sources=[Array.isArray(historySource)?historySource:[],...Object.values(archiveSource||{}).filter(Array.isArray)];
-  let sourceIndex=0,rowIndex=0,processed=0;
+  let sourceIndex=0,rowIndex=0;
   await new Promise(resolve=>setTimeout(resolve,0));
   while(sourceIndex<sources.length){
    if(token!==detectiveH2HBuildToken||historySource!==HISTORY||archiveSource!==H2H_HISTORY)return;
@@ -8751,7 +8751,6 @@ async function detectiveH2HBuildIndexAsync(){
     const h=detectiveH2HTeamKey(m.home),a=detectiveH2HTeamKey(m.away);if(!h||!a)continue;
     const pair=[h,a].sort().join("|");if(!grouped.has(pair))grouped.set(pair,[]);grouped.get(pair).push(m);
    }
-   processed+=end-(rowIndex-(end-rowIndex));
    if(rowIndex>=rows.length){sourceIndex++;rowIndex=0;}
    await new Promise(resolve=>setTimeout(resolve,0));
   }

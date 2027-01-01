@@ -1620,6 +1620,65 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 }
 .tabbar>.tab-button:active{transform:none!important;filter:brightness(1.08)}
 .tabbar>.tab-button .tab-label{display:block;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+
+/* V880 · İstatistik Dedektifi: Android Chrome PWA kaydırma katmanını sadeleştir.
+   Bu bölüm kendi içinde kaydırma konteyneri oluşturmaz; belge akışında kalır. */
+#betTrendsBolumu,
+#betTrendsBolumu > .panel,
+#detectiveUpcomingView,
+#detectiveMatches{
+ position:relative!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow:visible!important;
+ contain:none!important;
+ isolation:auto!important;
+ transform:none!important;
+ -webkit-transform:none!important;
+ filter:none!important;
+ -webkit-filter:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ perspective:none!important;
+ -webkit-perspective:none!important;
+ will-change:auto!important;
+ background-attachment:scroll!important;
+}
+#detectiveMatches,
+#detectiveUpcomingView{
+ -webkit-overflow-scrolling:auto!important;
+ overscroll-behavior-y:auto!important;
+}
+#detectiveMatches > .match,
+#detectiveMatches > .match .analysis-box{
+ position:relative!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow:visible!important;
+ contain:none!important;
+ transform:none!important;
+ -webkit-transform:none!important;
+ filter:none!important;
+ -webkit-filter:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ will-change:auto!important;
+}
+@media (hover:none) and (pointer:coarse){
+ #betTrendsBolumu,
+ #betTrendsBolumu > .panel,
+ #detectiveUpcomingView,
+ #detectiveMatches,
+ #detectiveMatches > .match,
+ #detectiveMatches > .match .analysis-box{
+  -webkit-overflow-scrolling:auto!important;
+  background-attachment:scroll!important;
+  box-shadow:none!important;
+ }
+}
+
 </style>
 <!-- V298: Yan analiz menüsü, ayrı Özel Skor Merkezi -->
 <link rel="prefetch" href="./spor-toto.json" as="fetch" crossorigin="anonymous">
@@ -2081,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V879";;
+const APP_VERSION = "V880";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");

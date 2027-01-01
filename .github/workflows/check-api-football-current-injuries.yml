@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Bes buyuk lig icin 2026 sezonu verisini salt okunur kontrol et
+      - name: Bes buyuk lig icin 2026 sezonu erisimini salt okunur kontrol et
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -23,7 +23,6 @@ jobs:
           import os
           import urllib.parse
           import urllib.request
-          import urllib.error
 
           key = os.environ.get("API_FOOTBALL_KEY", "").strip()
           if not key:
@@ -48,18 +47,14 @@ jobs:
                       payload = json.loads(response.read().decode("utf-8"))
                       rows = payload.get("response") or []
                       errors = payload.get("errors") or {}
-                      print(f"{name}: HTTP {response.status}; kayit={len(rows)}; hata_var={bool(errors)}")
+                      print(f"{name}: HTTP {response.status}; kayit={len(rows)}")
+                      if errors:
+                          safe_errors = errors if isinstance(errors, (dict, list, str)) else str(type(errors).__name__)
+                          print("  API aciklamasi:", json.dumps(safe_errors, ensure_ascii=False)[:700])
                       if rows and isinstance(rows[0], dict):
-                          first = rows[0]
-                          player = first.get("player") or {}
-                          print(
-                              f"  alanlar={','.join(sorted(first.keys()))}; "
-                              f"oyuncu_alanlari={','.join(sorted(player.keys())) if isinstance(player, dict) else 'yok'}"
-                          )
-              except urllib.error.HTTPError as exc:
-                  print(f"{name}: HTTP {exc.code}")
+                          print("  Kayit alanlari:", ",".join(sorted(rows[0].keys())))
               except Exception as exc:
                   print(f"{name}: kontrol hatasi ({type(exc).__name__})")
 
-          print("Toplam en fazla 5 API istegi yapildi. Oyuncu isimleri yazdirilmadi; uygulama ve tahmin kodu degistirilmedi.")
+          print("En fazla 5 API istegi. Oyuncu isimleri ve anahtar yazdirilmadi. Salt okunur; uygulama kodu degismedi.")
           PY

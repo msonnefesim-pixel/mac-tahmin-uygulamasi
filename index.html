@@ -3189,6 +3189,8 @@ async function refreshRecentHistoryAndIndexes(startup=false){
   await buildIndexesAsync();
   detectiveArchiveIndexHistory=null;
   footballIndexesReady=true;
+  backgroundPreloadStarted=false;
+  scheduleBackgroundPreload();
   trainLiveModelCalibration().catch(error=>console.warn("Model yeniden eğitimi başlatılamadı:",error));
   schedulePredictionPreload();
   const status=$("sayilar");
@@ -4393,8 +4395,25 @@ let backgroundPreloadIndex=0;
 let backgroundPreloadTasks=[];
 // V669: Ana futbol verileri hazır olduktan sonra ortak sekme verilerini düşük öncelikle ısıt.
 // V734: Ağır sekmeler arka planda otomatik hesaplanmaz. Her bölüm kendi sekmesi açıldığında yüklenir.
-function scheduleBackgroundPreload(){return;}
-function backgroundPreloadNext(){return;}
+function scheduleBackgroundPreload(){
+ if(!footballIndexesReady||!iddaaYuklendi||backgroundPreloadStarted)return;
+ backgroundPreloadStarted=true;
+ backgroundPreloadIndex=0;
+ backgroundPreloadTasks=[
+  ()=>tahminlerRender(true),
+  ()=>istatistikDedektifiRender(true)
+ ];
+ if(backgroundPreloadTimer)clearTimeout(backgroundPreloadTimer);
+ backgroundPreloadTimer=setTimeout(backgroundPreloadNext,900);
+}
+function backgroundPreloadNext(){
+ if(!footballIndexesReady||!iddaaYuklendi){backgroundPreloadStarted=false;return;}
+ const task=backgroundPreloadTasks[backgroundPreloadIndex++];
+ if(!task){backgroundPreloadTimer=null;return;}
+ Promise.resolve().then(task).catch(error=>console.warn("Arka plan premium hazırlığı:",error)).finally(()=>{
+  backgroundPreloadTimer=setTimeout(backgroundPreloadNext,450);
+ });
+}
 async function makeDateIndexAsync(rows){
  const map=new Map();
  for(let i=0;i<rows.length;i++){const m=rows[i],d=String(m.date||"");if(!map.has(d))map.set(d,[]);map.get(d).push(m);if(i&&i%600===0)await footballYield()}
@@ -4607,6 +4626,8 @@ async function baslat(force=false){
   previousLeagueMatchCache.clear();predictionCache.clear();
   if(footballLoadPerf)footballLoadPerf.historyIndexMs=performance.now()-historyIndexStarted;
   footballIndexesReady=true;
+  // Premium bölümlerin verisini kullanıcı hangi sekmede olursa olsun önceden hazırla.
+  if(iddaaYuklendi)scheduleBackgroundPreload();else if(!iddaaLoading)iddaaBaslat(false).then(()=>scheduleBackgroundPreload()).catch(error=>console.warn("Arka plan oran yüklemesi:",error));
   // Geçmiş veri hazır olur olmaz kalibrasyon ağırlıklarını cihazda eğit veya kayıtlı modeli yükle.
   trainLiveModelCalibration().catch(error=>console.warn("Model eğitimi başlatılamadı:",error));
   // TOTO sekmesi ana geçmiş indeksleri hazır olmadan açıldıysa analizleri şimdi başlat.
@@ -8782,7 +8803,7 @@ function istatistikDedektifiHeadToHead(home,away,date){
  return {homeWins,awayWins,draws,total:unique.size};
 }
 let detectiveUpcomingRenderToken=0;
-function istatistikDedektifiRender(){
+function istatistikDedektifiRender(background=false){
  detectiveUpcomingRenderToken++;
  const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");
  if(!status||!summary||!area)return;
@@ -8883,7 +8904,7 @@ function istatistikDedektifiRender(){
  const renderToken=++detectiveUpcomingRenderToken;
  let cursor=0;
  const renderBatch=()=>{
-  if(renderToken!==detectiveUpcomingRenderToken||activeTabName!=="betTrends")return;
+  if(renderToken!==detectiveUpcomingRenderToken||(!background&&activeTabName!=="betTrends"))return;
   const firstBatch=cursor===0,end=Math.min(cursor+4,upcomingFixtures.length),html=[];
   for(;cursor<end;cursor++)html.push(buildCard(upcomingFixtures[cursor],cursor));
   if(firstBatch)area.innerHTML=html.join("");
@@ -9011,6 +9032,7 @@ async function iddaaBaslat(force=false){
   if(activeTabName==="iyms"){const area=$("iymsMaclar");if(area)area.innerHTML="<div class='panel'>Resmî maç bülteni yüklenemediği için MBS ve ortak İY/MS senaryosu doğrulanamadı. Daha sonra yeniden dene.</div>";}
  }finally{
   iddaaLoading=false;
+  if(iddaaYuklendi)scheduleBackgroundPreload();
   // V470: Resmî bülten yüklemesi tamamlanınca bekleyen gol beklentisi sekmesini yeniden çiz.
   if(activeTabName==="highGoalExpectation")highGoalExpectationRender();
   if(activeTabName==="sixPlus")sixPlusRender();

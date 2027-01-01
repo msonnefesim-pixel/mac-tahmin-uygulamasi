@@ -2,6 +2,9 @@ name: ESPN Beş Büyük Lig Sakatlık Veri Kontrolü
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/check-espn-absences.yml'
 
 permissions:
   contents: read

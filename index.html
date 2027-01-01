@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V883";;
+const APP_VERSION = "V884";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5976,7 +5976,7 @@ function sekmeAc(name,fromBack=false){
    const couponDate=$("couponTarih")?.value||today();
    const savedDay=cArchive()[couponDate]||{};
    const savedPickCount=COUPON_TYPES.reduce((n,type)=>n+((savedDay[type[0]]||[]).length),0);
-   if((savedDay.version!==6||savedPickCount===0)&&!couponBuildBusy)kuponlariYenile();
+   if((savedDay.version!==11||savedPickCount===0)&&!couponBuildBusy)kuponlariYenile();
    if(couponIYMSRows===null&&!couponIYMSLoading){couponIYMSLoading=true;cGetIYMS().then(()=>{if(activeTabName==="coupons")kuponlariGoster()}).finally(()=>{couponIYMSLoading=false})}
   }
   if(name==="halfBoth")halfBothBuild(false);

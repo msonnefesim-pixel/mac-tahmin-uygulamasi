@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V884";;
+const APP_VERSION = "V885";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4477,15 +4477,15 @@ let backgroundPreloadTasks=[];
 // V669: Ana futbol verileri hazır olduktan sonra ortak sekme verilerini düşük öncelikle ısıt.
 // V734: Ağır sekmeler arka planda otomatik hesaplanmaz. Her bölüm kendi sekmesi açıldığında yüklenir.
 function scheduleBackgroundPreload(){
- if(!footballIndexesReady||!iddaaYuklendi||backgroundPreloadStarted)return;
- backgroundPreloadStarted=true;
- backgroundPreloadIndex=0;
- backgroundPreloadTasks=[
-  ()=>tahminlerRender(true),
-  ()=>istatistikDedektifiRender(true)
- ];
+ // V885: Premium ekranlar uygulama boşta olsa bile otomatik taranmaz.
+ // Tahminler kendi cache-preload mekanizmasını kullanır; Dedektif yalnızca
+ // kullanıcı sekmeyi açtığında hesaplanır. Böylece aynı anda iki ağır render
+ // ana iş parçacığını ve mobil RAM'i gereksiz yere meşgul etmez.
  if(backgroundPreloadTimer)clearTimeout(backgroundPreloadTimer);
- backgroundPreloadTimer=setTimeout(backgroundPreloadNext,900);
+ backgroundPreloadTimer=null;
+ backgroundPreloadStarted=false;
+ backgroundPreloadIndex=0;
+ backgroundPreloadTasks=[];
 }
 function backgroundPreloadNext(){
  if(!footballIndexesReady||!iddaaYuklendi){backgroundPreloadStarted=false;return;}

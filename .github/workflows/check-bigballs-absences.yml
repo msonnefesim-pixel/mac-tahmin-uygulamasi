@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Oyuncu kimlik formatini salt okunur dogrula
+      - name: Kanonik oyuncu kimligi ve futbol kapsamini salt okunur dogrula
         env:
           BIGBALLS_API_KEY: ${{ secrets.BIGBALLS_API_KEY }}
         run: |
@@ -22,6 +22,7 @@ jobs:
           import json
           import os
           import re
+          import urllib.parse
           import urllib.request
           import urllib.error
 
@@ -29,36 +30,63 @@ jobs:
           if not key:
               raise SystemExit("BIGBALLS_API_KEY secret bulunamadi.")
 
-          req = urllib.request.Request(
-              "https://api.bigballsdata.com/v1/injuries?sport=football",
-              headers={"x-api-key": key, "Accept": "application/json"},
-          )
-          try:
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  payload = json.loads(response.read().decode("utf-8"))
-                  print("Injury list HTTP:", response.status)
-          except urllib.error.HTTPError as exc:
-              print("Injury list HTTP:", exc.code)
-              raise SystemExit(1)
+          headers = {"x-api-key": key, "Accept": "application/json"}
 
+          def get_json(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return json.loads(response.read().decode("utf-8")), response.status
+
+          payload, status = get_json("https://api.bigballsdata.com/v1/injuries?sport=football")
+          print("Football injury list HTTP:", status)
           data = payload.get("data") or {}
           envelope = data.get("injuries") or {}
           rows = envelope.get("value") if isinstance(envelope, dict) else envelope
           if not isinstance(rows, list) or not rows:
-              raise SystemExit("No player rows in the football response.")
+              raise SystemExit("Football response icinde oyuncu kaydi bulunamadi.")
 
           first = rows[0]
           if not isinstance(first, dict):
-              raise SystemExit("Unexpected player row type.")
+              raise SystemExit("Beklenmeyen oyuncu kaydi formati.")
 
+          display_name = first.get("display_name") or first.get("full_name")
+          if not isinstance(display_name, str) or not display_name.strip():
+              raise SystemExit("Oyuncu adi alani bulunamadi; isim loglanmadi.")
+
+          query = urllib.parse.urlencode({
+              "sport": "football",
+              "name": display_name.strip(),
+              "limit": 5,
+          })
+          players, players_status = get_json("https://api.bigballsdata.com/v1/players?" + query)
+          matches = players.get("data") or []
           uuid_re = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-          player_id = first.get("id")
-          team_id = first.get("current_team_id")
-          print("Rows returned:", len(rows))
-          print("Row fields:", ", ".join(sorted(first.keys())))
-          print("Player id type:", type(player_id).__name__)
-          print("Player id is UUID:", bool(isinstance(player_id, str) and uuid_re.fullmatch(player_id)))
-          print("Current team id is UUID:", bool(isinstance(team_id, str) and uuid_re.fullmatch(team_id)))
-          print("Sport value:", first.get("sport", "not reported"))
-          print("No identifiers or player names printed. One read-only request; no application or prediction code changed.")
+          canonical = next((p for p in matches if isinstance(p, dict) and isinstance(p.get("id"), str) and uuid_re.fullmatch(p["id"])), None)
+
+          print("Canonical player search HTTP:", players_status)
+          print("Canonical player matches:", len(matches))
+          print("UUID player match found:", canonical is not None)
+          if canonical is None:
+              print("No canonical football player ID could be resolved; detail endpoint not called.")
+              raise SystemExit(0)
+
+          try:
+              detail, detail_status = get_json(
+                  "https://api.bigballsdata.com/v1/players/" + urllib.parse.quote(canonical["id"], safe="") + "/injury"
+              )
+              injury = detail.get("data") or {}
+              print("Player injury detail HTTP:", detail_status)
+              print("Football injury endpoint supported:", injury.get("supported", "not reported"))
+              print("Football player injury status:", injury.get("status", "not reported"))
+              print("Injury as_of present:", bool(injury.get("as_of")))
+          except urllib.error.HTTPError as exc:
+              print("Player injury detail HTTP:", exc.code)
+              try:
+                  error = json.loads(exc.read().decode("utf-8"))
+                  print("API error code:", (error.get("error") or {}).get("code", "not reported"))
+                  print("API error message:", (error.get("error") or {}).get("message", "not reported"))
+              except Exception:
+                  print("API error body could not be parsed.")
+
+          print("Player names and identifiers are not printed. Read-only diagnostic only; application and prediction logic unchanged.")
           PY

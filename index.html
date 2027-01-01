@@ -4320,9 +4320,10 @@ function tahminFiltresiSec(value){
 function listele(){
  if(!FIXTURES.length&&!HISTORY.length)return;
  const token=++listRenderToken;
- if(!selectedFootballDates.size)selectedFootballDates.add(today());
- const dates=[...selectedFootballDates].sort(),past=dates.every(d=>d<today());
- const source=dates.flatMap(d=>d<today()?(historyDateIndex.get(d)||[]):(fixtureDateIndex.get(d)||[]));
+ const todayDate=today();
+ if(!selectedFootballDates.size)selectedFootballDates.add(todayDate);
+ const dates=[...selectedFootballDates].sort(),past=dates.every(d=>d<todayDate);
+ const source=dates.flatMap(d=>d<todayDate?(historyDateIndex.get(d)||[]):(fixtureDateIndex.get(d)||[]));
  const query=($("arama").value||"").toLocaleLowerCase("tr"),filter=$("filtre").value,league=$("ligSec").value;
  const macAlan=$("maclar"),ozetAlan=$("macOzet");
  if(!source.length){macAlan.textContent="Seçilen tarihlerde "+(past?"kayıtlı geçmiş maç":"gösterilecek maç")+" bulunamadı.";ozetAlan.innerHTML="";return}
@@ -4337,7 +4338,7 @@ function listele(){
   if(token!==listRenderToken)return;
   const stop=Math.min(i+(previewShown?prepareSize:firstPaintSize),source.length);
   for(;i<stop;i++){
-   const m=source[i],matchPast=String(m.date||"").slice(0,10)<today();
+   const m=source[i],matchPast=String(m.date||"").slice(0,10)<todayDate;
    try{
     const ln=m.league||"Diğer";
     if(!matchPast&&(!/^\d{1,2}:\d{2}$/.test(String(m.time||"").trim())||macBasladiMi(m)))continue;
@@ -5364,7 +5365,9 @@ async function tahminlerRender(background=false){
    if(saved.dataKey===preloadKey)predictionPreloadReadyKey=preloadKey;
   }
  }catch(e){}
- const fixtureSource=FIXTURES.filter(m=>selectedDates.has(String(m.date||"").slice(0,10))&&!predictionLeagueExcluded(m)&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ // V825: İndeks hazırsa yalnızca seçilen günün fikstürlerini tara; indeks kurulana kadar eski güvenli yol kullanılır.
+ const fixtureCandidates=footballIndexesReady&&fixtureDateIndex.size?[...selectedDates].flatMap(date=>fixtureDateIndex.get(date)||[]):FIXTURES;
+ const fixtureSource=fixtureCandidates.filter(m=>selectedDates.has(String(m.date||"").slice(0,10))&&!predictionLeagueExcluded(m)&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const fixtureSeen=new Set(),fixtures=[];
  for(const match of fixtureSource){
   const fixtureKey=[String(match.date||"").slice(0,10),successNorm(match.home),successNorm(match.away)].join("|");

@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V882";;
+const APP_VERSION = "V883";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4366,7 +4366,7 @@ function listele(){
  let i=0;
  // V418: İlk maçları daha çabuk göster; kalan analizleri daha büyük gruplarla tamamla.
  // V661: Android telefonda ilk ekrana 100 geçmiş kartı aynı anda çizme; küçük partilerle hızlı önizleme ver.
- const firstPaintSize=past?4:3,prepareSize=past?8:6;
+ const firstPaintSize=past?6:4,prepareSize=past?12:12;
  macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+ "0 / "+source.length;
  let previewShown=false,previewCount=0,previewLastDate="";
  function prepareBatch(){
@@ -4415,7 +4415,7 @@ function listele(){
     if(!progress){progress=document.createElement("div");progress.className="small";macAlan.appendChild(progress)}
     progress.textContent="Diğer maçların analizleri hazırlanıyor... "+i+" / "+source.length;
    }else macAlan.textContent=(past?"Geçmiş maçlar hazırlanıyor... ":"Maçlar hazırlanıyor... ")+i+" / "+source.length;
-   setTimeout(prepareBatch,16);return
+   setTimeout(prepareBatch,0);return
   }
   if(token!==listRenderToken)return;
   const kickoffMinutes=value=>{const match=String(value||"").match(/^(\d{1,2}):(\d{2})$/);return match?Number(match[1])*60+Number(match[2]):1440};

@@ -4704,7 +4704,7 @@ function surprizStrictOutcome(m,aliases){
   // API'de n alanı bazı marketlerde sıra/kod olabiliyor; varsa insanın gördüğü name alanını esas al.
   const named=o&&o.name!==undefined&&o.name!==null?String(o.name).trim():"";
   const raw=o&&o.n!==undefined&&o.n!==null?String(o.n).trim():"";
-  const label=named&&!/^\\d+(?:[.,]\\d+)?$/.test(named)?named:(raw||named);
+  const label=named&&!/^\d+(?:[.,]\d+)?$/.test(named)?named:(raw||named);
   return !!label&&keys.includes(iddaaNorm(label));
  });
  if(matches.length!==1)return null;
@@ -5192,7 +5192,7 @@ async function predictionExtraRender(){
 }
 const matchWeatherLocationCache=new Map(),matchWeatherForecastCache=new Map();
 async function matchWeatherLocation(team){const key=String(team||'').trim().toLowerCase();if(!key)return null;if(matchWeatherLocationCache.has(key))return matchWeatherLocationCache.get(key);const p=(async()=>{try{const u='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(team)+'&count=10&language=en&format=json';const r=await fetch(u);if(!r.ok)return null;const d=await r.json();const a=Array.isArray(d.results)?d.results:[];const n=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');const x=a.find(v=>n(v.name)===n(team));return x&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))?{lat:Number(x.latitude),lon:Number(x.longitude),timezone:x.timezone||'auto'}:null;}catch(e){return null;}})();matchWeatherLocationCache.set(key,p);return p;}
-async function matchWeatherAtKickoff(team,date,time){const l=await matchWeatherLocation(team);if(!l)return null;const h=String(time||'').slice(0,2);if(!/^\\d{2}$/.test(h))return null;const k=[l.lat,l.lon,date,h].join('|');if(matchWeatherForecastCache.has(k))return matchWeatherForecastCache.get(k);const p=(async()=>{try{const u='https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&hourly=temperature_2m,precipitation_probability,precipitation,wind_gusts_10m,weather_code&forecast_days=7&timezone='+encodeURIComponent(l.timezone);const r=await fetch(u);if(!r.ok)return null;const d=await r.json();const i=(d.hourly.time||[]).indexOf(String(date)+'T'+h+':00');if(i<0)return null;const pp=Number(d.hourly.precipitation_probability[i]??0),rain=Number(d.hourly.precipitation[i]??0),gust=Number(d.hourly.wind_gusts_10m[i]??0),temp=Number(d.hourly.temperature_2m[i]),code=Number(d.hourly.weather_code[i]??-1);const descriptions={0:'Açık',1:'Az bulutlu',2:'Parçalı bulutlu',3:'Kapalı',45:'Sisli',48:'Yoğun sis',51:'Hafif çisenti',53:'Çisenti',55:'Kuvvetli çisenti',61:'Hafif yağmur',63:'Yağmurlu',65:'Kuvvetli yağmur',66:'Dondurucu yağmur',67:'Kuvvetli dondurucu yağmur',71:'Hafif kar',73:'Kar yağışlı',75:'Kuvvetli kar',77:'Kar taneleri',80:'Sağanak',81:'Kuvvetli sağanak',82:'Şiddetli sağanak',85:'Kar sağanağı',86:'Kuvvetli kar sağanağı',95:'Gök gürültülü fırtına',96:'Dolu ihtimalli fırtına',99:'Şiddetli dolulu fırtına'};const alerts=[];if(pp>=65||rain>=2.5)alerts.push('kuvvetli yağış');if(gust>=55)alerts.push('kuvvetli rüzgâr');if([45,48].includes(code))alerts.push('sis');if([71,73,75,77,85,86].includes(code))alerts.push('kar');if([95,96,99].includes(code))alerts.push('fırtına');return{description:descriptions[code]||'Hava durumu',temperature:Number.isFinite(temp)?Math.round(temp):null,precipitation:Math.round(pp),wind:Math.round(gust),alerts};}catch(e){return null;}})();matchWeatherForecastCache.set(k,p);return p;}
+async function matchWeatherAtKickoff(team,date,time){const l=await matchWeatherLocation(team);if(!l)return null;const h=String(time||'').slice(0,2);if(!/^\d{2}$/.test(h))return null;const k=[l.lat,l.lon,date,h].join('|');if(matchWeatherForecastCache.has(k))return matchWeatherForecastCache.get(k);const p=(async()=>{try{const u='https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&hourly=temperature_2m,precipitation_probability,precipitation,wind_gusts_10m,weather_code&forecast_days=7&timezone='+encodeURIComponent(l.timezone);const r=await fetch(u);if(!r.ok)return null;const d=await r.json();const i=(d.hourly.time||[]).indexOf(String(date)+'T'+h+':00');if(i<0)return null;const pp=Number(d.hourly.precipitation_probability[i]??0),rain=Number(d.hourly.precipitation[i]??0),gust=Number(d.hourly.wind_gusts_10m[i]??0),temp=Number(d.hourly.temperature_2m[i]),code=Number(d.hourly.weather_code[i]??-1);const descriptions={0:'Açık',1:'Az bulutlu',2:'Parçalı bulutlu',3:'Kapalı',45:'Sisli',48:'Yoğun sis',51:'Hafif çisenti',53:'Çisenti',55:'Kuvvetli çisenti',61:'Hafif yağmur',63:'Yağmurlu',65:'Kuvvetli yağmur',66:'Dondurucu yağmur',67:'Kuvvetli dondurucu yağmur',71:'Hafif kar',73:'Kar yağışlı',75:'Kuvvetli kar',77:'Kar taneleri',80:'Sağanak',81:'Kuvvetli sağanak',82:'Şiddetli sağanak',85:'Kar sağanağı',86:'Kuvvetli kar sağanağı',95:'Gök gürültülü fırtına',96:'Dolu ihtimalli fırtına',99:'Şiddetli dolulu fırtına'};const alerts=[];if(pp>=65||rain>=2.5)alerts.push('kuvvetli yağış');if(gust>=55)alerts.push('kuvvetli rüzgâr');if([45,48].includes(code))alerts.push('sis');if([71,73,75,77,85,86].includes(code))alerts.push('kar');if([95,96,99].includes(code))alerts.push('fırtına');return{description:descriptions[code]||'Hava durumu',temperature:Number.isFinite(temp)?Math.round(temp):null,precipitation:Math.round(pp),wind:Math.round(gust),alerts};}catch(e){return null;}})();matchWeatherForecastCache.set(k,p);return p;}
 async function matchWeatherAnnotate(root){if(!root)return;const cards=[];if(root.matches&&root.matches("[data-weather-home]"))cards.push(root);if(root.querySelectorAll)cards.push(...root.querySelectorAll("[data-weather-home]"));for(const card of cards){if(card.dataset.weatherChecked==="1")continue;card.dataset.weatherChecked="1";const a=await matchWeatherAtKickoff(card.dataset.weatherHome,card.dataset.weatherDate,card.dataset.weatherTime);if(!a||!card.isConnected)continue;const w=document.createElement("div");w.style.cssText="margin-top:8px;padding:8px;border:1px solid "+(a.alerts.length?"#9b3d27":"#4d6940")+";border-left:4px solid "+(a.alerts.length?"#ff7043":"#8ebf70")+";border-radius:7px;background:"+(a.alerts.length?"#291712":"#172319")+";color:"+(a.alerts.length?"#ffd0b8":"#d8f0d0")+";font-weight:800;font-size:12px";const details=[a.description,a.temperature===null?null:a.temperature+"°C","Yağış "+a.precipitation+"%","Rüzgâr "+a.wind+" km/sa"].filter(Boolean).join(" · ");w.textContent=(a.alerts.length?"⚠️ MAÇ SAATİNDE HAVA: ":"🌤️ MAÇ SAATİNDE HAVA: ")+details+(a.alerts.length?" · Dikkat: "+a.alerts.join(", "):"");w.setAttribute("aria-label",w.textContent);card.appendChild(w);}}
 function matchWeatherObserveAll(){if(typeof MutationObserver==="undefined"||!document.body||document.body.dataset.weatherObserver==="1")return;document.body.dataset.weatherObserver="1";const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1&&(node.matches?.("[data-weather-home]")||node.querySelector?.("[data-weather-home]")))matchWeatherAnnotate(node).catch(()=>{});});observer.observe(document.body,{childList:true,subtree:true});matchWeatherAnnotate(document).catch(()=>{});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",matchWeatherObserveAll,{once:true});else matchWeatherObserveAll();
@@ -8127,7 +8127,7 @@ async function detectiveLoadHalfTimeData(){
   const data=await response.json(),index=new Map(),rows=Array.isArray(data.matches)?data.matches:[];
   for(let i=0;i<rows.length;i++){
    const m=rows[i],date=String(m.date||"").slice(0,10),hh=m.ht_home,ha=m.ht_away;
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!num(hh)||!num(ha)||!m.home||!m.away)continue;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!num(hh)||!num(ha)||!m.home||!m.away)continue;
    const key=date+"|"+teamNameKey(m.home)+"|"+teamNameKey(m.away);
    if(!index.has(key))index.set(key,{ht_home:Number(hh),ht_away:Number(ha),source:String(m.source||"iyms-veri")});
    if(i&&i%500===0)await new Promise(resolve=>setTimeout(resolve,0));
@@ -8375,7 +8375,7 @@ async function detectiveFetchSportScoreResults(date){
      if(v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v)))return Number(v);
     }
     const textScore=typeof m.score==="string"?m.score:typeof m.result==="string"?m.result:"";
-    const pair=textScore.match(/(\\d+)\\s*[-:]\\s*(\\d+)/);
+    const pair=textScore.match(/(\d+)\\s*[-:]\\s*(\d+)/);
     return pair?Number(pair[home?1:2]):null;
    };
    const output=[];
@@ -8763,11 +8763,11 @@ async function detectiveH2HBuildIndexAsync(){
 }
 function istatistikDedektifiHeadToHead(home,away,date){
  const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
- if(!h||!a||!/^\\d{4}-\\d{2}-\\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
+ if(!h||!a||!/^\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
  if(detectiveH2HHistoryIndexSource!==HISTORY||detectiveH2HArchiveSource!==H2H_HISTORY)return {homeWins:0,awayWins:0,draws:0,total:0};
  const key=[h,a].sort().join("|"),indexed=detectiveH2HHistoryIndex.get(key)||[],unique=new Map();
  for(const m of indexed){
-  const matchDate=String(m.date||"").slice(0,10);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
+  const matchDate=String(m.date||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
   const fh=Number(m.ft_home),fa=Number(m.ft_away);if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
   const mh=detectiveH2HTeamKey(m.home),rowKey=matchDate+"|"+key;
   if(!unique.has(rowKey))unique.set(rowKey,{homeIsCurrentHome:mh===h,home:fh,away:fa});
@@ -9769,7 +9769,7 @@ function ligRadarRankingHtml(selectedCountry,period){
   if(selectedCountry&&info.country!==selectedCountry)continue;
   const list=ligRadarCacheByLeague.get(info.key)||[];
   let latest="";
-  for(const item of list){const d=String(item.m.date||"").slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>latest)latest=d}
+  for(const item of list){const d=String(item.m.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>latest)latest=d}
   let cutoff="";
   if(period!=="all"&&latest){const dt=new Date(latest+"T12:00:00");dt.setDate(dt.getDate()-Number(period));cutoff=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0")}
   let n=0,g=0,b=0,o25=0,o35=0,htN=0,ht05=0;
@@ -9991,7 +9991,7 @@ function ligRadarRender(){
  for(const leagueInfo of powerCatalog){
   const allLeagueRows=ligRadarCacheByLeague.get(leagueInfo.key)||[];
   let leagueLatest="";
-  for(const item of allLeagueRows){const d=String(item.m.date||"").slice(0,10);if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d)&&d>leagueLatest)leagueLatest=d}
+  for(const item of allLeagueRows){const d=String(item.m.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>leagueLatest)leagueLatest=d}
   let leagueCutoff="";
   if(period!=="all"&&leagueLatest){
    const dt=new Date(leagueLatest+"T12:00:00");dt.setDate(dt.getDate()-Number(period));

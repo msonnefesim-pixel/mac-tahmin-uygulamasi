@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V894";;
+const APP_VERSION = "V895";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9272,7 +9272,9 @@ async function kuponlariYenile(){
   const choose=(pool,count,excluded=new Set())=>{const all=groupBest(pool),groups=all.filter(g=>!excluded.has(g.key)).slice(0,count);return groups.map(g=>g.items[0])};
   const safePool=buildPool("safe"),mixedPool=buildPool("mixed");
   const bankoRaw=choose(safePool,5),banko=bankoRaw.length===5?bankoRaw:[];
-  const mixedMake=()=>{const a=choose(mixedPool.filter(x=>x.risk!=="Yüksek"),3),used=new Set(a.map(x=>x.matchKey)),b=choose(mixedPool.filter(x=>x.risk==="Yüksek"),2,used);return [...a,...b]};
+  // Anasayfadaki iki kupon farklı maçlardan oluşmalı; karışık kupon banko maçlarını tekrar kullanmaz.
+  const bankoMatchKeys=new Set(banko.map(x=>x.matchKey));
+  const mixedMake=()=>{const a=choose(mixedPool.filter(x=>x.risk!=="Yüksek"),3,bankoMatchKeys),used=new Set([...bankoMatchKeys,...a.map(x=>x.matchKey)]),b=choose(mixedPool.filter(x=>x.risk==="Yüksek"),2,used);return [...a,...b]};
   const mixedRaw=mixedMake(),mixed=mixedRaw.length===5?mixedRaw:[];
   const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&(type==="six"?o.prob>=.50:o.safe)&&Number.isFinite(o.marketOdd)&&o.marketOdd>1).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:type==="six"?"Yüksek":"Orta"})}));const selected=choose(pool,count);return selected.length===count?selected:[]};
   const btts3=marketCoupon("btts",3),firstOver153=marketCoupon("firstOver15",3),six3=marketCoupon("six",3),over253=marketCoupon("over25",3),over353=marketCoupon("over35",3);
@@ -9280,12 +9282,16 @@ async function kuponlariYenile(){
   // Aynı gün yeniden tarandığında önceki kupon kayıtlarını silme; eski seçimleri koru ve yenileri ekle.
   const previous=archive[date]&&typeof archive[date]==="object"?archive[date]:{};
   const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set(),limit=COUPON_TYPES.find(type=>type[0]===id)?.[3]||0;return combined.filter(x=>{if(!Number.isFinite(Number(x.marketOdd))||Number(x.marketOdd)<=1)return false;const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away),cNorm(x.pick)].join("|");if(seen.has(key))return false;seen.add(key);return true}).slice(0,limit)};
-  archive[date]={version:11,iddaaUpdatedAt:iddaaSourceUpdatedAt,banko:keepAndAdd("banko",banko),mixed:keepAndAdd("mixed",mixed),btts3:keepAndAdd("btts3",btts3),firstOver153:keepAndAdd("firstOver153",firstOver153),six3:keepAndAdd("six3",six3),over253:keepAndAdd("over253",over253),over353:keepAndAdd("over353",over353)};cSave(archive);if(activeTabName==="coupons")kuponlariGoster();const groups=[banko,mixed,btts3,firstOver153,six3,over253,over353],pickCount=groups.reduce((n,a)=>n+a.length,0);$("couponDate").textContent=date+" · "+pickCount+" seçim hazırlandı · Tarama: "+fixtures.length+" maç, "+marketMatchedFixtures+" oran eşleşmesi, "+modelEligible+" model uygun, "+verifiedSelectionCount+" doğrulanmış oran. Kuponlar eksik maçla tamamlanmaz.";
+  const savedBanko=keepAndAdd("banko",banko);
+  const bankoSavedKeys=new Set(savedBanko.map(x=>[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away)].join("|")));
+  const mixedSeen=new Set();
+  const savedMixed=keepAndAdd("mixed",mixed).filter(x=>{const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away)].join("|");if(bankoSavedKeys.has(key)||mixedSeen.has(key))return false;mixedSeen.add(key);return true});
+  archive[date]={version:12,iddaaUpdatedAt:iddaaSourceUpdatedAt,banko:savedBanko,mixed:savedMixed,btts3:keepAndAdd("btts3",btts3),firstOver153:keepAndAdd("firstOver153",firstOver153),six3:keepAndAdd("six3",six3),over253:keepAndAdd("over253",over253),over353:keepAndAdd("over353",over353)};cSave(archive);if(activeTabName==="coupons")kuponlariGoster();const groups=[banko,mixed,btts3,firstOver153,six3,over253,over353],pickCount=groups.reduce((n,a)=>n+a.length,0);$("couponDate").textContent=date+" · "+pickCount+" seçim hazırlandı · Tarama: "+fixtures.length+" maç, "+marketMatchedFixtures+" oran eşleşmesi, "+modelEligible+" model uygun, "+verifiedSelectionCount+" doğrulanmış oran. Kuponlar eksik maçla tamamlanmaz.";
  }catch(e){$("couponDate").textContent="Kupon hazırlanamadı: "+e.message}finally{couponBuildBusy=false}
 }
 function couponTarihKaydir(n){const el=$("couponTarih");if(!el)return;el.value=dateAdd(el.value||today(),n);couponTarihiDegisti()}
 function couponToggleCard(id){const date=$("couponTarih")?.value||today(),key=date+"|"+id;if(couponOpenCards.has(key))couponOpenCards.delete(key);else couponOpenCards.add(key);kuponlariGoster()}
-function couponTarihiDegisti(){kuponlariGoster();const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{},count=COUPON_TYPES.reduce((n,type)=>n+((day[type[0]]||[]).length),0);if((count===0||day.version!==11)&&!couponBuildBusy)kuponlariYenile()}
+function couponTarihiDegisti(){kuponlariGoster();const date=$("couponTarih")?.value||today(),day=cArchive()[date]||{},count=COUPON_TYPES.reduce((n,type)=>n+((day[type[0]]||[]).length),0);if((count===0||day.version!==12)&&!couponBuildBusy)kuponlariYenile()}
 
 function halfBothJointPrediction(home,away,match,firstModelProbability,secondModelProbability){
  const valid=m=>m&&m.ht_home!==null&&m.ht_home!==undefined&&m.ht_home!==""&&m.ht_away!==null&&m.ht_away!==undefined&&m.ht_away!==""&&Number.isFinite(Number(m.ht_home))&&Number.isFinite(Number(m.ht_away))&&Number.isFinite(Number(m.ft_home))&&Number.isFinite(Number(m.ft_away))&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);

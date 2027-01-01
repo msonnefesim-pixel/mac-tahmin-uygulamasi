@@ -76,6 +76,7 @@ assert(startup.includes("const hasUpcomingToday=") && startup.includes("selected
 assert(startup.indexOf("fixtureDateIndex=await makeDateIndexAsync(FIXTURES);") < startup.indexOf("const hasUpcomingToday="), "Yaklaşan maç günü tarih indeksi oluşturulduktan sonra seçilmeli");
 assert(startup.includes('if(activeTabName==="futbol")'), "Tüm Tahminler yükleme hatasında tekrar dene gösterilmeli");
 assert(html.includes("const firstPaintSize=past?6:4,prepareSize=past?12:12;") && html.includes("setTimeout(prepareBatch,0)"), "Maç listesi hızlandırılmış küçük gruplarla çizilmeli");
+assert(html.includes("savedDay.version!==11") && html.includes("archive[date]={version:11"), "Kupon arşivi güncel sürümle karşılaştırılmalı; her sekme açılışında yeniden taranmamalı");
 assert(html.includes("const end=Math.min(index+8,rows.length);"), "Model kalibrasyonu küçük gruplarla çalışmalı");
 assert(html.includes("candidateIndex+3") && html.includes("setTimeout(scoreBatch,12)"), "Model ağırlık taraması ana iş parçacığını bloklamamalı");
 const noOddsBranch = render.slice(render.indexOf("const eventCheck="), render.indexOf("const opts=[]"));

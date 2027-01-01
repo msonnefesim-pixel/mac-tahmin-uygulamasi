@@ -82,7 +82,8 @@ const preloadEnd = html.indexOf("\nfunction backgroundPreloadNext", preloadStart
 const preload = html.slice(preloadStart, preloadEnd);
 assert(preload.includes("Premium ekranlar uygulama boşta olsa bile otomatik taranmaz") && preload.includes("backgroundPreloadTasks=[]"), "Premium ekranlar boşta otomatik taranıp mobil performansı düşürmemeli");
 assert(html.includes("const end=Math.min(index+8,rows.length);"), "Model kalibrasyonu küçük gruplarla çalışmalı");
-assert(html.includes("candidateIndex+3") && html.includes("setTimeout(scoreBatch,12)"), "Model ağırlık taraması ana iş parçacığını bloklamamalı");
+assert(html.includes("candidateIndex+2") && html.includes("setTimeout(scoreBatch,40)") && html.includes('activeTabName!=="home"'), "Model ağırlık taraması kullanıcı uygulamayı kullanırken duraklamalı");
+assert(html.includes("index+4") && html.includes("setTimeout(batch,40)"), "Model kalibrasyonu küçük ve düşük öncelikli partilerle ilerlemeli");
 const noOddsBranch = render.slice(render.indexOf("const eventCheck="), render.indexOf("const opts=[]"));
 assert(noOddsBranch.includes("Resmî oran doğrulanmadığı için tahmin gösterilmedi"), "Resmî oranı doğrulanmayan maç için model tahmini listelenmemeli");
 assert(!noOddsBranch.includes("rows.push({m,best:cautiousModelBest})"), "Oranı açılmamış maça modelden bahis seçimi eklenmemeli");

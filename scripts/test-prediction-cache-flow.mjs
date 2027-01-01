@@ -77,7 +77,7 @@ assert(startup.includes("const hasUpcomingToday=") && startup.includes("selected
 assert(startup.indexOf("fixtureDateIndex=await makeDateIndexAsync(FIXTURES);") < startup.indexOf("const hasUpcomingToday="), "Yaklaşan maç günü tarih indeksi oluşturulduktan sonra seçilmeli");
 assert(startup.includes('if(activeTabName==="futbol")'), "Tüm Tahminler yükleme hatasında tekrar dene gösterilmeli");
 assert(html.includes("const firstPaintSize=past?6:4,prepareSize=past?12:12;") && html.includes("setTimeout(prepareBatch,0)"), "Maç listesi hızlandırılmış küçük gruplarla çizilmeli");
-assert(html.includes("savedDay.version!==11") && html.includes("archive[date]={version:11"), "Kupon arşivi güncel sürümle karşılaştırılmalı; her sekme açılışında yeniden taranmamalı");
+assert(html.includes("day.version!==12") && html.includes("archive[date]={version:12"), "Kupon arşivi V12 sürümüyle karşılaştırılmalı; her sekme açılışında yeniden taranmamalı");
 const highGoalStart=html.indexOf("function scheduleHighGoalExpectationPreload(){");
 const highGoalEnd=html.indexOf("\nfunction highGoalExpectationRange",highGoalStart);
 const highGoalPreload=html.slice(highGoalStart,highGoalEnd);

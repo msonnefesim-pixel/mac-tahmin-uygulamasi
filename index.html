@@ -1534,8 +1534,30 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  height:auto!important;
  min-height:0!important;
  max-height:none!important;
- overflow-x:auto!important;
- overflow-y:visible!important;
+ overflow:visible!important;
+}
+/* Mobil Chrome: iç içe yatay kaydırma alanları siyah compositor yüzeyi oluşturabiliyor.
+   Ücretli analiz kartlarında doğal dikey akışı koru; yalnızca gerçekten taşan metin sarılsın. */
+@media (hover:none) and (pointer:coarse){
+ #betTrendsBolumu,#predictionsBolumu,#betTrendsBolumu *:not(select):not(input),#predictionsBolumu *:not(select):not(input){
+  -webkit-tap-highlight-color:transparent;
+ }
+ #betTrendsBolumu .analysis-box,#betTrendsBolumu .match,
+ #predictionsBolumu .panel,#predictionsList,#predictionsList>*{
+  overflow:visible!important;
+  transform:none!important;-webkit-transform:none!important;
+  filter:none!important;-webkit-filter:none!important;
+  contain:none!important;content-visibility:visible!important;
+  background-attachment:scroll!important;
+  will-change:auto!important;
+ }
+ #betTrendsBolumu .analysis-box{overflow-wrap:anywhere!important;word-break:normal!important}
+ #betTrendsBolumu select,#betTrendsBolumu input,
+ #predictionsBolumu select,#predictionsBolumu button{
+  position:relative!important;z-index:2!important;
+  min-height:44px!important;touch-action:manipulation!important;
+  pointer-events:auto!important;
+ }
 }
 
 
@@ -1999,9 +2021,9 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
   <div id="detectiveUpcomingView">
    <div id="detectiveStatus" class="small">Futbol verileri hazırlanıyor...</div>
    <div class="bet-trends-filters">
-    <select id="detectiveLeague" aria-label="Lig seç" onchange="istatistikDedektifiRender()"><option value="">🌍 Tüm ligler</option></select>
-    <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="istatistikDedektifiRender()">
-    <select id="detectiveDate" onchange="istatistikDedektifiRender()">
+    <select id="detectiveLeague" aria-label="Lig seç" onchange="detectiveScheduleRender()"><option value="">🌍 Tüm ligler</option></select>
+    <input id="detectiveSearch" type="search" placeholder="Takım veya lig ara..." oninput="detectiveScheduleRender()">
+    <select id="detectiveDate" onchange="detectiveScheduleRender()">
      <option value="7days">Önümüzdeki 7 gün</option>
      <option value="today">Bugün</option>
      <option value="3days">Önümüzdeki 3 gün</option>
@@ -2015,7 +2037,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  </div>
 </section>
 
-<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>ÖZEL TAHMİNLER</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yeterli model verisi olan maçların tek model seçimi hemen gösterilir; resmî oran henüz doğrulanmadıysa oran alanında “Oran doğrulanıyor” yazar ve oran uydurulmaz.</div><div class="panel small" role="note" style="border-left:4px solid #f2c94c;background:#292516;color:#ffe9a6"><b>⚠️ SIKI FİLTRE UYARISI</b><br>Özel Tahminler, yeterli geçmiş maç örneği ve iyi model veri kalitesi bulunan; resmî bültende maç ve oranı doğrulanan seçimleri gösterir. Seçim için model olasılığı en az %55 ve oran karşısındaki beklenen değer farkı en az 4 puan olmalıdır. Bu elekten geçmeyen maçlar gösterilmez; bu yüzden liste kısa kalabilir veya boş olabilir. Bu, kesin sonuç ya da kazanç garantisi değildir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><div class="prediction-date-control custom-prediction-date"><input id="predictionsDate" type="hidden" value="" oninput="tahminlerTarihiUygula()" onchange="tahminlerTarihiUygula()"><div class="prediction-date-display" id="predictionsDateDisplay">Henüz tarih seçilmedi</div><button type="button" class="prediction-date-open" onclick="tahminTarihTakviminiAc()" aria-expanded="false" aria-controls="predictionsCalendar">📅 Takvim</button><div id="predictionsCalendar" class="predictions-calendar hidden"><div class="predictions-calendar-head"><button type="button" onclick="tahminTakvimAy(-1)" aria-label="Önceki ay">‹</button><strong id="predictionsCalendarMonth"></strong><button type="button" onclick="tahminTakvimAy(1)" aria-label="Sonraki ay">›</button></div><div class="predictions-calendar-weekdays"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div><div id="predictionsCalendarDays" class="predictions-calendar-days"></div><div class="predictions-calendar-foot"><span id="predictionsCalendarChosen">Tarih seç</span><button type="button" onclick="tahminTarihiniUygula()">TARİHİ UYGULA</button></div></div></div><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="tahminlerRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><label for="predictionsConfidence" style="display:block;font-weight:700;margin:8px 0 4px">🛡️ Minimum tahmin güveni</label><select id="predictionsConfidence" onchange="applyPredictionConfidenceFilter()"><option value="0">Tüm olasılıklar</option><option value="60">%60 ve üzeri</option><option value="65">%65 ve üzeri</option><option value="70">%70 ve üzeri</option><option value="75">%75 ve üzeri</option><option value="80">%80 ve üzeri</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">Kalite filtresini geçen en fazla 150 maç gösterilir. Model yüzdeleri tahmini olasılıklardır; kesin sonuç veya kazanç garantisi değildir.</p></section>
+<section id="predictionsBolumu" class="hidden"><div class="football-prediction-hero"><div class="football-prediction-ball">⚽</div><div class="football-prediction-copy"><div class="football-prediction-kicker">YAPAYCİN · FUTBOL ANALİZ MERKEZİ</div><h2>ÖZEL TAHMİNLER</h2><p>Maçları incele · Olasılıkları keşfet · Tahminini seç</p></div><div class="football-prediction-mark">⚽</div></div><div class="panel small">Tarih ve tahmin türünü seç. “Tüm tahminler” seçeneğinde her maç için desteklenen marketler arasından en yüksek olasılıklı tek seçim gösterilir. Yeterli model verisi olan maçların tek model seçimi hemen gösterilir; resmî oran henüz doğrulanmadıysa oran alanında “Oran doğrulanıyor” yazar ve oran uydurulmaz.</div><div class="panel small" role="note" style="border-left:4px solid #f2c94c;background:#292516;color:#ffe9a6"><b>⚠️ SIKI FİLTRE UYARISI</b><br>Özel Tahminler, yeterli geçmiş maç örneği ve iyi model veri kalitesi bulunan; resmî bültende maç ve oranı doğrulanan seçimleri gösterir. Seçim için model olasılığı en az %55 ve oran karşısındaki beklenen değer farkı en az 4 puan olmalıdır. Bu elekten geçmeyen maçlar gösterilmez; bu yüzden liste kısa kalabilir veya boş olabilir. Bu, kesin sonuç ya da kazanç garantisi değildir.</div><div class="panel"><label for="predictionsDate" style="display:block;font-weight:700;margin:2px 0 4px">📅 Maç tarihi</label><div class="prediction-date-control custom-prediction-date"><input id="predictionsDate" type="hidden" value="" oninput="tahminlerTarihiUygula()" onchange="tahminlerTarihiUygula()"><div class="prediction-date-display" id="predictionsDateDisplay">Henüz tarih seçilmedi</div><button type="button" class="prediction-date-open" onclick="tahminTarihTakviminiAc()" aria-expanded="false" aria-controls="predictionsCalendar">📅 Takvim</button><div id="predictionsCalendar" class="predictions-calendar hidden"><div class="predictions-calendar-head"><button type="button" onclick="tahminTakvimAy(-1)" aria-label="Önceki ay">‹</button><strong id="predictionsCalendarMonth"></strong><button type="button" onclick="tahminTakvimAy(1)" aria-label="Sonraki ay">›</button></div><div class="predictions-calendar-weekdays"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div><div id="predictionsCalendarDays" class="predictions-calendar-days"></div><div class="predictions-calendar-foot"><span id="predictionsCalendarChosen">Tarih seç</span><button type="button" onclick="tahminTarihiniUygula()">TARİHİ UYGULA</button></div></div></div><label for="predictionsMarket" style="display:block;font-weight:700;margin:8px 0 4px">🎯 Tahmin türü</label><select id="predictionsMarket" onchange="predictionScheduleRender()"><option value="all">Tüm tahminler · En yüksek ihtimal</option><option value="result">Maç sonucu · 1 / X / 2</option><option value="doubleChance">Çifte şans · 1X / X2 / 12</option><option value="under15">1,5 Alt</option><option value="over45">4,5 Üst</option><option value="teamGoals">Takım golü</option><option value="firstHalf">İlk yarı tahminleri</option><option value="secondHalf">İkinci yarı tahminleri</option><option value="btts">KG Var</option><option value="over25">2,5 Üst</option><option value="over35">3,5 Üst</option><option value="six">+6 Gol</option></select><label for="predictionsConfidence" style="display:block;font-weight:700;margin:8px 0 4px">🛡️ Minimum tahmin güveni</label><select id="predictionsConfidence" onchange="applyPredictionConfidenceFilter()"><option value="0">Tüm olasılıklar</option><option value="60">%60 ve üzeri</option><option value="65">%65 ve üzeri</option><option value="70">%70 ve üzeri</option><option value="75">%75 ve üzeri</option><option value="80">%80 ve üzeri</option></select><div id="predictionsStatus" class="small" aria-live="polite">Fikstür ve piyasa verileri hazırlanıyor...</div><div id="predictionsList"><div class="small">Tahminler hazırlanıyor...</div></div></div><p class="small">Kalite filtresini geçen en fazla 150 maç gösterilir. Model yüzdeleri tahmini olasılıklardır; kesin sonuç veya kazanç garantisi değildir.</p></section>
 
 
 
@@ -2059,7 +2081,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V878";;
+const APP_VERSION = "V879";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5315,6 +5337,14 @@ function tahminTarihSeciciyiAc(){
  const input=$("predictionsDate");if(!input)return;
  try{if(typeof input.showPicker==="function"){input.showPicker();return;}}catch(error){console.warn("Takvim showPicker kullanılamadı; yedek yöntem deneniyor:",error)}
  try{input.focus({preventScroll:true});input.click();}catch(error){console.warn("Takvim açılamadı:",error)}
+}
+let predictionRenderDebounceTimer=null;
+function predictionScheduleRender(){
+ if(predictionRenderDebounceTimer)clearTimeout(predictionRenderDebounceTimer);
+ predictionRenderDebounceTimer=setTimeout(()=>{
+  predictionRenderDebounceTimer=null;
+  tahminlerRender();
+ },140);
 }
 async function tahminlerRender(background=false){
  const token=++predictionListRenderToken,status=$("predictionsStatus"),list=$("predictionsList"),dateInput=$("predictionsDate"),marketSelect=$("predictionsMarket");
@@ -8803,6 +8833,14 @@ function istatistikDedektifiHeadToHead(home,away,date){
  return {homeWins,awayWins,draws,total:unique.size};
 }
 let detectiveUpcomingRenderToken=0;
+let detectiveRenderDebounceTimer=null;
+function detectiveScheduleRender(){
+ if(detectiveRenderDebounceTimer)clearTimeout(detectiveRenderDebounceTimer);
+ detectiveRenderDebounceTimer=setTimeout(()=>{
+  detectiveRenderDebounceTimer=null;
+  istatistikDedektifiRender();
+ },140);
+}
 function istatistikDedektifiRender(background=false){
  detectiveUpcomingRenderToken++;
  const status=$("detectiveStatus"),summary=$("detectiveSummary"),area=$("detectiveMatches");
@@ -8909,7 +8947,7 @@ function istatistikDedektifiRender(background=false){
   for(;cursor<end;cursor++)html.push(buildCard(upcomingFixtures[cursor],cursor));
   if(firstBatch)area.innerHTML=html.join("");
   else area.insertAdjacentHTML("beforeend",html.join(""));
-  if(cursor<upcomingFixtures.length)requestAnimationFrame(renderBatch);
+  if(cursor<upcomingFixtures.length)setTimeout(()=>requestAnimationFrame(renderBatch),24);
   else{matchWeatherAnnotate(area).catch(()=>{});detectiveH2HBuildIndexAsync();detectiveLoadHalfTimeData();}
  };
  renderBatch();

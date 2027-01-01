@@ -4470,7 +4470,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%100===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,4))}
+  if(i&&i%40===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,4))}
  }
  progress(HISTORY.length,HISTORY.length);
 }

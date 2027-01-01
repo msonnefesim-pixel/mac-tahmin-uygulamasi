@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V881";;
+const APP_VERSION = "V882";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5503,7 +5503,7 @@ async function tahminlerRender(background=false){
   // Her yeni parti tahmini tek seferde arşivle; tutan/yatan ölçeği bu kayıtlardan beslenir.
   predictionRecordStoreBatch(rows);
   rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
-  list.innerHTML="<div class='small' style='padding:5px 2px 10px;color:#aaa'>"+rows.length+" tahmin hazır · diğer maçlar hesaplanıyor…</div>"+predictionRowsHtml(rows.slice(0,150));
+  list.innerHTML="<div class='small' style='padding:5px 2px 10px;color:#aaa'>"+rows.length+" tahmin hazır · diğer maçlar hesaplanıyor…</div>"+predictionRowsHtml(rows);
   predictionRemoveStartedRows(list);
   predictionRefreshSuccessSummary();
   matchWeatherAnnotate(list).catch(()=>{});
@@ -5580,12 +5580,12 @@ async function tahminlerRender(background=false){
   if(best){
    if(best.source==="Resmî piyasa")marketOnly++;
    rows.push({m,best});
-   if(rows.length===1||rows.length%5===0){
+   if(rows.length===1||rows.length%20===0){
     renderReadyPredictions();
     status.textContent=rows.length+" tahmin hazır · kalan maçlar hesaplanıyor.";
    }
   }else oddsPendingFixtures.push({m,reason:opts.length?"Doğrulanmış oranı bulunan destekli ana tahmin yok":"Doğrulanmış oran eşleşmesi yok"});
-  if(i%7===6||i===fixtures.length-1){
+  if(i%20===19||i===fixtures.length-1){
    renderReadyPredictions();
    status.textContent=rows.length
     ?rows.length+" tahmin hazır · kalan maçlar hesaplanıyor."
@@ -5595,7 +5595,7 @@ async function tahminlerRender(background=false){
  }
  if((!background&&activeTabName!=="predictions")||token!==predictionListRenderToken)return;
  rows.sort((a,b)=>b.best.prob-a.best.prob||String(a.m.date+" "+a.m.time).localeCompare(String(b.m.date+" "+b.m.time)));
- const shown=rows.slice(0,150),marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
+ const shown=rows,marketName=marketSelect?.selectedOptions?.[0]?.textContent||"Tüm tahmin türleri";
  status.textContent=selectedDate+" · "+marketName+" · "+shown.length+" tahmin hazır · model seçimleri anında, resmî oranlar doğrulandıkça güncellenir.";
 
  predictionPreloadReadyKey=preloadKey;

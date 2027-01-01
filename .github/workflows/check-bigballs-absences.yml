@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Futbol sakatlik verisini tek istekle kontrol et
+      - name: Bes buyuk lig kapsam ve veri tazeligi kontrolu
         env:
           BIGBALLS_API_KEY: ${{ secrets.BIGBALLS_API_KEY }}
         run: |
@@ -23,48 +23,63 @@ jobs:
           import os
           import urllib.request
           import urllib.error
+          from collections import Counter
 
           key = os.environ.get("BIGBALLS_API_KEY", "").strip()
           if not key:
               raise SystemExit("BIGBALLS_API_KEY secret bulunamadi.")
 
-          url = "https://api.bigballsdata.com/v1/injuries?sport=football"
-          req = urllib.request.Request(url, headers={
-              "x-api-key": key,
-              "Accept": "application/json",
-              "User-Agent": "YaPaYCiN-Absence-ReadOnly-Check/1.0",
-          })
-
+          req = urllib.request.Request(
+              "https://api.bigballsdata.com/v1/injuries?sport=football",
+              headers={"x-api-key": key, "Accept": "application/json",
+                       "User-Agent": "YaPaYCiN-Absence-ReadOnly-Check/1.0"},
+          )
           try:
               with urllib.request.urlopen(req, timeout=25) as response:
                   status = response.status
                   payload = json.loads(response.read().decode("utf-8"))
           except urllib.error.HTTPError as exc:
               print(f"Big Balls API HTTP {exc.code}")
-              try:
-                  error_payload = json.loads(exc.read().decode("utf-8"))
-                  error = error_payload.get("error", {})
-                  print("API error:", error.get("code", "unknown"), "-", error.get("message", "no message"))
-              except Exception:
-                  print("API returned an unreadable error body.")
               raise SystemExit(1)
 
           data = payload.get("data") or {}
           meta = payload.get("meta") or {}
-          injuries = data.get("injuries")
-
-          def describe(value):
-              if isinstance(value, list):
-                  return {"type": "array", "count": len(value),
-                          "first_item_fields": sorted(value[0].keys()) if value and isinstance(value[0], dict) else []}
-              if isinstance(value, dict):
-                  return {"type": "object", "keys": sorted(value.keys()),
-                          "array_fields": {k: len(v) for k, v in value.items() if isinstance(v, list)}}
-              return {"type": type(value).__name__}
+          envelope = data.get("injuries") or {}
+          rows = envelope.get("value") if isinstance(envelope, dict) else envelope
+          if not isinstance(rows, list):
+              raise SystemExit("Injuries value is not an array; schema needs review.")
 
           print(f"HTTP: {status}")
-          print(f"Data as_of: {meta.get('as_of', 'not reported')}")
-          print("Injuries structure:", json.dumps(describe(injuries), ensure_ascii=False))
-          print("Top-level data fields:", ", ".join(sorted(data.keys())))
-          print("Read-only check: one API request. No player names, key, files, or prediction logic exposed.")
+          print(f"Snapshot as_of: {meta.get('as_of', 'not reported')}")
+          print(f"Provider fetchedAt: {envelope.get('fetchedAt', 'not reported') if isinstance(envelope, dict) else 'not reported'}")
+          print(f"Source: {envelope.get('source', 'not reported') if isinstance(envelope, dict) else 'not reported'}")
+          print(f"Records: {len(rows)}")
+          if rows:
+              print("Record field names:", ", ".join(sorted(rows[0].keys())))
+
+          # Only emit competition identifiers/counts; never player names or raw records.
+          counts = Counter()
+          for row in rows:
+              if not isinstance(row, dict):
+                  continue
+              league = row.get("league") or row.get("competition") or row.get("leagueName")
+              if isinstance(league, dict):
+                  league = league.get("name") or league.get("slug") or league.get("id")
+              if league is None and isinstance(row.get("fixture"), dict):
+                  fixture = row["fixture"]
+                  league = fixture.get("league") or fixture.get("competition")
+                  if isinstance(league, dict):
+                      league = league.get("name") or league.get("slug") or league.get("id")
+              if league is not None:
+                  counts[str(league)] += 1
+
+          if counts:
+              print("Competition counts:")
+              for league, count in sorted(counts.items()):
+                  print(f"  {league}: {count}")
+          else:
+              print("Competition fields not found at expected top-level locations.")
+              print("Inspect only field names above before writing a league mapper.")
+
+          print("Read-only: one request; no player names or API key printed; no app or prediction code changed.")
           PY

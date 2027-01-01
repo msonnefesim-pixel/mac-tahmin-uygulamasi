@@ -21,31 +21,25 @@ jobs:
           python - <<'PY'
           import json
           import os
-          import sys
           import urllib.request
           import urllib.error
-          from collections import Counter
 
           key = os.environ.get("BIGBALLS_API_KEY", "").strip()
           if not key:
               raise SystemExit("BIGBALLS_API_KEY secret bulunamadi.")
 
           url = "https://api.bigballsdata.com/v1/injuries?sport=football"
-          req = urllib.request.Request(
-              url,
-              headers={
-                  "x-api-key": key,
-                  "Accept": "application/json",
-                  "User-Agent": "YaPaYCiN-Absence-ReadOnly-Check/1.0",
-              },
-          )
+          req = urllib.request.Request(url, headers={
+              "x-api-key": key,
+              "Accept": "application/json",
+              "User-Agent": "YaPaYCiN-Absence-ReadOnly-Check/1.0",
+          })
 
           try:
               with urllib.request.urlopen(req, timeout=25) as response:
                   status = response.status
                   payload = json.loads(response.read().decode("utf-8"))
           except urllib.error.HTTPError as exc:
-              # Never print request headers or the API key.
               print(f"Big Balls API HTTP {exc.code}")
               try:
                   error_payload = json.loads(exc.read().decode("utf-8"))
@@ -57,32 +51,20 @@ jobs:
 
           data = payload.get("data") or {}
           meta = payload.get("meta") or {}
-          rows = data.get("injuries") or []
+          injuries = data.get("injuries")
+
+          def describe(value):
+              if isinstance(value, list):
+                  return {"type": "array", "count": len(value),
+                          "first_item_fields": sorted(value[0].keys()) if value and isinstance(value[0], dict) else []}
+              if isinstance(value, dict):
+                  return {"type": "object", "keys": sorted(value.keys()),
+                          "array_fields": {k: len(v) for k, v in value.items() if isinstance(v, list)}}
+              return {"type": type(value).__name__}
 
           print(f"HTTP: {status}")
-          print(f"Sport: {data.get('sport', 'not reported')}")
-          print(f"Rows: {data.get('count', len(rows))} (received: {len(rows)})")
           print(f"Data as_of: {meta.get('as_of', 'not reported')}")
-          print(f"Stale: {meta.get('stale', 'not reported')}")
-          if meta.get("message"):
-              print("Freshness note:", meta["message"])
-          print("Data fields:", ", ".join(sorted(data.keys())))
-          if rows:
-              print("First row fields:", ", ".join(sorted(rows[0].keys())))
-              league_counts = Counter()
-              for row in rows:
-                  league = row.get("league") or row.get("competition") or row.get("league_name")
-                  if not league and isinstance(row.get("match"), dict):
-                      league = row["match"].get("league") or row["match"].get("competition")
-                  if league:
-                      league_counts[str(league)] += 1
-              if league_counts:
-                  print("League distribution (no player names):")
-                  for league, count in sorted(league_counts.items()):
-                      print(f"  {league}: {count}")
-              else:
-                  print("League distribution: no league field exposed on injury rows.")
-          else:
-              print("No football injury rows were returned.")
-          print("Read-only check complete: one API request; no files or prediction logic changed.")
+          print("Injuries structure:", json.dumps(describe(injuries), ensure_ascii=False))
+          print("Top-level data fields:", ", ".join(sorted(data.keys())))
+          print("Read-only check: one API request. No player names, key, files, or prediction logic exposed.")
           PY

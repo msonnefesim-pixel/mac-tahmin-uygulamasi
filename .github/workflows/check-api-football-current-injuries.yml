@@ -1,0 +1,65 @@
+name: API Football Guncel Sakatlik Veri Kontrolu
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/check-api-football-current-injuries.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Bes buyuk lig icin 2026 sezonu verisini salt okunur kontrol et
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+          import urllib.error
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              raise SystemExit("API_FOOTBALL_KEY secret bulunamadi.")
+
+          leagues = {
+              "Premier League": 39,
+              "La Liga": 140,
+              "Serie A": 135,
+              "Bundesliga": 78,
+              "Ligue 1": 61,
+          }
+
+          for name, league_id in leagues.items():
+              query = urllib.parse.urlencode({"league": league_id, "season": 2026})
+              request = urllib.request.Request(
+                  "https://v3.football.api-sports.io/injuries?" + query,
+                  headers={"x-apisports-key": key, "Accept": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      payload = json.loads(response.read().decode("utf-8"))
+                      rows = payload.get("response") or []
+                      errors = payload.get("errors") or {}
+                      print(f"{name}: HTTP {response.status}; kayit={len(rows)}; hata_var={bool(errors)}")
+                      if rows and isinstance(rows[0], dict):
+                          first = rows[0]
+                          player = first.get("player") or {}
+                          print(
+                              f"  alanlar={','.join(sorted(first.keys()))}; "
+                              f"oyuncu_alanlari={','.join(sorted(player.keys())) if isinstance(player, dict) else 'yok'}"
+                          )
+              except urllib.error.HTTPError as exc:
+                  print(f"{name}: HTTP {exc.code}")
+              except Exception as exc:
+                  print(f"{name}: kontrol hatasi ({type(exc).__name__})")
+
+          print("Toplam en fazla 5 API istegi yapildi. Oyuncu isimleri yazdirilmadi; uygulama ve tahmin kodu degistirilmedi.")
+          PY

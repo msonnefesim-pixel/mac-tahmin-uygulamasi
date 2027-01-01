@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V885";;
+const APP_VERSION = "V886";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -2503,7 +2503,8 @@ async function trainLiveModelCalibration(force=false){
   liveModelCalibration=null;
   await new Promise(resolve=>{
    const batch=()=>{
-    const end=Math.min(index+8,rows.length);
+    if(document.visibilityState!=="visible"||activeTabName!=="home"){setTimeout(batch,1000);return;}
+    const end=Math.min(index+4,rows.length);
     for(;index<end;index++){
      const match=rows[index];let prediction;
      try{prediction=predictFootball(match)}catch(_){continue}
@@ -2514,7 +2515,7 @@ async function trainLiveModelCalibration(force=false){
      for(const [name,p,ok] of results){if(Number.isFinite(p)&&typeof ok==="boolean")marketRows.get(name)?.push({p,ok});}
      eligible++;
     }
-    if(index<rows.length){setTimeout(batch,12);return}
+    if(index<rows.length){setTimeout(batch,40);return}
     resolve();
    };
    setTimeout(batch,0);
@@ -2525,13 +2526,14 @@ async function trainLiveModelCalibration(force=false){
   await new Promise(resolve=>{
    let candidateIndex=0;
    const scoreBatch=()=>{
-    const stop=Math.min(candidateIndex+3,weightCandidates.length);
+    if(document.visibilityState!=="visible"||activeTabName!=="home"){setTimeout(scoreBatch,1000);return;}
+     const stop=Math.min(candidateIndex+2,weightCandidates.length);
     for(;candidateIndex<stop;candidateIndex++){
      const w=weightCandidates[candidateIndex];let score=0;
      for(const row of weightRows){const p=[0,0,0];row.p.forEach((v,k)=>{p[0]+=v.one*w[k];p[1]+=v.draw*w[k];p[2]+=v.two*w[k]});score+=(p[0]-(row.actual===0?1:0))**2+(p[1]-(row.actual===1?1:0))**2+(p[2]-(row.actual===2?1:0))**2;}
      score/=weightRows.length;if(score<bestScore){bestScore=score;bestWeights={blended:w[0],base:w[1],recent:w[2],brier:score};}
     }
-    if(candidateIndex<weightCandidates.length){setTimeout(scoreBatch,12);return}
+    if(candidateIndex<weightCandidates.length){setTimeout(scoreBatch,40);return}
     resolve();
    };
    setTimeout(scoreBatch,0);

@@ -40,6 +40,8 @@ try {
       time: item.time || "",
       home: item.home || "",
       away: item.away || "",
+      type: item.type || "",
+      combo: item.combo || "",
       pick: item.pick || "",
       prob: Number(item.prob)
     }));

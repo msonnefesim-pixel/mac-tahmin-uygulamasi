@@ -1525,16 +1525,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  content-visibility:visible!important;
  contain:none!important;
 }
-#detectiveMatches .match > *,
-#detectiveHistoryMatches .match > *,
-#detectiveUpcomingView .match > * {
- position:static!important;
- height:auto!important;
- min-height:0!important;
- max-height:none!important;
- visibility:visible!important;
- opacity:1!important;
-}
+/* V875: kart çocuklarının konumunu zorla değiştirme; doğal akış siyah katman titremesini azaltır. */
 #detectiveMatches .match .analysis-box,
 #detectiveHistoryMatches .match .analysis-box,
 #detectiveUpcomingView .match .analysis-box {
@@ -8174,13 +8165,20 @@ function istatistikDedektifiTeamStatsCompute(team,league,date){
  const values=rows.map(m=>{
   const isHome=sameTeamName(m.home,team);
   const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
+  return {own,opp};
+ });
+ // Devre verisini son 10 maçla sınırlama: lig indeksinde bulunmayan kayıtlarda
+ // doğrulanmış takım geçmişinden en fazla 40 maça kadar geriye git.
+ const periodValues=venueRows.map(m=>{
+  const isHome=sameTeamName(m.home,team);
+  const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
   const halfValid=num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
   const halfOwn=halfValid?Number(isHome?m.ht_home:m.ht_away):null;
   const halfOpp=halfValid?Number(isHome?m.ht_away:m.ht_home):null;
-  return {own,opp,halfOwn,halfOpp,secondOwn:halfValid?own-halfOwn:null,secondOpp:halfValid?opp-halfOpp:null};
+  return {halfOwn,halfOpp,secondOwn:halfValid?own-halfOwn:null,secondOpp:halfValid?opp-halfOpp:null};
  });
  const periodStats=(keyOwn,keyOpp)=>{
-  const valid=values.filter(x=>Number.isFinite(x[keyOwn])&&Number.isFinite(x[keyOpp]));
+  const valid=periodValues.filter(x=>Number.isFinite(x[keyOwn])&&Number.isFinite(x[keyOpp]));
   return valid.length?{sample:valid.length,scored:avg(valid.map(x=>x[keyOwn])),conceded:avg(valid.map(x=>x[keyOpp])),scoredTotal:valid.reduce((n,x)=>n+x[keyOwn],0),concededTotal:valid.reduce((n,x)=>n+x[keyOpp],0)}:null;
  };
  const venueStats=(matches,isHome)=>{
@@ -8855,8 +8853,12 @@ function istatistikDedektifiRender(){
  const buildCard=(m,index)=>{
   const home=istatistikDedektifiTeamStats(m.home,m.league_id,m.date);
   const away=istatistikDedektifiTeamStats(m.away,m.league_id,m.date);
+  // H2H indeksi ilk açılışta tüm arşivi tarayabildiği için ilk kartların görünmesini bekletme.
+  // İlk görünümde güvenli boş sonuç kullanılır; indeks sonraki çizimlerde hazır olduğunda hesaplanır.
   let headToHead={homeWins:0,awayWins:0,draws:0,total:0};
-  try{headToHead=istatistikDedektifiHeadToHead(m.home,m.away,m.date)||headToHead;}catch(error){console.warn("Dedektif karşılıklı maç geçmişi atlandı:",error);}
+  if(detectiveH2HHistoryIndexSource===HISTORY&&detectiveH2HArchiveSource===H2H_HISTORY){
+   try{headToHead=istatistikDedektifiHeadToHead(m.home,m.away,m.date)||headToHead;}catch(error){console.warn("Dedektif karşılıklı maç geçmişi atlandı:",error);}
+  }
   const dateLabel=new Date(String(m.date).slice(0,10)+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",day:"2-digit",month:"short"});
   const signals=[];
   if(home.sample>=3&&away.sample>=3){

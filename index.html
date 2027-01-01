@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V889";;
+const APP_VERSION = "V890";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4479,15 +4479,18 @@ let backgroundPreloadTasks=[];
 // V669: Ana futbol verileri hazır olduktan sonra ortak sekme verilerini düşük öncelikle ısıt.
 // V734: Ağır sekmeler arka planda otomatik hesaplanmaz. Her bölüm kendi sekmesi açıldığında yüklenir.
 function scheduleBackgroundPreload(){
- // V885: Premium ekranlar uygulama boşta olsa bile otomatik taranmaz.
- // Tahminler kendi cache-preload mekanizmasını kullanır; Dedektif yalnızca
- // kullanıcı sekmeyi açtığında hesaplanır. Böylece aynı anda iki ağır render
- // ana iş parçacığını ve mobil RAM'i gereksiz yere meşgul etmez.
- if(backgroundPreloadTimer)clearTimeout(backgroundPreloadTimer);
- backgroundPreloadTimer=null;
- backgroundPreloadStarted=false;
+ // V890: İki premium ekranı kullanıcı başka sekmedeyken de hazırla,
+ // ancak aynı anda değil; sırayla ve boşta çalışma zamanında yürüt.
+ if(!footballIndexesReady||!iddaaYuklendi||backgroundPreloadStarted)return;
+ backgroundPreloadStarted=true;
  backgroundPreloadIndex=0;
- backgroundPreloadTasks=[];
+ backgroundPreloadTasks=[
+  ()=>tahminlerRender(true),
+  ()=>istatistikDedektifiRender(true)
+ ];
+ if(backgroundPreloadTimer)clearTimeout(backgroundPreloadTimer);
+ const start=()=>{if(document.visibilityState!=="visible"){backgroundPreloadTimer=setTimeout(start,1500);return;}backgroundPreloadNext();};
+ if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:12000});else backgroundPreloadTimer=setTimeout(start,5000);
 }
 function backgroundPreloadNext(){
  if(!footballIndexesReady||!iddaaYuklendi){backgroundPreloadStarted=false;return;}

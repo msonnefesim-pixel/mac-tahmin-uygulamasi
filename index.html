@@ -1539,55 +1539,14 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 }
 
 
-/* V872 · Android/Samsung uzun sayfa kaydırma kararması: GPU katmanlarını sadeleştir.
-   Kaydırma sırasında pahalı filtre, animasyon, sabit arka plan ve paint containment kullanma. */
+/* V876 · Mobil Chrome: yalnızca sayfa kaydırma davranışını düzelt; tüm DOM katmanlarına
+   global transform/contain/animation zorlaması uygulama. */
 @media (hover:none) and (pointer:coarse){
- html,body{
-  min-height:100%;
-  height:auto!important;
-  overflow-x:hidden!important;
-  overflow-y:visible!important;
-  background:#101010!important;
-  background-attachment:scroll!important;
-  scroll-behavior:auto!important;
- }
- body{
-  -webkit-transform:none!important;
-  transform:none!important;
-  -webkit-filter:none!important;
-  filter:none!important;
-  perspective:none!important;
-  -webkit-perspective:none!important;
-  isolation:auto!important;
- }
- body *{
-  content-visibility:visible!important;
-  contain:none!important;
-  will-change:auto!important;
-  background-attachment:scroll!important;
-  -webkit-backface-visibility:visible!important;
-  backface-visibility:visible!important;
- }
- body *:not(svg):not(path){
-  animation:none!important;
-  transition:none!important;
- }
- /* Büyük listelerde ve kartlarda gölge/filtre katmanları kaydırma sırasında yeniden rasterize edilmesin. */
- .panel,.match,.pro-match,.nba-card,.coupon-card,.live-score-card,
- .football-prediction-hero,.home-welcome,.featured-section,
- #predictionsList,#predictionsList>*,
- #macList,#matchesList,#detectiveMatches,#detectiveHistoryMatches,
- #detectiveUpcomingView,#basketballMatches{
-  transform:none!important;
-  -webkit-transform:none!important;
-  filter:none!important;
-  -webkit-filter:none!important;
-  perspective:none!important;
-  -webkit-perspective:none!important;
-  contain:none!important;
-  content-visibility:visible!important;
-  background-attachment:scroll!important;
-  will-change:auto!important;
+ html,body{min-height:100%;height:auto;overflow-x:hidden;background:#101010;background-attachment:scroll;scroll-behavior:auto}
+ #detectiveMatches,#detectiveHistoryMatches,#detectiveUpcomingView{overflow:visible;overscroll-behavior-y:contain}
+ #detectiveMatches .match,#detectiveHistoryMatches .match,#detectiveUpcomingView .match{
+  transform:none;filter:none;content-visibility:visible;contain:layout style;
+  background-attachment:scroll;-webkit-tap-highlight-color:transparent;
  }
 }
 
@@ -2098,7 +2057,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V875";;
+const APP_VERSION = "V876";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -4511,7 +4470,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%40===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,8))}
+  if(i&&i%100===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,4))}
  }
  progress(HISTORY.length,HISTORY.length);
 }
@@ -8751,47 +8710,49 @@ function detectiveH2HTeamKey(value){
  const aliases={hull:"hullcity",leeds:"leedsunited",spurs:"tottenhamhotspur",tottenham:"tottenhamhotspur",mancity:"manchestercity",nottmforest:"nottinghamforest",newcastle:"newcastleunited",brighton:"brightonhovealbion",ipswich:"ipswichtown",westham:"westhamunited",wolves:"wolverhamptonwanderers",palace:"crystalpalace"};
  return aliases[base]||base;
 }
+let detectiveH2HBuildPromise=null,detectiveH2HBuildToken=0;
+async function detectiveH2HBuildIndexAsync(){
+ if(detectiveH2HHistoryIndexSource===HISTORY&&detectiveH2HArchiveSource===H2H_HISTORY)return;
+ if(detectiveH2HBuildPromise)return detectiveH2HBuildPromise;
+ const historySource=HISTORY,archiveSource=H2H_HISTORY,token=++detectiveH2HBuildToken;
+ detectiveH2HBuildPromise=(async()=>{
+  const grouped=new Map(),sources=[Array.isArray(historySource)?historySource:[],...Object.values(archiveSource||{}).filter(Array.isArray)];
+  let sourceIndex=0,rowIndex=0,processed=0;
+  await new Promise(resolve=>setTimeout(resolve,0));
+  while(sourceIndex<sources.length){
+   if(token!==detectiveH2HBuildToken||historySource!==HISTORY||archiveSource!==H2H_HISTORY)return;
+   const rows=sources[sourceIndex],end=Math.min(rowIndex+350,rows.length);
+   for(;rowIndex<end;rowIndex++){
+    const m=rows[rowIndex];if(!m||isIsraeliLeagueMatch(m))continue;
+    const h=detectiveH2HTeamKey(m.home),a=detectiveH2HTeamKey(m.away);if(!h||!a)continue;
+    const pair=[h,a].sort().join("|");if(!grouped.has(pair))grouped.set(pair,[]);grouped.get(pair).push(m);
+   }
+   processed+=end-(rowIndex-(end-rowIndex));
+   if(rowIndex>=rows.length){sourceIndex++;rowIndex=0;}
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(token!==detectiveH2HBuildToken||historySource!==HISTORY||archiveSource!==H2H_HISTORY)return;
+  detectiveH2HHistoryIndex=grouped;detectiveH2HHistoryIndexSource=historySource;detectiveH2HArchiveSource=archiveSource;
+  detectiveH2HBuildPromise=null;
+  if(activeTabName==="betTrends")istatistikDedektifiRender();
+ })().catch(error=>{detectiveH2HBuildPromise=null;console.warn("Dedektif H2H indeksi oluşturulamadı:",error)});
+ return detectiveH2HBuildPromise;
+}
 function istatistikDedektifiHeadToHead(home,away,date){
  const h=detectiveH2HTeamKey(home),a=detectiveH2HTeamKey(away),cutoff=String(date||"").slice(0,10);
- if(!h||!a||!/\d{4}-\d{2}-\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
- const key=[h,a].sort().join("|");
- // V832: Tüm geçmişi her yeni eşleşme için yeniden tarama. Arşivi tek geçişte
- // eşleşme anahtarlarına ayır; sonraki maç kartları O(1) indeks erişimi kullansın.
- if(detectiveH2HHistoryIndexSource!==HISTORY||detectiveH2HArchiveSource!==H2H_HISTORY){
-  const grouped=new Map();
-  const add=(m)=>{
-   if(!m||isIsraeliLeagueMatch(m))return;
-   const mh=detectiveH2HTeamKey(m.home),ma=detectiveH2HTeamKey(m.away);
-   if(!mh||!ma)return;
-   const pair=[mh,ma].sort().join("|");
-   if(!grouped.has(pair))grouped.set(pair,[]);
-   grouped.get(pair).push(m);
-  };
-  for(const m of (Array.isArray(HISTORY)?HISTORY:[]))add(m);
-  for(const rows of Object.values(H2H_HISTORY||{}))if(Array.isArray(rows))for(const m of rows)add(m);
-  detectiveH2HHistoryIndex.clear();
-  for(const [pair,rows] of grouped)detectiveH2HHistoryIndex.set(pair,rows);
-  detectiveH2HHistoryIndexSource=HISTORY;
-  detectiveH2HArchiveSource=H2H_HISTORY;
- }
- const indexed=detectiveH2HHistoryIndex.get(key)||[];
- const unique=new Map();
+ if(!h||!a||!/^\\d{4}-\\d{2}-\\d{2}$/.test(cutoff))return {homeWins:0,awayWins:0,draws:0,total:0};
+ if(detectiveH2HHistoryIndexSource!==HISTORY||detectiveH2HArchiveSource!==H2H_HISTORY)return {homeWins:0,awayWins:0,draws:0,total:0};
+ const key=[h,a].sort().join("|"),indexed=detectiveH2HHistoryIndex.get(key)||[],unique=new Map();
  for(const m of indexed){
-  const matchDate=String(m.date||"").slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
-  const fh=Number(m.ft_home),fa=Number(m.ft_away);
-  if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
-  const mh=detectiveH2HTeamKey(m.home);
-  const rowKey=matchDate+"|"+key;
+  const matchDate=String(m.date||"").slice(0,10);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)||matchDate>=cutoff)continue;
+  const fh=Number(m.ft_home),fa=Number(m.ft_away);if(!Number.isFinite(fh)||!Number.isFinite(fa)||fh<0||fa<0)continue;
+  const mh=detectiveH2HTeamKey(m.home),rowKey=matchDate+"|"+key;
   if(!unique.has(rowKey))unique.set(rowKey,{homeIsCurrentHome:mh===h,home:fh,away:fa});
  }
  let homeWins=0,awayWins=0,draws=0;
  for(const row of unique.values()){
-  const currentHomeScore=row.homeIsCurrentHome?row.home:row.away;
-  const currentAwayScore=row.homeIsCurrentHome?row.away:row.home;
-  if(currentHomeScore>currentAwayScore)homeWins++;
-  else if(currentHomeScore<currentAwayScore)awayWins++;
-  else draws++;
+  const hs=row.homeIsCurrentHome?row.home:row.away,as=row.homeIsCurrentHome?row.away:row.home;
+  if(hs>as)homeWins++;else if(hs<as)awayWins++;else draws++;
  }
  return {homeWins,awayWins,draws,total:unique.size};
 }
@@ -8903,7 +8864,7 @@ function istatistikDedektifiRender(){
   if(firstBatch)area.innerHTML=html.join("");
   else area.insertAdjacentHTML("beforeend",html.join(""));
   if(cursor<upcomingFixtures.length)requestAnimationFrame(renderBatch);
-  else matchWeatherAnnotate(area).catch(()=>{});
+  else{matchWeatherAnnotate(area).catch(()=>{});detectiveH2HBuildIndexAsync();}
  };
  renderBatch();
 }

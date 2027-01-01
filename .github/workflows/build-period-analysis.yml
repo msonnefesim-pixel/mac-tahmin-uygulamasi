@@ -1,10 +1,6 @@
 name: Geçmiş Model Raporunu Ayrı Üret
 
 on:
-  workflow_run:
-    workflows: ["Mac Verilerini Getir"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +16,6 @@ concurrency:
 
 jobs:
   build-report:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

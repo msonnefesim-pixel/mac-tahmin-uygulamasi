@@ -8117,6 +8117,27 @@ function istatistikDedektifiTeamStats(team,league,date){
  detectiveTeamStatsCache.set(key,result);
  return result;
 }
+let detectiveHalfTimeIndex=null,detectiveHalfTimeLoading=null;
+async function detectiveLoadHalfTimeData(){
+ if(detectiveHalfTimeIndex)return detectiveHalfTimeIndex;
+ if(detectiveHalfTimeLoading)return detectiveHalfTimeLoading;
+ detectiveHalfTimeLoading=(async()=>{
+  const response=await fetch("./iyms-veri.json",{cache:"default"});
+  if(!response.ok)throw new Error("Devre skorları dosyası okunamadı");
+  const data=await response.json(),index=new Map(),rows=Array.isArray(data.matches)?data.matches:[];
+  for(let i=0;i<rows.length;i++){
+   const m=rows[i],date=String(m.date||"").slice(0,10),hh=m.ht_home,ha=m.ht_away;
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!num(hh)||!num(ha)||!m.home||!m.away)continue;
+   const key=date+"|"+teamNameKey(m.home)+"|"+teamNameKey(m.away);
+   if(!index.has(key))index.set(key,{ht_home:Number(hh),ht_away:Number(ha),source:String(m.source||"iyms-veri")});
+   if(i&&i%500===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  detectiveHalfTimeIndex=index;detectiveTeamStatsCache.clear();
+  if(activeTabName==="betTrends")istatistikDedektifiRender();
+  return index;
+ })().catch(error=>{detectiveHalfTimeLoading=null;console.warn("Dedektif devre verisi yüklenemedi:",error);return null});
+ return detectiveHalfTimeLoading;
+}
 function istatistikDedektifiTeamStatsCompute(team,league,date){
  const rows=previousMatches(team,league,date,10).filter(m=>num(m.ft_home)&&num(m.ft_away)).slice(0,10);
  const venueRows=previousMatches(team,league,date,40).filter(m=>num(m.ft_home)&&num(m.ft_away));
@@ -8131,9 +8152,12 @@ function istatistikDedektifiTeamStatsCompute(team,league,date){
  const periodValues=venueRows.map(m=>{
   const isHome=sameTeamName(m.home,team);
   const own=Number(isHome?m.ft_home:m.ft_away),opp=Number(isHome?m.ft_away:m.ft_home);
-  const halfValid=num(m.ht_home)&&num(m.ht_away)&&Number(m.ft_home)>=Number(m.ht_home)&&Number(m.ft_away)>=Number(m.ht_away);
-  const halfOwn=halfValid?Number(isHome?m.ht_home:m.ht_away):null;
-  const halfOpp=halfValid?Number(isHome?m.ht_away:m.ht_home):null;
+  const externalHalf=detectiveHalfTimeIndex?.get(String(m.date||"").slice(0,10)+"|"+teamNameKey(m.home)+"|"+teamNameKey(m.away));
+  const htHome=num(m.ht_home)?Number(m.ht_home):externalHalf?.ht_home;
+  const htAway=num(m.ht_away)?Number(m.ht_away):externalHalf?.ht_away;
+  const halfValid=Number.isFinite(htHome)&&Number.isFinite(htAway)&&Number(m.ft_home)>=htHome&&Number(m.ft_away)>=htAway;
+  const halfOwn=halfValid?Number(isHome?htHome:htAway):null;
+  const halfOpp=halfValid?Number(isHome?htAway:htHome):null;
   return {halfOwn,halfOpp,secondOwn:halfValid?own-halfOwn:null,secondOpp:halfValid?opp-halfOpp:null};
  });
  const periodStats=(keyOwn,keyOpp)=>{
@@ -8864,7 +8888,7 @@ function istatistikDedektifiRender(){
   if(firstBatch)area.innerHTML=html.join("");
   else area.insertAdjacentHTML("beforeend",html.join(""));
   if(cursor<upcomingFixtures.length)requestAnimationFrame(renderBatch);
-  else{matchWeatherAnnotate(area).catch(()=>{});detectiveH2HBuildIndexAsync();}
+  else{matchWeatherAnnotate(area).catch(()=>{});detectiveH2HBuildIndexAsync();detectiveLoadHalfTimeData();}
  };
  renderBatch();
 }

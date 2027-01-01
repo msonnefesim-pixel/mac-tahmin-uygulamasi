@@ -13,7 +13,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Beş lig ESPN uç noktalarını kontrol et
+      - name: Beş lig ESPN JSON yapısını incele
         run: |
           python - <<'PY'
           import json
@@ -28,6 +28,21 @@ jobs:
               "Ligue 1": "fra.1",
           }
 
+          def shape(value, depth=0):
+              if isinstance(value, dict):
+                  result = {"type": "object", "keys": sorted(value.keys())[:30]}
+                  if depth < 2:
+                      for key in ("injuries", "teams", "items", "athletes", "team", "player", "athlete", "status", "details"):
+                          if key in value:
+                              result[key] = shape(value[key], depth + 1)
+                  return result
+              if isinstance(value, list):
+                  result = {"type": "array", "length": len(value)}
+                  if value and depth < 2:
+                      result["first_item"] = shape(value[0], depth + 1)
+                  return result
+              return {"type": type(value).__name__}
+
           failures = 0
           for name, slug in leagues.items():
               url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/injuries"
@@ -39,30 +54,9 @@ jobs:
                   with urllib.request.urlopen(req, timeout=15) as response:
                       status = response.status
                       payload = json.loads(response.read().decode("utf-8"))
-                  rows = payload.get("teams") if isinstance(payload, dict) else None
-                  if not isinstance(rows, list):
-                      rows = payload.get("items") if isinstance(payload, dict) else None
-                  if not isinstance(rows, list):
-                      rows = payload if isinstance(payload, list) else []
-
-                  team_rows = 0
-                  injury_entries = 0
-                  sample_keys = []
-                  for row in rows:
-                      if not isinstance(row, dict):
-                          continue
-                      team = row.get("team") or row.get("competitor") or row
-                      if isinstance(team, dict) and any(team.get(k) for k in ("displayName", "display_name", "name")):
-                          team_rows += 1
-                      entries = row.get("injuries") or row.get("athletes")
-                      if isinstance(entries, dict):
-                          entries = entries.get("items") or entries.get("athletes") or entries.get("injuries") or []
-                      if isinstance(entries, list):
-                          injury_entries += len(entries)
-                          if entries and isinstance(entries[0], dict) and not sample_keys:
-                              sample_keys = sorted(entries[0].keys())[:18]
-
-                  print(f"{name} ({slug}): HTTP {status}; top-level={list(payload.keys())[:12] if isinstance(payload, dict) else type(payload).__name__}; team_rows={team_rows}; injury_entries={injury_entries}; sample_entry_keys={sample_keys}")
+                  injury_data = payload.get("injuries") if isinstance(payload, dict) else None
+                  print(f"{name} ({slug}): HTTP {status}; response_shape={json.dumps(shape(payload), ensure_ascii=False)}")
+                  print(f"{name} ({slug}): injuries_shape={json.dumps(shape(injury_data), ensure_ascii=False)}")
                   if status != 200:
                       failures += 1
               except urllib.error.HTTPError as exc:
@@ -74,5 +68,5 @@ jobs:
 
           if failures:
               raise SystemExit(f"{failures} league endpoint(s) failed.")
-          print("All five ESPN endpoints responded successfully. Data availability is reported separately above.")
+          print("All five ESPN endpoints responded. JSON structure inspection completed.")
           PY

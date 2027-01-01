@@ -488,7 +488,7 @@ button{transition:filter .15s ease,transform .15s ease}button:active{transform:s
 .football-possibility-title{font-size:16px;line-height:1.4;font-weight:900;color:#fff}
 .football-possibility-subtitle{font-size:10px;line-height:1.5;color:#aaa;margin-top:4px}
 .football-possibility-close{width:40px!important;height:40px;flex:0 0 40px;margin:0!important;padding:0!important;border-radius:50%!important;background:#3b2024!important;border:1px solid #a34a54!important;color:#fff!important;font-size:21px!important}
-.football-possibility-note{margin:10px 0;padding:9px 10px;background:#211b0b;border:1px solid #665116;border-radius:8px;color:#e9d58c;font-size:10px;line-height:1.5}
+.football-possibility-note{margin:9px 0 10px;padding:8px 10px;background:linear-gradient(135deg,#211b0b,#19170f);border:1px solid #665116;border-radius:9px;color:#d9d1b6;font-size:10px;line-height:1.45;display:grid;gap:4px}.football-possibility-note-title{color:#ffe36a;font-size:11px;font-weight:900;margin-bottom:1px}.football-possibility-note b{color:#f5d45b}.football-possibility-note-foot{color:#999;font-size:9px;margin-top:1px}
 .football-possibility-market{margin:10px 0;padding:10px;background:#202020;border:1px solid #414141;border-radius:10px}
 .football-possibility-market-title{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f5d45b;font-size:13px;font-weight:900;line-height:1.35}
 .football-possibility-line{font-size:10px;color:#999;margin-top:3px}
@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V893";;
+const APP_VERSION = "V894";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9807,7 +9807,7 @@ async function footballOpenPossibilities(button){
   }
   let model=null;
   try{const linked=iddaaFixture(event);if(linked){const base=predictFootball(linked);model=iddaaAdjustedPrediction(linked,base)||base}}catch(error){console.warn("İhtimal penceresi model verisi:",error)}
-  let html=footballHeadToHeadHtml(home,away,fixture.date)+"<div class='football-possibility-note'>Yalnızca yasal İddaa bülteninde oranı geçerli seçenekler gösterilir. Yüzde, aynı marketteki açık oranlardan marjı çıkarılarak hesaplanan piyasa olasılığıdır. Model yüzdesi yalnızca modelin gerçekten hesapladığı seçeneklerde ayrıca gösterilir. Sarı çerçeve o markette öne çıkan seçeneği belirtir; garanti veya bahis tavsiyesi değildir.</div>";
+  let html="<div class='football-possibility-note'><div class='football-possibility-note-title'>ⓘ Yüzdeler ne anlama geliyor?</div><div><b>Piyasa olasılığı:</b> İddaa oranlarından hesaplanır; bahis piyasasının o seçeneğe verdiği yaklaşık ihtimali gösterir.</div><div><b>YaPaYCiN modeli:</b> Takımların geçmiş performansı ve mevcut istatistiklerden kendi tahminini üretir; bahis oranından bağımsızdır.</div><div class='football-possibility-note-foot'>İki yüzde farklı olabilir. Hiçbiri kesin sonuç veya kazanç garantisi değildir.</div></div>"+footballHeadToHeadHtml(home,away,fixture.date);
   html+="<div class='small' style='margin:8px 2px;color:#aaa'>Açık market: <b style='color:#f5d45b'>"+markets.length+"</b> · Güncel bülten: "+iddaaEsc(iddaaUpdated||"Saat bilgisi yok")+"</div>";
   markets.forEach(entry=>{
    const m=entry.market,items=entry.valid.map(x=>({...x,modelProb:footballPossibilityModelProbability(m,x.o,model)}));

@@ -1440,7 +1440,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
 @media(max-width:380px){#ligRadarBolumu>.panel:nth-of-type(2){gap:8px;padding:10px!important}#ligRadarBolumu>.panel:nth-of-type(2) select{font-size:11px;padding:7px 5px}#ligRadarBolumu #ligRadarStats .summary-item{min-height:68px}}
 
 /* V850 · Anasayfa: iki doğrulanmış kupon ve hızlı bölüm geçişleri */
-.home-dashboard{padding-bottom:14px}.home-coupon-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}.home-coupon-card{padding:12px;background:linear-gradient(145deg,#202020,#151515);border:1px solid #514313;border-left:4px solid #f5c400;border-radius:12px}.home-coupon-card.danger{border-left-color:#c8102e}.home-coupon-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.home-coupon-head b{color:#ffe16a;font-size:14px}.home-coupon-head small{color:#aaa;font-size:10px}.home-coupon-state{font-size:10px;color:#8be0a0;font-weight:900;white-space:nowrap}.home-coupon-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #333;font-size:11px}.home-coupon-row>span:first-child{min-width:0;overflow-wrap:anywhere;color:#eee}.home-coupon-row strong{display:block;color:#ffe16a;font-size:11px;margin-top:2px}.home-coupon-row em{font-style:normal;color:#bcbcbc;white-space:nowrap;font-size:10px}.home-coupon-loading{padding:16px;text-align:center;border:1px dashed #66551b;border-radius:10px;color:#c9bd91;font-size:12px}.home-all-coupons{margin:2px 0 10px;background:#302600;color:#ffe16a;border:1px solid #806800}.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.home-shortcuts button{margin:0;min-height:65px;text-align:left;padding:10px;background:#202020;color:#fff;border:1px solid #4b4540;border-radius:10px}.home-shortcuts b,.home-shortcuts small{display:block}.home-shortcuts b{font-size:12px}.home-shortcuts small{font-size:10px;color:#aaa;margin-top:5px;font-weight:400}@media(max-width:350px){.home-shortcuts{grid-template-columns:1fr}}
+.home-dashboard{padding-bottom:14px}.home-coupon-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}.home-coupon-card{padding:12px;background:linear-gradient(145deg,#202020,#151515);border:1px solid #514313;border-left:4px solid #f5c400;border-radius:12px}.home-coupon-card.danger{border-left-color:#c8102e}.home-coupon-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.home-coupon-head b{color:#ffe16a;font-size:14px}.home-coupon-head small{color:#aaa;font-size:10px}.home-coupon-state{font-size:10px;color:#8be0a0;font-weight:900;white-space:nowrap}.home-coupon-result{display:flex;align-items:center;gap:7px;white-space:nowrap}.home-coupon-result .coupon-status{font-size:15px;line-height:1}.home-coupon-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #333;font-size:11px}.home-coupon-row>span:first-child{min-width:0;overflow-wrap:anywhere;color:#eee}.home-coupon-row strong{display:block;color:#ffe16a;font-size:11px;margin-top:2px}.home-coupon-row em{font-style:normal;color:#bcbcbc;white-space:nowrap;font-size:10px}.home-coupon-loading{padding:16px;text-align:center;border:1px dashed #66551b;border-radius:10px;color:#c9bd91;font-size:12px}.home-all-coupons{margin:2px 0 10px;background:#302600;color:#ffe16a;border:1px solid #806800}.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.home-shortcuts button{margin:0;min-height:65px;text-align:left;padding:10px;background:#202020;color:#fff;border:1px solid #4b4540;border-radius:10px}.home-shortcuts b,.home-shortcuts small{display:block}.home-shortcuts b{font-size:12px}.home-shortcuts small{font-size:10px;color:#aaa;margin-top:5px;font-weight:400}@media(max-width:350px){.home-shortcuts{grid-template-columns:1fr}}
 /* V859 · Samsung Android/Chrome: uzun analiz listelerinde kaydırma sırasında siyah katman oluşmasını önle.
    V857'deki kapsayıcı düzeltmesini genişlet: alt kartlarda WebKit compositing, clipping ve
    arka plan sabitleme zorlamalarını kapat. Hesaplama ve tahmin akışına müdahale etmez. */
@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V895";;
+const APP_VERSION = "V896";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9515,19 +9515,37 @@ function homeCouponsRender(){
   console.warn("Anasayfa kuponları yüklenemedi:",error);
  }).finally(()=>{homeCouponLoadPromise=null});
 }
+const HOME_COUPON_REMOVE_DELAY=30*60*1000;
+function homeCouponFinishedKey(data,def){return "yapaycinHomeCouponFinishedAtV1:"+String(data.date||today())+":"+def.id}
+function homeCouponResultState(item){
+ if(cIsPostponed(item))return null;
+ return cResult(item);
+}
 function homeCouponsPaint(data){
  const root=$("homeCouponCards");if(!root)return;
  const defs=[{id:"banko",title:"GÜVENLİ KUPON",sub:"Daha düşük riskli seçimler",target:3,klass:""},{id:"mixed",title:"DENGELİ KUPON",sub:"Dengeli risk dağılımı",target:3,klass:"danger"}];
- root.innerHTML=defs.map(def=>{
+ const visible=[];
+ defs.forEach(def=>{
   const items=Array.isArray(data[def.id])?data[def.id].slice(0,def.target):[];
+  const results=items.map(item=>homeCouponResultState(item));
+  const allFinished=items.length>0&&results.length===items.length&&results.every(result=>result!==null);
+  const key=homeCouponFinishedKey(data,def);
+  let finishedAt=0;
+  try{finishedAt=Number(localStorage.getItem(key)||0);if(allFinished&&!finishedAt){finishedAt=Date.now();localStorage.setItem(key,String(finishedAt));}else if(!allFinished&&finishedAt){localStorage.removeItem(key);finishedAt=0;}}catch(e){if(allFinished)finishedAt=Date.now();}
+  if(allFinished&&finishedAt&&Date.now()-finishedAt>=HOME_COUPON_REMOVE_DELAY)return;
   const rows=items.map((item,index)=>{
    const pct=Number.isFinite(Number(item.prob))?"%"+(Number(item.prob)*100).toFixed(1):"—";
-   return "<div class='home-coupon-row'><span>"+(index+1)+". "+liveEsc(item.home)+" – "+liveEsc(item.away)+"<strong>"+liveEsc(item.pick||"Tahmin")+"</strong></span><em>"+pct+"</em></div>";
+   const result=results[index];
+   const status=result===true?"<b class='coupon-status hit' aria-label='Tahmin tuttu'>✓</b>":result===false?"<b class='coupon-status miss' aria-label='Tahmin tutmadı'>✕</b>":"<b class='coupon-status pending' aria-label='Sonuç bekleniyor'>◷</b>";
+   return "<div class='home-coupon-row'><span>"+(index+1)+". "+liveEsc(item.home)+" – "+liveEsc(item.away)+"<strong>"+liveEsc(item.pick||"Tahmin")+"</strong></span><span class='home-coupon-result'>"+status+"<em>"+pct+"</em></span></div>";
   }).join("");
-  return "<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+items.length+"/"+def.target+" MAÇ</span></div>"+(rows||"<div class='home-coupon-loading'>Yeterli doğrulanmış seçim bulunamadı. Kupon eksik maçla tamamlanmaz.</div>")+"</article>";
- }).join("");
+  const state=allFinished?"MAÇLAR BİTTİ · 30 DK":items.length+"/"+def.target+" MAÇ";
+  visible.push("<article class='home-coupon-card "+def.klass+"'><div class='home-coupon-head'><span><b>"+def.title+"</b><br><small>"+def.sub+"</small></span><span class='home-coupon-state'>"+state+"</span></div>"+(rows||"<div class='home-coupon-loading'>Yeterli doğrulanmış seçim bulunamadı. Kupon eksik maçla tamamlanmaz.</div>")+"</article>");
+ });
+ root.innerHTML=visible.join("");
 }
 homeCouponsRender();
+setInterval(()=>{if(homeCouponPayload&&activeTabName==="home")homeCouponsPaint(homeCouponPayload)},15000);
 
 function liveEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 /* Anasayfa kuponları, ana maç indeksleri hazır olduğunda veya sekme açıldığında çizilir. */

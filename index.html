@@ -1545,9 +1545,11 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  html,body{min-height:100%;height:auto;overflow-x:hidden;background:#101010;background-attachment:scroll;scroll-behavior:auto}
  #detectiveMatches,#detectiveHistoryMatches,#detectiveUpcomingView{overflow:visible;overscroll-behavior-y:contain}
  #detectiveMatches .match,#detectiveHistoryMatches .match,#detectiveUpcomingView .match{
-  transform:none;filter:none;content-visibility:visible;
+  transform:none;filter:none;content-visibility:visible!important;
   background-attachment:scroll;-webkit-tap-highlight-color:transparent;
  }
+ #detectiveMatches > .match{height:auto!important;min-height:0!important}
+ #detectiveUpcomingView .match{content-visibility:visible!important}
 }
 
 /* V873 · Android uzun listelerde siyah compositor parlaması: gölge/gradient raster yükünü azalt. */
@@ -4470,7 +4472,7 @@ async function buildIndexesAsync(){
     teamAllNormalizedIndex.get(norm).push(m);
    }
   }
-  if(i&&i%40===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,4))}
+  if(i&&i%40===0){progress(i,HISTORY.length);await new Promise(resolve=>setTimeout(resolve,8))}
  }
  progress(HISTORY.length,HISTORY.length);
 }

@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V880";;
+const APP_VERSION = "V881";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9639,7 +9639,21 @@ function sporTotoTahminCached(m){
 </script>
 <script>
 if("serviceWorker" in navigator){
- window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js?v="+APP_VERSION.toLowerCase().replace(/^v/,""),{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e));setInterval(()=>{if(document.visibilityState==="visible"&&footballIndexesReady&&activeTabName==="betTrends")istatistikDedektifiRender()},60000)});
+ window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js?v="+APP_VERSION.toLowerCase().replace(/^v/,""),{updateViaCache:"none"}).catch(e=>console.error("Uygulama kaydı:",e));setInterval(()=>{
+ if(document.visibilityState!=="visible"||!footballIndexesReady||activeTabName!=="betTrends")return;
+ const area=$("detectiveMatches");
+ if(!area)return;
+ // Her dakika 100 kartı baştan çizmek, Android Chrome PWA'da kaydırma sırasında
+ // DOM/compositor katmanını gereksiz yere yeniliyordu. Yalnızca ekrandaki maç
+ // gerçekten başladıysa listeyi yenile ve başlayan maçı Geçmiş Maçlar'a taşı.
+ const cards=area.querySelectorAll(".match[data-weather-date][data-weather-time]");
+ for(const card of cards){
+  if(detectiveMatchStarted({date:card.dataset.weatherDate,time:card.dataset.weatherTime})){
+   istatistikDedektifiRender();
+   break;
+  }
+ }
+},60000)});
 }
 
 function footballClosePossibilities(){

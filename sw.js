@@ -1,4 +1,4 @@
-const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "880";
+const APP_VERSION = new URL(self.location.href).searchParams.get("v") || "881";
 const CACHE_NAME = "yapaycin-mac-analiz-v" + APP_VERSION;
 
 const FILES_TO_CACHE = [

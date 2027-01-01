@@ -1,0 +1,75 @@
+name: ESPN Beş Büyük Lig Sakatlık Veri Kontrolü
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Beş lig ESPN uç noktalarını kontrol et
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          import urllib.error
+
+          leagues = {
+              "Premier League": "eng.1",
+              "La Liga": "esp.1",
+              "Serie A": "ita.1",
+              "Bundesliga": "ger.1",
+              "Ligue 1": "fra.1",
+          }
+
+          failures = 0
+          for name, slug in leagues.items():
+              url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/injuries"
+              req = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "YaPaYCiN-ESPN-Data-Check/1.0", "Accept": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as response:
+                      status = response.status
+                      payload = json.loads(response.read().decode("utf-8"))
+                  rows = payload.get("teams") if isinstance(payload, dict) else None
+                  if not isinstance(rows, list):
+                      rows = payload.get("items") if isinstance(payload, dict) else None
+                  if not isinstance(rows, list):
+                      rows = payload if isinstance(payload, list) else []
+
+                  team_rows = 0
+                  injury_entries = 0
+                  sample_keys = []
+                  for row in rows:
+                      if not isinstance(row, dict):
+                          continue
+                      team = row.get("team") or row.get("competitor") or row
+                      if isinstance(team, dict) and any(team.get(k) for k in ("displayName", "display_name", "name")):
+                          team_rows += 1
+                      entries = row.get("injuries") or row.get("athletes")
+                      if isinstance(entries, dict):
+                          entries = entries.get("items") or entries.get("athletes") or entries.get("injuries") or []
+                      if isinstance(entries, list):
+                          injury_entries += len(entries)
+                          if entries and isinstance(entries[0], dict) and not sample_keys:
+                              sample_keys = sorted(entries[0].keys())[:18]
+
+                  print(f"{name} ({slug}): HTTP {status}; top-level={list(payload.keys())[:12] if isinstance(payload, dict) else type(payload).__name__}; team_rows={team_rows}; injury_entries={injury_entries}; sample_entry_keys={sample_keys}")
+                  if status != 200:
+                      failures += 1
+              except urllib.error.HTTPError as exc:
+                  print(f"{name} ({slug}): HTTP {exc.code}; endpoint returned an error")
+                  failures += 1
+              except Exception as exc:
+                  print(f"{name} ({slug}): ERROR {type(exc).__name__}: {exc}")
+                  failures += 1
+
+          if failures:
+              raise SystemExit(f"{failures} league endpoint(s) failed.")
+          print("All five ESPN endpoints responded successfully. Data availability is reported separately above.")
+          PY

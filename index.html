@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V892";;
+const APP_VERSION = "V893";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9791,10 +9791,12 @@ async function footballOpenPossibilities(button){
    subtitle.textContent="Doğrulanmış bülten eşleşmesi bulunamadı";
    return;
   }
-  const rawMarkets=iddaaMarkets(event).filter(m=>!footballIsExactScoreMarket(m)&&!iddaaMarketUnclear(m));
+  const rawMarkets=iddaaMarkets(event).filter(m=>!!iddaaMarketDefinition(m)&&!footballIsExactScoreMarket(m));
   const markets=rawMarkets.map(m=>{
-   const valid=(m.o||[]).map((o,index)=>({o,odd:iddaaOdds(o),label:String(o&&(o.n||o.name||o.no)||("Seçenek "+(index+1))).trim()})).filter(x=>x.odd&&x.label);
-   if(!valid.length)return null;
+   const sourceOutcomes=Array.isArray(m.o)?m.o:[];
+   const valid=sourceOutcomes.map((o,index)=>({o,odd:iddaaOdds(o),label:String(o&&(o.n||o.name||o.no)||("Seçenek "+(index+1))).trim()})).filter(x=>x.odd&&x.label);
+   // Tüm Tahminler: yalnızca tanımlı kodlu ve kaynak seçeneklerinin tamamında geçerli oran bulunan marketi göster.
+   if(valid.length<2||valid.length!==sourceOutcomes.length)return null;
    const sum=valid.length>=2?valid.reduce((n,x)=>n+1/x.odd,0):null;
    return {market:m,valid:valid.map(x=>({...x,marketProb:sum?(1/x.odd)/sum:null})),sum};
   }).filter(Boolean);

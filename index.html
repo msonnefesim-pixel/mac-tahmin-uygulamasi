@@ -5364,7 +5364,9 @@ async function tahminlerRender(background=false){
    if(saved.dataKey===preloadKey)predictionPreloadReadyKey=preloadKey;
   }
  }catch(e){}
- const fixtureSource=FIXTURES.filter(m=>selectedDates.has(String(m.date||"").slice(0,10))&&!predictionLeagueExcluded(m)&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
+ // V825: İndeks hazırsa yalnızca seçilen günün fikstürlerini tara; indeks kurulana kadar eski güvenli yol kullanılır.
+ const fixtureCandidates=footballIndexesReady&&fixtureDateIndex.size?[...selectedDates].flatMap(date=>fixtureDateIndex.get(date)||[]):FIXTURES;
+ const fixtureSource=fixtureCandidates.filter(m=>selectedDates.has(String(m.date||"").slice(0,10))&&!predictionLeagueExcluded(m)&&/^\d{1,2}:\d{2}$/.test(String(m.time||""))&&!macBasladiMi(m)).sort((a,b)=>(String(a.date)+" "+String(a.time)).localeCompare(String(b.date)+" "+String(b.time)));
  const fixtureSeen=new Set(),fixtures=[];
  for(const match of fixtureSource){
   const fixtureKey=[String(match.date||"").slice(0,10),successNorm(match.home),successNorm(match.away)].join("|");

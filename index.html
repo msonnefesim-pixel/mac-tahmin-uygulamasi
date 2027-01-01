@@ -5378,6 +5378,9 @@ async function tahminlerRender(background=false){
    ?"<div class='small' style='padding:14px 2px'>Tahminler hazırlanıyor. Hazır olan maçların seçimleri doğrudan burada görünecek…</div>"
    :"<div class='small' style='padding:12px 2px'>Seçilen tarihte henüz başlamamış maç bulunamadı.</div>";
  };
+ // V824: Hazır kayıt veya önceki görünüm yoksa önizlemeyi ağ/cache beklemeden hemen çiz.
+ // Sunucu cache daha sonra geldiğinde doğrulanmış kartlarla değiştirilir; filtreler değişmez.
+ if(!localSnapshotShown)preview();
  // ÖNCE SUNUCU CACHE: Geçmiş maç indeksleri veya resmî oranlar telefonda
  // hazır olmayı beklemeden yayımlanmış görünümü indir ve ekrana koy.
  const staticCache=await predictionLoadStaticCache(false);

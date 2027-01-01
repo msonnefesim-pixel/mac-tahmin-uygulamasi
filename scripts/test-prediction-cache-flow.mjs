@@ -80,7 +80,7 @@ assert(html.includes("savedDay.version!==11") && html.includes("archive[date]={v
 const highGoalStart=html.indexOf("function scheduleHighGoalExpectationPreload(){");
 const highGoalEnd=html.indexOf("\nfunction highGoalExpectationRange",highGoalStart);
 const highGoalPreload=html.slice(highGoalStart,highGoalEnd);
-assert(highGoalPreload.includes("yalnızca kullanıcı bu sekmeyi açtığında") && !highGoalPreload.includes("requestIdleCallback(run"), "Ağır gol beklentisi bülten taraması boşta otomatik başlamamalı");
+assert(highGoalPreload.includes("requestIdleCallback(run,{timeout:12000})") && highGoalPreload.includes("highGoalExpectationRender()"), "Gol beklentisi hazırlığı arka planda boşta çalışmaya devam etmeli");
 const preloadStart = html.indexOf("function scheduleBackgroundPreload(){");
 const preloadEnd = html.indexOf("\nfunction backgroundPreloadNext", preloadStart);
 const preload = html.slice(preloadStart, preloadEnd);

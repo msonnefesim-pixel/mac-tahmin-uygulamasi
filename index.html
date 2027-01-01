@@ -2140,7 +2140,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V888";;
+const APP_VERSION = "V889";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -6338,9 +6338,12 @@ function sixPlusSetMarketView(view){sixPlusMarketView=view==="open"?"open":"all"
 let highGoalExpectationRenderSeq=0;
 let highGoalExpectationBusy=false,highGoalExpectationPrepared=false,highGoalExpectationPreloadScheduled=false;
 function scheduleHighGoalExpectationPreload(){
- // V888: Ağır resmî bülten taraması yalnızca kullanıcı bu sekmeyi açtığında yapılır.
- // Sekme açılışında highGoalExpectationRender doğrudan çağrılır; özellik ve sonuçlar korunur.
- if(highGoalExpectationPreloadScheduled){highGoalExpectationPreloadScheduled=false;}
+ // V889: Kullanıcı başka sekmedeyken de hazırlık sürer; ana iş parçacığını meşgul etmemek için
+ // tarama boşta çalışma zamanında ve düşük öncelikle başlatılır.
+ if(!footballIndexesReady||highGoalExpectationPrepared||highGoalExpectationBusy||highGoalExpectationPreloadScheduled)return;
+ highGoalExpectationPreloadScheduled=true;
+ const run=()=>{highGoalExpectationPreloadScheduled=false;if(!highGoalExpectationPrepared&&!highGoalExpectationBusy)highGoalExpectationRender();};
+ if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:12000});else setTimeout(run,5000);
 }
 function highGoalExpectationRange(){
  const now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate());

@@ -91,7 +91,7 @@ try {
       marketSelect.value = "all";
       // Her tarih ayrı ayrı hesaplanır; önbellekte birleşik gün görünümü yoktur.
       predictionPreloadReadyKey = "";
-      await tahminlerRender(true);
+      await tahminlerRender(false);
 
       const expectedKey = date + "|all|single-day|league-exclusion-v2";
       const saved = JSON.parse(localStorage.getItem("yapaycinPredictionsViewV1") || "null");

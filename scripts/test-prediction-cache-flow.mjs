@@ -28,14 +28,14 @@ assert(sw.includes("async function refreshInBackground(request, cache, key)") &&
 assert(route.includes("if (cached)") && route.includes("return cached;"), "Kayıtlı tahmin cache'i ağ beklenmeden sunulmuyor.");
 assert(route.includes('fetch(request, { cache: "no-store" })') && route.includes("cache.put(key, response.clone())"), "Cache miss durumunda tahmin verisi ağdan alınıp kaydedilmiyor.");
 assert(html.includes('const APP_VERSION = "V') && /const APP_VERSION = "V[0-9]+";?;?/.test(html), "Uygulama sürümü tanımı bulunamadı");
-assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\(\)"[^>]*onchange="tahminlerTarihiUygula\(\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
+assert(/id="predictionsDate"[^>]*oninput="tahminlerTarihiUygula\\(\\)"[^>]*onchange="tahminlerTarihiUygula\\(\\)"/.test(html), "Tarih seçimi input ve change olaylarında otomatik uygulanmalı");
 assert(!html.includes("Bu tarihi göster"), "Tarih seçimi için ikinci bir onay düğmesi bulunmamalı");
 assert(!html.includes("predictionsIncludeTomorrow") && !html.includes("Bugün ve yarının maçlarını birlikte göster"), "Tahminler ekranında bugün+yarın birleştirme seçeneği bulunmamalı");
 assert(render.includes("const selectedDates=new Set([selectedDate]);") && render.includes("|single-day|"), "Tahminler yalnızca tarih seçicisindeki tek günü işlemeli");
-assert(!gen.includes("includeTomorrow") && gen.includes("const expectedKey = date + \"|all|single-day|league-exclusion-v2\";"), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
+assert(!gen.includes("includeTomorrow") && gen.includes('const expectedKey = date + "|all|single-day|league-exclusion-v2";'), "Hazır tahmin cache yalnızca seçilen günü üretmeli");
 assert(gen.includes("const targetDates = [start, dateAdd(start, 1)];"), "Cache üreticisi bugünü ve yarını ayrı günlük görünümler olarak hazırlamalı");
 assert(gen.includes("targetDates.includes(d)") && gen.includes("targetDates.filter(date => upcomingDates.has(date))"), "Cache yalnızca yaklaşan maç bulunan günleri ayrı ayrı hazırlamalı");
-assert(gen.includes("/^\\d{1,2}:\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
+assert(gen.includes("/^\\\\d{1,2}:\\\\d{2}$/"), "Saatli fikstür regex'i doğru biçimde eşleşmeli");
 assert(!gen.includes("dateAdd(start, 7)"), "Yedi günlük cache taraması kaldırılmalı");
 assert(gen.includes('date + "|all|single-day|league-exclusion-v2"'), "Hazır tahmin cache tek günlük görünüm anahtarını kullanmalı");
 
@@ -57,7 +57,7 @@ assert(/activeTabName="home"/.test(html) && /const appNavigationStack=\["home"\]
 assert(html.includes('title:"GÜVENLİ KUPON"') && html.includes('title:"DENGELİ KUPON"'), "Anasayfada güvenli ve dengeli kuponlar bulunmalı");
 assert(html.includes('fetch("./home-coupons.json",{cache:"no-store"})'), "Anasayfa hazır kupon dosyasını doğrudan yüklemeli");
 assert(html.includes("homeCouponsRender();"), "Anasayfa kuponları açılışta yüklenmeli");
-assert(gen.includes('await kuponlariYenile()') && gen.includes('writeFile("home-coupons.json"'), "Günün kuponları CI tarafında önceden hazırlanmalı");
+assert(gen.includes("await kuponlariYenile()") && gen.includes('writeFile("home-coupons.json"'), "Günün kuponları CI tarafında önceden hazırlanmalı");
 assert(sw.includes('"./home-coupons.json"'), "Hazır kuponlar Service Worker tarafından önbelleğe alınmalı");
 const warmList = sw.slice(sw.indexOf("const WARM_DATA_FILES"), sw.indexOf("const STALE_WHILE_REVALIDATE"));
 const staleList = sw.slice(sw.indexOf("const STALE_WHILE_REVALIDATE"), sw.indexOf("function cacheKey"));
@@ -77,7 +77,7 @@ assert(startup.includes("const hasUpcomingToday=") && startup.includes("selected
 assert(startup.indexOf("fixtureDateIndex=await makeDateIndexAsync(FIXTURES);") < startup.indexOf("const hasUpcomingToday="), "Yaklaşan maç günü tarih indeksi oluşturulduktan sonra seçilmeli");
 assert(startup.includes('if(activeTabName==="futbol")'), "Tüm Tahminler yükleme hatasında tekrar dene gösterilmeli");
 assert(html.includes("const firstPaintSize=past?6:4,prepareSize=past?12:12;") && html.includes("setTimeout(prepareBatch,0)"), "Maç listesi hızlandırılmış küçük gruplarla çizilmeli");
-assert(html.includes("day.version!==12") && html.includes("archive[date]={version:12"), "Kupon arşivi V12 sürümüyle karşılaştırılmalı; her sekme açılışında yeniden taranmamalı");
+assert(html.includes("day.version!==13") && html.includes("archive[date]={version:13"), "Kupon arşivi V13 sürümüyle karşılaştırılmalı; her sekme açılışında yeniden taranmamalı");
 const highGoalStart=html.indexOf("function scheduleHighGoalExpectationPreload(){");
 const highGoalEnd=html.indexOf("\nfunction highGoalExpectationRange",highGoalStart);
 const highGoalPreload=html.slice(highGoalStart,highGoalEnd);
@@ -101,4 +101,3 @@ assert(successRender.includes("pendingFixtureIds.add("), "Bekleyen maç tekille�
 assert(html.includes("#detectiveMatches > .match") && html.includes("height:auto!important") && html.includes("min-height:0!important"), "İstatistik Dedektifi kartlarının doğal yükseklik CSS'i bulunamadı");
 assert(html.includes("#detectiveUpcomingView .match") && html.includes("content-visibility:visible!important"), "İstatistik Dedektifi mobil görünürlük CSS'i bulunamadı");
 console.log("İstatistik Dedektifi mobil kart düzeni testi başarılı.");
-

@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V901";;
+const APP_VERSION = "V902";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5713,8 +5713,20 @@ function basketballSavePicks(items){
  return archive;
 }
 function basketballScorePicks(archive,rows){
- const byId=new Map(rows.filter(x=>x.completed&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore)).map(x=>[x.id,x]));let changed=false;
- archive.forEach(x=>{const r=byId.get(x.id);if(!r)return;const actual=r.homeScore===r.awayScore?"draw":r.homeScore>r.awayScore?"home":"away";const outcome=actual===x.pick?"won":"lost";if(x.outcome!==outcome){x.outcome=outcome;x.actual=r.homeScore+"-"+r.awayScore;changed=true;}});
+ const completed=rows.filter(x=>x&&x.completed&&Number.isFinite(x.homeScore)&&Number.isFinite(x.awayScore));
+ const byId=new Map(completed.filter(x=>x.id).map(x=>[String(x.id),x]));let changed=false;
+ const norm=value=>String(value||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+ const similarity=(a,b)=>{a=norm(a);b=norm(b);if(!a||!b)return 0;if(a===b)return 1;if(a.length>=5&&b.length>=5&&(a.includes(b)||b.includes(a)))return .92;const aa=new Set(a.split(" ").filter(x=>x.length>1)),bb=new Set(b.split(" ").filter(x=>x.length>1));if(!aa.size||!bb.size)return 0;return [...aa].filter(x=>bb.has(x)).length/Math.max(aa.size,bb.size)};
+ archive.forEach(x=>{
+  let r=byId.get(String(x.id||""));
+  if(!r){
+   const date=String(x.date||"").slice(0,10),candidates=completed.filter(row=>cDateDistance(String(row.date||"").slice(0,10),date)<=1&&similarity(row.home,x.home)>=.82&&similarity(row.away,x.away)>=.82);
+   if(candidates.length===1)r=candidates[0];
+  }
+  if(!r)return;
+  const actual=r.homeScore===r.awayScore?"draw":r.homeScore>r.awayScore?"home":"away",outcome=actual===x.pick?"won":"lost";
+  if(x.outcome!==outcome||x.actual!==r.homeScore+"-"+r.awayScore){x.outcome=outcome;x.actual=r.homeScore+"-"+r.awayScore;changed=true;}
+ });
  if(changed)try{localStorage.setItem(BASKETBALL_ARCHIVE,JSON.stringify(archive.slice(-1500)))}catch(e){}
  return archive;
 }
@@ -5860,7 +5872,7 @@ async function basketballRender(force=false){
   const fixtures=sourceFixtures.filter(x=>!!basketballFindIddaaEvent({date:x.date,home:x.home,away:x.away,time:x.time}));
   const excluded=sourceFixtures.length-fixtures.length;
   const items=fixtures.map(x=>({...x,model:basketballPredict(x,history.filter(h=>h.league===x.league))}));
-  let archive=basketballSavePicks(items);archive=basketballScorePicks(archive,allResultsRows);
+  let archive=basketballSavePicks(items.filter(x=>x.model));archive=basketballScorePicks(archive,allResultsRows);
   const won=archive.filter(x=>x.outcome==="won").length,lost=archive.filter(x=>x.outcome==="lost").length,pending=archive.filter(x=>x.outcome==="pending").length,done=won+lost;
   $("basketballSummary").innerHTML="<div class='summary-item'><span class='summary-number'>"+won+"</span><span class='summary-label'>✅ Doğru</span></div><div class='summary-item'><span class='summary-number'>"+lost+"</span><span class='summary-label'>❌ Yanlış</span></div><div class='summary-item'><span class='summary-number'>"+pending+"</span><span class='summary-label'>⏳ Bekleyen</span></div><div class='small' style='grid-column:1/-1;text-align:right'>Başarı oranı: <b style='color:#ff8292'>%"+(done?(won/done*100).toFixed(1):"0.0")+"</b> · "+done+" sonuçlanan / "+archive.length+" kayıt</div>";
   const eligible=items.filter(x=>x.model),leagueLabel=league==="all"?"Hepsi":labels[league]||league;
@@ -5875,8 +5887,10 @@ async function basketballRender(force=false){
    list.innerHTML="<div class='panel small'>"+(sourceFixtures.length?"Fikstür bulundu ancak seçili maçlar resmî İddaa basketbol bülteninde doğrulanmadı; tahmin üretilmedi.":"Seçilen tarihte kaynak fikstürlerinde basketbol maçı bulunamadı.")+(sourceErrors?"<br>"+liveEsc(sourceErrors):"")+"</div>";
    return;
   }
-  list.innerHTML=items.map(x=>{
-   const m=x.model;if(!m)return "<div class='match'><div class='meta'>"+basketballLeagueFlag(x.league)+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+"</div><b>"+liveEsc(x.home)+" – "+liveEsc(x.away)+"</b><p class='small'>Her iki takım için en az 5 doğrulanmış geçmiş maç bulunmadığından tahmin üretilmedi.</p></div>";
+  const visibleItems=items.filter(x=>x.model);
+  if(!visibleItems.length){list.innerHTML="<div class='panel small'>Bu tarihte yeterli doğrulanmış geçmiş verisi bulunan ve analiz üretilebilen maç yok.</div>";return;}
+  list.innerHTML=visibleItems.map(x=>{
+   const m=x.model;
    const home=m.homeWin>=m.awayWin,pct=Math.max(m.homeWin,m.awayWin)*100;
    return "<div class='match nba-card'><div class='meta'>"+basketballLeagueFlag(x.league)+" · "+liveEsc(x.league)+" · "+liveEsc(x.date)+" · "+liveEsc(x.time||"Saat açıklanmadı")+"</div><div class='match-top'><b class='teams'>"+liveEsc(x.home)+"</b><span class='rank'>"+m.homeN+" maç</span></div><div class='match-top' style='margin-top:5px'><b class='teams'>"+liveEsc(x.away)+"</b><span class='rank'>"+m.awayN+" maç</span></div><div class='main-pick'><b>🏀 Maç sonucu model tahmini</b><br>"+liveEsc(home?x.home:x.away)+" kazanır · %"+pct.toFixed(1)+"<br><span class='small'>Ev sahibi %"+(m.homeWin*100).toFixed(1)+" · Deplasman %"+(m.awayWin*100).toFixed(1)+"</span></div><div class='predictions'><div class='pred'><span class='pred-name'>Ev sahibi sayı</span><span class='pred-value'>"+Math.round(m.eh)+"</span></div><div class='pred'><span class='pred-name'>Deplasman sayı</span><span class='pred-value'>"+Math.round(m.ea)+"</span></div><div class='pred'><span class='pred-name'>Toplam sayı</span><span class='pred-value'>"+Math.round(m.total)+"</span></div><div class='pred'><span class='pred-name'>Veri güveni</span><span class='pred-value'>%"+(m.confidence*100).toFixed(0)+"</span></div></div><div class='analysis-box'><b>🎯 Toplam sayı olasılıkları</b><div class='prob-market-grid'>"+probabilityBar("210,5 Üst",m.over210)+probabilityBar("220,5 Üst",m.over220)+probabilityBar("230,5 Üst",m.over230)+"</div><div class='probability-note'>Son 8 doğrulanmış maçın ağırlıklı hücum ve savunma ortalamaları ile iç saha/deplasman performansı kullanılır. En az 5 geçmiş maç gerekir. Model yüzdesi garanti değildir.</div></div></div>";
   }).join("");

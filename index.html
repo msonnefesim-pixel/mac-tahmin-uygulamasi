@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V896";;
+const APP_VERSION = "V897";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -9276,12 +9276,14 @@ async function kuponlariYenile(){
   const bankoMatchKeys=new Set(banko.map(x=>x.matchKey));
   const mixedMake=()=>{const a=choose(mixedPool.filter(x=>x.risk!=="Yüksek"),3,bankoMatchKeys),used=new Set([...bankoMatchKeys,...a.map(x=>x.matchKey)]),b=choose(mixedPool.filter(x=>x.risk==="Yüksek"),2,used);return [...a,...b]};
   const mixedRaw=mixedMake(),mixed=mixedRaw.length===5?mixedRaw:[];
-  const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&(type==="six"?o.prob>=.50:o.safe)&&Number.isFinite(o.marketOdd)&&o.marketOdd>1).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:type==="six"?"Yüksek":"Orta"})}));const selected=choose(pool,count);return selected.length===count?selected:[]};
+  const marketUsedMatchKeys=new Set([...banko,...mixed].map(x=>x.matchKey));
+  const marketCoupon=(type,count)=>{const pool=[];rows.forEach(x=>x.opts.filter(o=>o.type===type&&(type==="six"?o.prob>=.50:o.safe)&&Number.isFinite(o.marketOdd)&&o.marketOdd>1).forEach(o=>{const quality=x.t.quality==="İyi"?1:.7,score=o.prob*.82+quality*.18;pool.push({type:o.type,pick:o.pick,prob:o.prob,marketOdd:o.marketOdd,date:x.m.date,time:x.m.time||"",home:x.m.home,away:x.m.away,league:x.m.league||"",matchKey:[x.m.date,x.m.time,x.m.home,x.m.away].join("|"),score,reason:type==="btts"?"İki takımın gol bulma olasılığı":type==="firstOver15"?"İlk yarı gol beklentisi":type==="six"?"Toplam gol üretimi":type==="over25"?"2,5 gol çizgisi":"3,5 gol çizgisi",quality:x.t.quality||"Sınırlı",risk:type==="six"?"Yüksek":"Orta"})}));const selected=choose(pool,count,marketUsedMatchKeys);if(selected.length!==count)return [];selected.forEach(item=>marketUsedMatchKeys.add(item.matchKey));return selected};
   const btts3=marketCoupon("btts",3),firstOver153=marketCoupon("firstOver15",3),six3=marketCoupon("six",3),over253=marketCoupon("over25",3),over353=marketCoupon("over35",3);
   const pack=arr=>arr.map(({score,matchKey,...x})=>x);
   // Aynı gün yeniden tarandığında önceki kupon kayıtlarını silme; eski seçimleri koru ve yenileri ekle.
   const previous=archive[date]&&typeof archive[date]==="object"?archive[date]:{};
-  const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set(),limit=COUPON_TYPES.find(type=>type[0]===id)?.[3]||0;return combined.filter(x=>{if(!Number.isFinite(Number(x.marketOdd))||Number(x.marketOdd)<=1)return false;const key=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away),cNorm(x.pick)].join("|");if(seen.has(key))return false;seen.add(key);return true}).slice(0,limit)};
+  const usedCouponMatchKeys=new Set();
+  const keepAndAdd=(id,fresh)=>{const saved=Array.isArray(previous[id])?previous[id]:[],combined=[...saved,...pack(fresh)],seen=new Set(),limit=COUPON_TYPES.find(type=>type[0]===id)?.[3]||0;return combined.filter(x=>{if(!Number.isFinite(Number(x.marketOdd))||Number(x.marketOdd)<=1)return false;const matchKey=[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away)].join("|"),key=matchKey+"|"+cNorm(x.pick);if(seen.has(key)||usedCouponMatchKeys.has(matchKey))return false;seen.add(key);usedCouponMatchKeys.add(matchKey);return true}).slice(0,limit)};
   const savedBanko=keepAndAdd("banko",banko);
   const bankoSavedKeys=new Set(savedBanko.map(x=>[x.date||date,x.time||"",cNorm(x.home),cNorm(x.away)].join("|")));
   const mixedSeen=new Set();

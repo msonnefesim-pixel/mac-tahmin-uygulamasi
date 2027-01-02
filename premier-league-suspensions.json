@@ -1,7 +1,7 @@
 {
   "source": "Premier League resmî ceza listesi",
   "sourceUrl": "https://www.premierleague.com/en/news/4425344/which-players-are-suspended-or-close-to-a-ban-in-fantasy",
-  "updatedAt": "2027-01-01T19:47:34.876790+00:00",
+  "updatedAt": "2027-01-02T06:00:02.760090+00:00",
   "players": [
     {
       "name": "Tyrone Mings",
@@ -29,6 +29,20 @@
       "club": "CRY",
       "clubName": "Crystal Palace",
       "matchweek": "GW19",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Vitalii Mykolenko",
+      "club": "EVE",
+      "clubName": "Everton",
+      "matchweek": "GW20",
+      "status": "Cezalı"
+    },
+    {
+      "name": "Harrison Armstrong",
+      "club": "EVE",
+      "clubName": "Everton",
+      "matchweek": "GW20",
       "status": "Cezalı"
     },
     {

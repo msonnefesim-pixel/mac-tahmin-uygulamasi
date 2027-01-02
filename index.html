@@ -9208,7 +9208,7 @@ function couponEnsureSuccessResults(){
  }).catch(error=>console.warn("Kupon sonuç indeksi yüklenemedi:",error)).finally(()=>{couponSuccessResultLoading=false});
 }
 function cResult(x){
- if(x.type==="iyms||x.type==="first"||x.type==="second"||x.type==="firstOver15"||x.type==="halfCombo"){
+ if(x.type==="iyms"||x.type==="first"||x.type==="second"||x.type==="firstOver15"||x.type==="halfCombo"){
   let row=(couponIYMSRows||[]).find(y=>y.date===String(x.date||"").slice(0,10)&&y.home===cNorm(x.home)&&y.away===cNorm(x.away))||cFindNear(couponIYMSRows||[],x,"home","away");
   // İY/MS dosyasında maç bulunamazsa ana geçmiş verideki devre ve maç sonu skorlarını kullan.
   if(!row){

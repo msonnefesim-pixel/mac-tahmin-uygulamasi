@@ -46,7 +46,7 @@ try {
       prob: Number(item.prob)
     }));
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       appVersion: APP_VERSION,
       date,
       generatedAt: new Date().toISOString(),
@@ -112,9 +112,13 @@ try {
       const holder = document.createElement("div");
       holder.innerHTML = renderedHtml;
       const predictionCount = holder.querySelectorAll("[data-prediction-row='1']").length;
+      const records = successRead().filter(record =>
+        record.type === "prediction" && String(record.date || "").slice(0, 10) === date
+      );
       views[expectedKey] = {
         html: renderedHtml,
-        count: predictionCount
+        count: predictionCount,
+        records
       };
     }
 

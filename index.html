@@ -2109,7 +2109,7 @@ th,.prob-group-title,.football-calendar-head b{color:#f5f6fa!important}
  Bu tahminler yalnızca istatistiksel analiz amaçlıdır, yatırım veya bahis tavsiyesi değildir. 18 yaşından küçükler için uygun değildir.
 </footer>
 <script>
-const APP_VERSION = "V902";;
+const APP_VERSION = "V903";;
 function renderDataHealth(data){
  const node=document.getElementById("dataHealthStatus");if(!node)return;
  const updated=Date.parse(data&&data.updated||"");
@@ -5049,7 +5049,11 @@ function predictionRecordOutcome(rec,market){
   }
   if(best&&ties===1)score=best;
  }
- if(!score){
+ // V903: İY/MS sonuç dosyasında tam zamanlı skor olup devre skoru bulunmayabilir.
+ // İlk/ikinci yarı marketleri için bu durumda HISTORY içinden devre skorunu tamamla.
+ const needsHalf=["iyms","first","second","firstOver15","firstHalf","secondHalf"].includes(String(market.key||""));
+ const hasHalfScore=value=>value&&value.htHome!==null&&value.htHome!==undefined&&value.htHome!==""&&value.htAway!==null&&value.htAway!==undefined&&value.htAway!=="";
+ if(!score||(needsHalf&&!hasHalfScore(score))){
   const targetDate=String(rec.date||"").slice(0,10),homeKey=successNorm(rec.home),awayKey=successNorm(rec.away);
   const dates=[targetDate];try{dates.push(dateAdd(targetDate,-1),dateAdd(targetDate,1))}catch(e){}
   const candidates=[];
@@ -5068,7 +5072,7 @@ function predictionRecordOutcome(rec,market){
   if(h){
    const get=keys=>{for(const k of keys){const v=h[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v)}return null};
    const fh=get(["ft_home","home_ft","home_score"]),fa=get(["ft_away","away_ft","away_score"]),hh=get(["ht_home","home_ht","halftime_home"]),ha=get(["ht_away","away_ht","halftime_away"]);
-   if(fh!==null&&fa!==null)score={ftHome:fh,ftAway:fa,htHome:hh,htAway:ha};
+   if(fh!==null&&fa!==null||hh!==null&&ha!==null)score={...(score||{}),ftHome:fh??score?.ftHome,ftAway:fa??score?.ftAway,htHome:hh??score?.htHome,htAway:ha??score?.htAway};
   }
  }
  if(!score)return null;

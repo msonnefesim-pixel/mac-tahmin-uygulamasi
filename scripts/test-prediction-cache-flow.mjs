@@ -85,7 +85,7 @@ assert(highGoalPreload.includes("requestIdleCallback(run,{timeout:12000})") && h
 const preloadStart = html.indexOf("function scheduleBackgroundPreload(){");
 const preloadEnd = html.indexOf("\nfunction backgroundPreloadNext", preloadStart);
 const preload = html.slice(preloadStart, preloadEnd);
-assert(preload.includes("()=>tahminlerRender(true)") && preload.includes("()=>istatistikDedektifiRender(true)") && preload.includes("backgroundPreloadNext()"), "Premium ekranlar arka planda sırayla hazırlanmalı");
+assert(preload.includes('()=>activeTabName==="predictions"?Promise.resolve():tahminlerRender(true)') && preload.includes("()=>istatistikDedektifiRender(true)") && preload.includes("backgroundPreloadNext()"), "Premium ekranlar arka planda sırayla hazırlanmalı; kullanıcı Tahminler ekranındayken arka plan taraması atlanmalı.");
 assert(preload.includes("requestIdleCallback(start,{timeout:12000})"), "Arka plan hazırlığı boşta çalışma zamanında başlatılmalı");
 assert(html.includes("const end=Math.min(index+4,rows.length);") && html.includes("setTimeout(batch,40)"), "Model kalibrasyonu küçük ve düşük öncelikli gruplarla çalışmalı");
 assert(html.includes("candidateIndex+2") && html.includes("setTimeout(scoreBatch,40)") && html.includes('activeTabName!=="home"'), "Model ağırlık taraması kullanıcı uygulamayı kullanırken duraklamalı");

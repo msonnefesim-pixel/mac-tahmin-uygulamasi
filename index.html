@@ -5032,6 +5032,27 @@ function predictionRecordStoreBatch(items){
  if(changed)successWrite(rows);
 }
 function predictionRecordStore(m,best){predictionRecordStoreBatch([{m,best}]);}
+function predictionImportCachedRecords(records){
+ if(!Array.isArray(records)||!records.length)return;
+ const rows=successRead(),index=new Map();
+ rows.forEach((r,i)=>{if(r&&r.id)index.set(r.id,i)});
+ let changed=false;
+ for(const record of records){
+  if(!record||record.type!=="prediction"||!record.date||!record.home||!record.away||!Array.isArray(record.markets)||!record.markets.length)continue;
+  const id="prediction|"+successFixtureId(record),at=index.get(id);
+  if(at!==undefined){
+   const existing=rows[at],markets=Array.isArray(existing.markets)?existing.markets:[];
+   for(const market of record.markets){
+    if(market&&market.key&&!markets.some(x=>x&&x.key===market.key)){markets.push(market);changed=true;}
+   }
+   if(changed)existing.markets=markets;
+  }else{
+   rows.push({...record,id,recordedAt:Number(record.recordedAt)||Date.now()});
+   index.set(id,rows.length-1);changed=true;
+  }
+ }
+ if(changed)successWrite(rows);
+}
 function predictionRecordOutcome(rec,market){
  const id=successFixtureId(rec);let score=successIYMSIndex&&successIYMSIndex.get(id);
  // V786: Sonuç indeksi bazen takım adını/tarihi farklı biçimde tutar.
@@ -5136,12 +5157,12 @@ async function predictionLoadStaticCache(requireFresh=true,forceRefresh=false){
   if(forceRefresh)predictionStaticCache=null;
   predictionStaticCachePromise=fetch("./prediction-cache.json?v="+APP_VERSION,{cache:"no-store"})
    .then(response=>response.ok?response.json():null)
-   .then(data=>{if(!data||data.schemaVersion!==1||!data.views||typeof data.views!=="object")predictionStaticCachePromise=null;return data;})
+   .then(data=>{if(!data||data.schemaVersion!==2||!data.views||typeof data.views!=="object")predictionStaticCachePromise=null;return data;})
    .catch(()=>{predictionStaticCachePromise=null;return null;});
  }
  const data=predictionStaticCache||await predictionStaticCachePromise;
  if(data)predictionStaticCache=data;
- if(!data||data.schemaVersion!==1||!data.views||typeof data.views!=="object")return null;
+ if(!data||data.schemaVersion!==2||!data.views||typeof data.views!=="object")return null;
  if(requireFresh&&(data.historyUpdated!==HISTORY_DATA_UPDATED||data.iddaaUpdatedAt!==iddaaSourceUpdatedAt))return null;
  return data;
 }
@@ -5426,6 +5447,7 @@ async function tahminlerRender(background=false){
  const staticCache=await predictionLoadStaticCache(false);
  if(token!==predictionListRenderToken||(background?activeTabName==="predictions":activeTabName!=="predictions"))return;
  const cachedView=staticCache?.views?.[viewKey];
+ if(cachedView)predictionImportCachedRecords(cachedView.records);
  if(cachedView&&typeof cachedView.html==="string"&&cachedView.html.length){
   if(list.dataset.viewKey!==viewKey||list.dataset.cacheProvisional!=="1"||list.dataset.stalePreview==="1"){
    list.innerHTML=cachedView.html;predictionRemoveStartedRows(list);
@@ -5457,6 +5479,7 @@ async function tahminlerRender(background=false){
  const refreshedCache=await predictionLoadStaticCache(true,true);
  if(token!==predictionListRenderToken||(background?activeTabName==="predictions":activeTabName!=="predictions"))return;
  const freshView=refreshedCache?.views?.[viewKey];
+ if(freshView)predictionImportCachedRecords(freshView.records);
  if(freshView&&typeof freshView.html==="string"&&freshView.html.length){
   list.innerHTML=freshView.html;predictionRemoveStartedRows(list);
   list.dataset.viewKey=viewKey;list.dataset.previewOnly="0";list.dataset.cacheProvisional="0";list.dataset.stalePreview="0";
@@ -7656,7 +7679,7 @@ async function oddsRadarLoad(force=false){
   const response=await fetch("./odds-history.json?v="+(force?Date.now():"latest"),{cache:"no-store"});
   if(!response.ok)throw new Error("Merkezî arşiv henüz hazırlanmadı ("+response.status+").");
   const data=await response.json();
-  if(!data||data.schemaVersion!==1||!data.items||typeof data.items!=="object")throw new Error("Oran arşivinin biçimi doğrulanamadı.");
+  if(!data||data.schemaVersion!==2||!data.items||typeof data.items!=="object")throw new Error("Oran arşivinin biçimi doğrulanamadı.");
   oddsRadarData=data;oddsRadarPrepared=null;
   oddsRadarRender();
  }catch(error){
@@ -9554,7 +9577,7 @@ function homeCouponsRender(){
   if(!response.ok)throw new Error("Hazır kupon dosyası bulunamadı");
   return response.json();
  }).then(data=>{
-  if(!data||data.schemaVersion!==1||data.date!==today())throw new Error("Bugünün kuponları henüz hazırlanmadı");
+  if(!data||data.schemaVersion!==2||data.date!==today())throw new Error("Bugünün kuponları henüz hazırlanmadı");
   homeCouponPayload=data;homeCouponsPaint(data);
  }).catch(error=>{
   root.innerHTML="<div class='home-coupon-loading'>Günün kuponları şu anda hazırlanıyor. Biraz sonra tekrar kontrol et.</div>";
